@@ -2,7 +2,7 @@
 //   Socket<ServerToClientEvents, ClientToServerEvents>
 // Server handlers live in backend/src/{rooms,game,chat,guests}.js.
 
-import type { ChatMessage, DirectMessage, DirectMessagePage, FriendsList, Game, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
+import type { ChatMessage, DirectMessage, DirectMessagePage, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
 import type { Emote, EmoteSent } from './emotes';
 
 /** Reply to `get-game-state`: everything a client needs to re-sync after a reconnect. */
@@ -30,6 +30,8 @@ export interface ServerToClientEvents {
     'game-updated': (game: Game, rooms: TRooms, roomId?: number) => void;
     /** `username` ran out of time: their turn was skipped (the new turn follows in `game-updated`). */
     'turn-timed-out': (username: string) => void;
+    /** `username`'s app is gone and the table skips absent players: their turn was skipped. */
+    'turn-skipped-away': (username: string) => void;
     'game-won': (winnerUsername: string, rooms: TRooms) => void;
     /** The room owner stopped the game (nobody won); the room is gone from `rooms`. */
     /** `reason` 'owner-left': the owner was disconnected for 2 minutes, so the server stopped it. */
@@ -62,6 +64,10 @@ export interface ServerToClientEvents {
     'dm-read': (notice: { with: string }) => void;
     /** Your report was saved. */
     'report-received': (notice: { username: string }) => void;
+    /** A moderator's warning: shown until `warning-seen`. */
+    'moderation-warning': (warning: ModerationWarning) => void;
+    /** This account was suspended (why, in English, as the login answer); the server disconnects. */
+    'account-suspended': (message: string) => void;
 }
 
 /** Events clients emit to the server. */
@@ -83,12 +89,17 @@ export interface ClientToServerEvents {
     /** No friendship, requests or chat with `username` until `unblock-player`. */
     'block-player': (username: string) => void;
     'unblock-player': (username: string) => void;
+    /** No notifications for this friend's chat messages and invitations (`unmute-friend`: again). */
+    'mute-friend': (username: string) => void;
+    'unmute-friend': (username: string) => void;
     /** A chat message to a friend (1 to 500 characters). */
     'dm-send': (payload: { to: string; text: string }) => void;
     /** The latest page of the chat with `with`, or the one before message id `before`. */
     'dm-history': (payload: { with: string; before?: number }) => void;
     /** The chat with `username` is open: their messages are read. */
     'dm-read': (username: string) => void;
+    /** The user read the warning with this id ("I understand"). */
+    'warning-seen': (id: number) => void;
     /** Reports a player: from the chat between friends ('chat') or a table's chat ('game'). */
     'report-player': (payload: { username: string; context: 'chat' | 'game'; reason: ReportReason; note?: string }) => void;
     /** The app went to the background or came back: while away, "your turn" comes as a push notification. */

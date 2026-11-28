@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { suspensionOf } from '../moderation.js';
 import { usernameError } from '@dutch-pub/shared';
 
 import { Op } from 'sequelize';
@@ -46,6 +47,8 @@ export const signUp = async (req, res) => {
             username: req.body.username,
             email: req.body.email,
             password: await bcrypt.hash(req.body.password, PASSWORD_ROUNDS),
+            // Checked by checkDuplicateUsernameOrEmail: "I am at least 16 years old" was ticked.
+            age_confirmed_at: new Date(),
         });
         res.status(201).send({ message: `User ${req.body.username} registered successfully!` });
     } catch (error) {
@@ -63,8 +66,8 @@ let noAccountHash;
 const noAccount = () => (noAccountHash ??= bcrypt.hash('no account has this password', PASSWORD_ROUNDS));
 
 /** `POST /login` with `{ username, password }`: `username` may also be the account's email. */
-/** The answer to a suspended account (scripts/moderate.mjs ban). */
-export const BANNED = 'This account was suspended for breaking the chat rules.';
+/** The answer to a permanently suspended account (moderation.js). */
+export { BANNED } from '../moderation.js';
 
 export const loginUser = async (req, res, next) => {
     try {
@@ -84,7 +87,8 @@ export const loginUser = async (req, res, next) => {
         if (!user || !passwordIsValid) {
             return res.status(401).send({ message: WRONG_LOGIN });
         }
-        if (user.banned_at) return res.status(403).send({ message: BANNED });
+        const suspended = suspensionOf(user);
+        if (suspended) return res.status(403).send({ message: suspended });
 
         // The app sends it back as `Authorization: Bearer <token>` and in the socket handshake;
         // before it expires, the app trades `refreshToken` for new ones (`refreshSession`).
@@ -212,7 +216,8 @@ export const refreshSession = async (req, res) => {
         if (!user) {
             return res.status(401).send({ message: 'Your session has expired. Please log in again.' });
         }
-        if (user.banned_at) return res.status(403).send({ message: BANNED });
+        const suspended = suspensionOf(user);
+        if (suspended) return res.status(403).send({ message: suspended });
         return res.status(200).send({
             id: user.id,
             username: user.username,

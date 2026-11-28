@@ -8,10 +8,11 @@
 // Events: `dm-send` { to, text }, `dm-history` { with, before? } -> `dm-history`
 // { with, messages, more, before }, `dm-read` with -> `dm-read` { with } to the user's apps.
 
+import { containsLink, NO_LINKS } from '@dutch-pub/shared';
 import { Op } from 'sequelize';
 
 import db from './models/index.js';
-import { areFriends, registeredError, rejected, socketsOf, userNamed } from './friends.js';
+import { areFriends, isMuted, registeredError, rejected, socketsOf, userNamed } from './friends.js';
 import { isAway, pushToPlayer } from './push.js';
 
 const DirectMessage = db.direct_message;
@@ -38,6 +39,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const parseMessage = text => {
     const clean = typeof text === 'string' ? text.trim() : '';
     if (!clean || clean.length > MESSAGE_MAX_LENGTH) return { error: `A message has 1 to ${MESSAGE_MAX_LENGTH} characters.` };
+    // No links (spam, scams): the chat rules forbid them.
+    if (containsLink(clean)) return { error: NO_LINKS };
     return { text: clean };
 };
 
@@ -86,7 +89,8 @@ export const messages = io => {
             const row = await DirectMessage.create({ from_id: me.id, to_id: other.id, text: parsed.text });
             const message = toMessage(row.get({ plain: true }), { [me.id]: me.username, [other.id]: other.username });
             [...socketsOf(io, me.id), ...socketsOf(io, other.id)].forEach(each => each.emit('dm-received', message));
-            if (isAway(io, other.username)) {
+            // No notification when they muted the sender (the message still arrives).
+            if (isAway(io, other.username) && !(await isMuted(other.id, me.id))) {
                 const body = parsed.text.length > PUSH_TEXT ? `${parsed.text.slice(0, PUSH_TEXT - 1)}…` : parsed.text;
                 await pushToPlayer(other.username, () => ({ title: me.username, body }), { chatWith: me.username });
             }

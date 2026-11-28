@@ -51,10 +51,10 @@ export function useSession() {
         [startSession],
     );
 
-    /** Creates a registered user. No session is started: the user logs in afterwards, as before. */
-    const register = useCallback(async (username: string, email: string, password: string): Promise<Result> => {
+    /** Creates a registered user (`ageConfirmed`: "I am at least 16"). No session is started: the user logs in afterwards, as before. */
+    const register = useCallback(async (username: string, email: string, password: string, ageConfirmed: boolean): Promise<Result> => {
         try {
-            const res = await api.registration(username, email, password);
+            const res = await api.registration(username, email, password, ageConfirmed);
             if (res.status !== 201) return { ok: false, message: await errorMessage(res, i18n.t('errors.registrationFailed')) };
             return { ok: true };
         } catch {

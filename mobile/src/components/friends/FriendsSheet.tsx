@@ -10,6 +10,7 @@ import { useAppDispatch } from '@/store';
 import { closeFriends, createTableFor } from '@/store/friendsSlice';
 import { setToast } from '@/store/generalSlice';
 
+import { FriendMenu } from './FriendMenu';
 import { FriendRow, FriendSection, StatusText } from './FriendRow';
 
 /** A toast (outside the component: its id needs the time). */
@@ -22,7 +23,7 @@ export type FriendsSheetProps = {
 
 /**
  * Your friends: add one by username, answer the requests you got, see who is online (or in a
- * table, playing), chat with one (tap them: removing and blocking are in the chat's menu),
+ * table, playing), chat with one (tap them), mute, report, remove or block one (⋯, FriendMenu),
  * invite one to your table (without a table of your own: the Play tab opens "Create table", and
  * the invitation goes out once it exists), take back a request you sent, unblock a player.
  */
@@ -52,6 +53,9 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         router.navigate('/play');
     };
     const [name, setName] = useState('');
+    // Whose ⋯ menu is open.
+    const [menuFor, setMenuFor] = useState<string | null>(null);
+    const menuFriend = friends.find(friend => friend.username === menuFor);
 
     const submit = () => {
         if (!name.trim() || !connected) return;
@@ -113,6 +117,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                                 avatar={friend.avatar}
                                 detail={<StatusText status={friend.status} />}
                                 unread={friend.unread ?? 0}
+                                muted={!!friend.muted}
                                 onPress={() => openChat(friend.username)}
                                 pressLabel={t('friends.chatLabel', { name: friend.username })}
                             >
@@ -127,6 +132,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                                     />
                                 ) : null}
                                 <IconButton icon="chatbubble-ellipses-outline" size={24} accessibilityLabel={t('friends.chatLabel', { name: friend.username })} onPress={() => openChat(friend.username)} />
+                                <IconButton icon="ellipsis-horizontal" size={22} accessibilityLabel={t('friends.moreLabel', { name: friend.username })} onPress={() => setMenuFor(friend.username)} />
                             </FriendRow>
                         ))
                     )}
@@ -165,6 +171,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     </FriendSection>
                 ) : null}
             </ScrollView>
+            <FriendMenu username={menuFor} onClose={() => setMenuFor(null)} isFriend={!!menuFriend} muted={!!menuFriend?.muted} />
         </BottomSheet>
     );
 }

@@ -1,10 +1,10 @@
 // Reporting a player for breaking the chat rules, from the chat between friends ('chat') or a
 // table's chat ('game'; guests can report there too). The report keeps the latest messages of
-// that chat, for the moderator, who gets an email (REPORTS_EMAIL, else PRIVACY_CONTACT) and
-// handles it with scripts/moderate.mjs (look, resolve, suspend the account). Kept REPORT_DAYS.
+// that chat, for the moderator, who gets a daily email about them (reportDigest.js, to
+// PRIVACY_CONTACT) and handles them with scripts/moderate.mjs (look, resolve, warn, suspend).
+// Kept REPORT_DAYS.
 
 import { roomMessages } from './chat.js';
-import { mailConfigured, sendMail } from './mail.js';
 import { latestBetween } from './messages.js';
 import db from './models/index.js';
 import { registeredError, rejected, userNamed } from './friends.js';
@@ -50,28 +50,6 @@ const tableMessages = reporter => {
     return (room ? (roomMessages[room.socketRoomId] ?? []) : []).slice(-SNAPSHOT).map(message => ({ from: message.senderName, text: message.message, at: message.time }));
 };
 
-/** Tells the moderator by email (if this server sends email). Never throws. */
-const notifyModerator = async report => {
-    const to = process.env.REPORTS_EMAIL || process.env.PRIVACY_CONTACT;
-    if (!to || !mailConfigured()) return;
-    const lines = JSON.parse(report.messages).map(message => `[${message.at}] ${message.from}: ${message.text}`);
-    const text = [
-        `Report #${report.id}: ${report.reporter} reported ${report.reported} (${report.reason}, ${report.context} chat).`,
-        report.note ? `Note: ${report.note}` : null,
-        '',
-        lines.length ? lines.join('\n') : '(no messages)',
-        '',
-        `On the server: docker compose -f docker-compose.prod.yml exec app node scripts/moderate.mjs report ${report.id}`,
-    ]
-        .filter(line => line !== null)
-        .join('\n');
-    try {
-        await sendMail({ to, subject: `Dutch Pub report #${report.id}: ${report.reported} (${report.reason})`, text });
-    } catch (error) {
-        console.log('REPORT MAIL FAILED', error.message);
-    }
-};
-
 export const reports = io => {
     io.on('connection', socket => {
         socket.on('report-player', async payload => {
@@ -86,7 +64,7 @@ export const reports = io => {
             } else {
                 messages = tableMessages(reporter);
             }
-            const report = await Report.create({
+            await Report.create({
                 reporter,
                 reported: username,
                 context,
@@ -95,7 +73,6 @@ export const reports = io => {
                 messages: JSON.stringify(messages),
             });
             socket.emit('report-received', { username });
-            await notifyModerator(report);
         });
     });
 };

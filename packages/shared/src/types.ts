@@ -36,7 +36,12 @@ export type RoomSettings = {
     sixReverses: boolean;
     /** Decks in the game: 0 = auto (2 with 4 players, else 1). */
     decks: DeckCount;
+    /** A player whose app is gone: 'wait' (the turn timer decides) or 'skip' them after a few seconds. */
+    awayPlayers: AwayPlayers;
 };
+
+/** What a table does with a player whose app is gone (disconnected). */
+export type AwayPlayers = 'wait' | 'skip';
 
 /** The deck choices: 0 = auto. */
 export type DeckCount = 0 | 1 | 2;
@@ -56,8 +61,8 @@ export type TRoom = {
     invited?: Array<string>;
 };
 
-/** A friend in `friends-listed`: `online` = their app is open now; `unread` = their chat messages you haven't read. */
-export type Friend = { username: string; avatar: string | null; online: boolean; unread?: number };
+/** A friend in `friends-listed`: `online` = their app is open now; `unread` = their chat messages you haven't read; `muted` = no notifications from them. */
+export type Friend = { username: string; avatar: string | null; online: boolean; unread?: number; muted?: boolean };
 
 /** A friend request (received or sent). */
 export type FriendRequest = { username: string; avatar: string | null };
@@ -75,6 +80,9 @@ export type DirectMessagePage = { with: string; messages: Array<DirectMessage>; 
 export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'spam' | 'other';
 
 export const REPORT_REASONS: ReadonlyArray<ReportReason> = ['harassment', 'hate', 'sexual', 'spam', 'other'];
+
+/** A moderator's warning for breaking the chat rules (backend/src/moderation.js), shown until read. */
+export type ModerationWarning = { id: number; reason: ReportReason; note: string | null; at: string };
 
 /** Longest chat message between friends. */
 export const DIRECT_MESSAGE_MAX_LENGTH = 500;

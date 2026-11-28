@@ -18,6 +18,10 @@ const EXACT: Record<string, ServerKey> = {
     'Guests cannot choose an avatar. Log in to choose one.': 'guestAvatar',
     'Guests cannot create rooms. Log in to create one.': 'guestCreateRoom',
     'Guests cannot join private rooms.': 'guestPrivateRoom',
+    'A room name cannot be a web address.': 'roomNameLink',
+    'A username cannot be a web address.': 'usernameLink',
+    'Links are not allowed in the chat.': 'noLinks',
+    'Please confirm that you are at least 16 years old.': 'ageNotConfirmed',
     'Guests cannot chat. Log in to write messages.': 'guestChat',
     'Guests cannot have friends. Log in to add some.': 'guestFriends',
     'Guests have no account to delete.': 'guestDelete',
@@ -98,6 +102,12 @@ const PATTERNS: [RegExp, ServerKey, (match: RegExpMatchArray) => Record<string, 
     [/^Please give the room a name \(at most (\d+) characters\)\.$/, 'roomName', m => ({ max: m[1] })],
     [/^If an account uses this email, a link to set a new password is on its way\. It works for (\d+) minutes\.$/, 'resetSent', m => ({ minutes: m[1] })],
     [/^Registration Failed! (.+)$/, 'registrationFailed', m => ({ reason: serverMessage(m[1]) })],
+    // The date comes as an ISO time: shown as a local date and time.
+    [
+        /^This account is suspended until (\S+) for breaking the chat rules\.$/,
+        'suspendedUntil',
+        m => ({ date: new Date(m[1]).toLocaleString(i18n.language, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
+    ],
     [/^Leave the room "(.+)" first, then delete your account\.$/, 'leaveRoomFirst', m => ({ room: m[1] })],
 ];
 

@@ -1,5 +1,6 @@
 import { Linking, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { MIN_AGE } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, TextLink } from '@/components/ui';
 import { acceptChatRules } from '@/lib/chatRules';
@@ -33,6 +34,7 @@ export function ChatRulesSheet({ visible, onClose, onAccept }: ChatRulesSheetPro
                 ))}
             </View>
             <Text className="text-sm text-gray-600">{t('rules.enforcement')}</Text>
+            <Text className="text-sm text-gray-600">{t('rules.age', { age: MIN_AGE })}</Text>
             <TextLink label={t('rules.full')} hint={t('common.opensInBrowser')} onPress={() => Linking.openURL(RULES_URL).catch(() => {})} className="self-start" />
             <Button
                 label={t('rules.agree')}

@@ -51,16 +51,19 @@ export function GameSync() {
     const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
     const inGame = useAppSelector(state => state.user?.inGame !== undefined);
     const openChat = useAppSelector(state => state.dm.open);
+    const friends = useAppSelector(state => state.friends.friends);
 
     // Read inside listeners without re-subscribing (which would cancel the game-won timer).
     const usernameRef = useRef(username);
     const inGameRef = useRef(inGame);
     const openChatRef = useRef(openChat);
+    const friendsRef = useRef(friends);
     useEffect(() => {
         usernameRef.current = username;
         inGameRef.current = inGame;
         openChatRef.current = openChat;
-    }, [username, inGame, openChat]);
+        friendsRef.current = friends;
+    }, [username, inGame, openChat, friends]);
 
     // Someone else's friends must not show: a new list comes after the reconnect.
     useEffect(() => {
@@ -142,6 +145,9 @@ export function GameSync() {
             );
             if (mine) haptic(Haptics.NotificationFeedbackType.Warning);
         };
+        // A player's app is gone and the table skips absent players: their turn was skipped.
+        const onTurnSkippedAway = (skipped: string) =>
+            dispatch(setToast({ id: `turn-skipped-away-${Date.now()}`, type: 'info', message: i18n.t('game.toast.playerAway', { name: skipped }), duration: 3000 }));
         const onLayCardRejected = (reason: string) => {
             dispatch(setToast({ id: `lay-card-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
             playSound('invalid');
@@ -155,8 +161,11 @@ export function GameSync() {
             notify('friend-requested', 'info', i18n.t('friends.toast.requested', { name }));
         const onFriendAccepted = ({ username: name }: { username: string }) =>
             notify('friend-accepted', 'success', i18n.t('friends.toast.accepted', { name }));
+        /** A friend whose notifications are off: no toasts for their messages and invitations either. */
+        const isMuted = (name: string) => friendsRef.current.some(friend => friend.username === name && friend.muted);
         const onRoomInvited = ({ name, from }: RoomInvite) => {
-            if (inGameRef.current) return;
+            // The invitation still shows on the table's card.
+            if (inGameRef.current || isMuted(from)) return;
             haptic(Haptics.NotificationFeedbackType.Success);
             notify('room-invited', 'info', i18n.t('friends.toast.invited', { name: from, room: name }), 5000);
         };
@@ -172,7 +181,7 @@ export function GameSync() {
                 return;
             }
             dispatch(addUnread(message.from));
-            if (!inGameRef.current) {
+            if (!inGameRef.current && !isMuted(message.from)) {
                 const text = message.text.length > 80 ? `${message.text.slice(0, 79)}…` : message.text;
                 notify('dm', 'info', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
             }
@@ -197,6 +206,7 @@ export function GameSync() {
         socket.on('game-won', onGameWon);
         socket.on('game-stopped', onGameStopped);
         socket.on('turn-timed-out', onTurnTimedOut);
+        socket.on('turn-skipped-away', onTurnSkippedAway);
         socket.on('lay-card-rejected', onLayCardRejected);
         socket.on('game-state', onGameState);
         socket.on('message-sent', onMessageSent);
@@ -224,6 +234,7 @@ export function GameSync() {
             socket.off('game-won', onGameWon);
             socket.off('game-stopped', onGameStopped);
             socket.off('turn-timed-out', onTurnTimedOut);
+            socket.off('turn-skipped-away', onTurnSkippedAway);
             socket.off('lay-card-rejected', onLayCardRejected);
             socket.off('game-state', onGameState);
             socket.off('message-sent', onMessageSent);

@@ -33,6 +33,9 @@ describe('room rules (the server checks what the app only hides)', () => {
         test('guests may not', () => {
             assert.equal(createRoomError(guest, { ...valid, owner: 'guest' }), 'Guests cannot create rooms. Log in to create one.');
         });
+        test('no web address as the name (everyone sees it)', () => {
+            assert.equal(createRoomError(outsider, { ...valid, name: 'join bit.ly/free' }), 'A room name cannot be a web address.');
+        });
         test('not while in a room (owner or player)', () => {
             assert.equal(createRoomError(owner, { ...valid, owner: 'owner' }), 'You are in a room already.');
             assert.equal(createRoomError(player, { ...valid, owner: 'player' }), 'You are in a room already.');

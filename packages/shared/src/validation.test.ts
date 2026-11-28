@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { emailError, passwordError, usernameError } from './validation';
+import { AGE_NOT_CONFIRMED, containsLink, emailError, passwordError, usernameError } from './validation';
 
 describe('usernameError', () => {
     it('accepts ordinary names, accents and inner spaces', () => {
@@ -34,5 +34,28 @@ describe('emailError and passwordError', () => {
         expect(passwordError('1234567')).not.toBeNull();
         expect(passwordError('é'.repeat(37))).not.toBeNull();
         expect(passwordError(undefined)).not.toBeNull();
+    });
+});
+
+describe('containsLink', () => {
+    it('finds links, web and email addresses', () => {
+        for (const text of ['https://x.hu', 'http://a.b', 'www.valami', 'WWW.X', 'bit.ly/abc', 'discord.gg/xyz', 'irj: anna@gmail.com', 't.me/joe', 'vmi.hu', 'Nézd: example.com!']) {
+            expect(containsLink(text)).toBe(true);
+        }
+    });
+
+    it('leaves ordinary messages alone', () => {
+        for (const text of ['Szia! Ráérsz?', 'Jó, de nem', '3.5 pont', 'ok.Mehet', 'Csinálok egy asztalt 🍻', 'e.g. this', 'Hello...world', 'Ott leszek 8-kor.']) {
+            expect(containsLink(text)).toBe(false);
+        }
+    });
+
+    it('usernames cannot be web addresses', () => {
+        expect(usernameError('evil.com')).toBe('A username cannot be a web address.');
+        expect(usernameError('Anna.K')).toBeNull();
+    });
+
+    it('the age answer names the age', () => {
+        expect(AGE_NOT_CONFIRMED).toBe('Please confirm that you are at least 16 years old.');
     });
 });

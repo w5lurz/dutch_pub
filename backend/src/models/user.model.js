@@ -26,6 +26,16 @@ export default function (sequelize, Sequelize) {
             type: DataTypes.DATE,
             allowNull: true,
         },
+        // When the user confirmed at signup that they are at least MIN_AGE (16) years old.
+        age_confirmed_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        // Suspended for a while (scripts/moderate.mjs suspend): no logging in until then.
+        suspended_until: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
     });
 
     return User;

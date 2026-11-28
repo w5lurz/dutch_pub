@@ -1,4 +1,5 @@
 import { guestsList, isGuestLoggedOut, isUsernameAvailable, modifyGuestsList } from './controllers/auth.controller.js';
+import { suspensionOf } from './moderation.js';
 import { getAvatarSafe } from './avatars.js';
 import { verifyAccessToken } from './middleware/authJwt.js';
 import db from './models/index.js';
@@ -35,9 +36,9 @@ export const socketAuth = io => {
                 ]);
                 socket.data.user = { id: decoded.id, username: decoded.username, isGuest: true, avatar: null };
             } else {
-                const user = await User.findByPk(decoded.id, { attributes: ['id', 'username', 'banned_at'] });
-                // A suspended account (scripts/moderate.mjs) is logged out at its next connection.
-                if (!user || user.banned_at) return next(new Error('unauthorized'));
+                const user = await User.findByPk(decoded.id, { attributes: ['id', 'username', 'banned_at', 'suspended_until'] });
+                // A suspended account (moderation.js) is logged out: its refresh is refused too.
+                if (!user || suspensionOf(user)) return next(new Error('unauthorized'));
                 // The chosen avatar goes into the room player lists (kept current by applyAvatarChange).
                 socket.data.user = { id: user.id, username: user.username, isGuest: false, avatar: await getAvatarSafe(user.id) };
             }

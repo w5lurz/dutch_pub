@@ -13,6 +13,7 @@ describe('normalizeRoomSettings', () => {
             nineOnMagic: true,
             sixReverses: false,
             decks: 0,
+            awayPlayers: 'wait',
         });
     });
 
@@ -21,7 +22,7 @@ describe('normalizeRoomSettings', () => {
     });
 
     it('keeps valid values', () => {
-        const all = { showCardPowers: false, cardBack: 'blue', turnTimer: 0, nineOnMagic: false, sixReverses: true, decks: 2 } as const;
+        const all = { showCardPowers: false, cardBack: 'blue', turnTimer: 0, nineOnMagic: false, sixReverses: true, decks: 2, awayPlayers: 'skip' } as const;
         expect(normalizeRoomSettings(all)).toEqual(all);
         expect(normalizeRoomSettings({ turnTimer: 15 }).turnTimer).toBe(15);
         expect(normalizeRoomSettings({ turnTimer: 60 }).turnTimer).toBe(60);
@@ -44,6 +45,7 @@ describe('normalizeRoomSettings', () => {
             { sixReverses: 1 },
             { decks: 3 },
             { decks: '2' },
+            { awayPlayers: 'kick' },
         ]) {
             expect(normalizeRoomSettings(invalid)).toEqual(DEFAULT_ROOM_SETTINGS);
         }

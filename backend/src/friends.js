@@ -10,7 +10,8 @@
 //
 // Blocking (`block-player`): no friendship, no requests and no chat messages between the two
 // any more (the list's `blocked`), until `unblock-player`. Each friend in the list carries the
-// number of their chat messages not read yet (`unread`, messages.js).
+// number of their chat messages not read yet (`unread`, messages.js), and whether the user muted
+// them (`muted`: `mute-friend` / `unmute-friend`; no notifications for their messages and invitations).
 //
 // Invitations: a room's owner invites a friend (`invite-to-room`). The friend's name goes on
 // the room's `invited` list, which joining a private room checks (`joinRoomError` in rooms.js),
@@ -28,6 +29,10 @@ import { identityError } from './socketAuth.js';
 const Friendship = db.friendship;
 const User = db.user;
 const UserBlock = db.user_block;
+const UserMute = db.user_mute;
+
+/** Whether user `userId` muted user `otherId` (no notifications from them). */
+export const isMuted = async (userId, otherId) => (await UserMute.count({ where: { user_id: userId, muted_id: otherId } })) > 0;
 const DirectMessage = db.direct_message;
 
 /** Friends plus requests sent, per user. */
@@ -111,6 +116,7 @@ export const friendsListOf = async (io, userId) => {
         raw: true,
     });
     const unread = Object.fromEntries(unreadRows.map(row => [row.from_id, Number(row.count)]));
+    const mutedIds = new Set((await UserMute.findAll({ where: { user_id: userId }, attributes: ['muted_id'], raw: true })).map(row => row.muted_id));
     const names = Object.fromEntries(users.map(user => [user.id, user.username]));
     const avatars = await getAvatarsByUsername(users.map(user => user.username));
     const entry = id => ({ username: names[id], avatar: avatars[names[id]] ?? null });
@@ -120,7 +126,12 @@ export const friendsListOf = async (io, userId) => {
     return {
         friends: known
             .filter(row => row.accepted)
-            .map(row => ({ ...entry(otherId(row)), online: isOnline(io, otherId(row)), unread: unread[otherId(row)] ?? 0 }))
+            .map(row => ({
+                ...entry(otherId(row)),
+                online: isOnline(io, otherId(row)),
+                unread: unread[otherId(row)] ?? 0,
+                muted: mutedIds.has(otherId(row)),
+            }))
             .sort(byName),
         incoming: known
             .filter(row => !row.accepted && row.friend_id === userId)
@@ -324,6 +335,22 @@ export const friends = io => {
             await sendList(io, socket.data.user.id);
         });
 
+        // Notifications from a friend off (or on again); the list comes back with `muted`.
+        for (const [event, muted] of [
+            ['mute-friend', true],
+            ['unmute-friend', false],
+        ]) {
+            socket.on(event, async username => {
+                if (rejected(socket, registeredError(socket))) return;
+                const me = socket.data.user;
+                const other = await userNamed(username);
+                if (!other || !(await areFriends(me.id, other.id))) return rejected(socket, 'No user with this username found.');
+                if (muted) await UserMute.findOrCreate({ where: { user_id: me.id, muted_id: other.id } });
+                else await UserMute.destroy({ where: { user_id: me.id, muted_id: other.id } });
+                await sendList(io, me.id);
+            });
+        }
+
         socket.on('invite-to-room', async payload => {
             const { roomId, username } = payload ?? {};
             if (rejected(socket, inviteError(socket, { roomId, username }))) return;
@@ -339,7 +366,7 @@ export const friends = io => {
             const room = roomById(roomId);
             const invite = { roomId: Number(roomId), name: room.name, from: room.owner };
             socketsOf(io, friend.id).forEach(other => other.emit('room-invited', invite));
-            if (isAway(io, friend.username)) {
+            if (isAway(io, friend.username) && !(await isMuted(friend.id, socket.data.user.id))) {
                 await pushToPlayer(friend.username, language => inviteMessage(room.owner, room, language), { roomId: Number(roomId) });
             }
         });

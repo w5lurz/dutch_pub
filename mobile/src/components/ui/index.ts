@@ -2,6 +2,7 @@ export { Avatar, describeAvatar, type AvatarProps } from './Avatar';
 export { AvatarPicker, type AvatarPickerProps } from './AvatarPicker';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export { Checkbox, type CheckboxProps } from './Checkbox';
 export { ChevronIcon } from './ChevronIcon';
 export { ChoiceRow, type ChoiceRowProps } from './ChoiceRow';
 export { ExpandIcon } from './ExpandIcon';

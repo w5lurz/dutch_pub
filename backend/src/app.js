@@ -22,6 +22,8 @@ import { guardHandlers, limitEvents } from './socketSafety.js';
 import { friends } from './friends.js';
 import { messages } from './messages.js';
 import { reports } from './reports.js';
+import { moderation } from './moderation.js';
+import { scheduleReportDigest } from './reportDigest.js';
 import { requireAppVersion, socketAppVersion } from './appVersion.js';
 
 const { json } = bodyParser;
@@ -127,6 +129,8 @@ push(io);
 friends(io);
 messages(io);
 reports(io);
+moderation(io);
+scheduleReportDigest();
 // Account deletion disconnects the deleted user's sockets.
 app.set('io', io);
 

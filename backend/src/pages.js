@@ -71,6 +71,7 @@ export const privacyPolicyHtml = () => {
 <li><strong>Chat messages with friends</strong> (if you register): the messages you and a friend write to each other, so both of you can read them on any phone. They are deleted after 30 days, and at once when either of you deletes their account.</li>
 <li><strong>Blocked players</strong>: the players you blocked, until you unblock them.</li>
 <li><strong>Reports</strong>: when a player is reported for breaking the <a href="/rules">chat rules</a>, we keep the report (who reported whom, why, an optional note) and the latest messages of that chat, to check it. Reports are kept for up to a year, also after an account is deleted, then deleted.</li>
+<li><strong>Warnings and suspensions</strong>: if you are warned or suspended for breaking the chat rules, we keep when and why (the reason, and the moderator's note to you), and whether you have read the warning. They are kept while your account exists, and deleted with it.</li>
 <li><strong>Sign-in tokens</strong>: so you stay logged in, the server keeps a hashed token for each phone you are logged in on, for up to 30 days. Logging out deletes it.</li>
 <li><strong>Password reset links</strong>: when you ask for a new password, we email you a link that works once, for an hour. The server keeps only a hash of it, deleted once it is used or replaced.</li>
 <li><strong>Notification token</strong> (if you allow notifications): an address the push service gives your phone, used only to tell you when it is your turn, a friend invites you to a table or writes to you (the notification shows the beginning of the message). Logging out, turning notifications off or deleting your account removes it.</li>
@@ -89,7 +90,7 @@ export const privacyPolicyHtml = () => {
 </ul>
 
 <h2>Why we use it</h2>
-<p>To run the game you asked to play (your account, tables, games, friends, chat, notifications), to keep the chat safe by checking reports and suspending players who break the <a href="/rules">chat rules</a>, and to find and fix crashes (our legitimate interest in an app that works and is safe to use).</p>
+<p>To run the game you asked to play (your account, tables, games, friends, chat, notifications), to keep the chat safe by checking reports and warning or suspending players who break the <a href="/rules">chat rules</a>, and to find and fix crashes (our legitimate interest in an app that works and is safe to use).</p>
 
 <h2>Deleting your account</h2>
 <p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
@@ -98,7 +99,7 @@ export const privacyPolicyHtml = () => {
 <p>You can ask us for a copy of your data, to correct it, to delete it, or object to how we use it: write to ${contact()}. If you are in the EU, you can also complain to your data protection authority (in Hungary: NAIH, <a href="https://naih.hu">naih.hu</a>).</p>
 
 <h2>Children</h2>
-<p>Dutch Pub is not meant for children under 13, and we do not knowingly keep data of children under 13. If you think a child has given us data, contact us and we will delete it.</p>
+<p>Dutch Pub is not meant for children. Accounts are for people aged 16 or over: whoever registers confirms it (and we keep when they did). Without an account (as a guest) you can play, but not chat. We do not knowingly keep data of anyone under 16; if you think a child has given us data, contact us and we will delete it.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the new version will be on this page with a new date.</p>`,
@@ -111,7 +112,7 @@ export const rulesHtml = () =>
         'Dutch Pub chat rules',
         `<h1>Dutch Pub chat rules</h1>
 <p class="muted">Last updated: ${POLICY_DATE}</p>
-<p>Dutch Pub has two chats: the chat of a table during a game, and the chat between friends. Only players with an account can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
+<p>Dutch Pub has two chats: the chat of a table during a game, and the chat between friends. Only players with an account (aged 16 or over) can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
 
 <h2>Not allowed</h2>
 <ul>
@@ -119,7 +120,7 @@ export const rulesHtml = () =>
 <li>Hate speech: attacking people for their origin, religion, gender, sexual orientation, disability or similar.</li>
 <li>Sexual content, and anything sexual involving minors (we report this to the authorities).</li>
 <li>Violence, or encouraging self-harm or illegal acts.</li>
-<li>Spam, advertising, scams, or links that try to steal accounts or money.</li>
+<li>Spam, advertising or scams. Links, web and email addresses can't be sent at all.</li>
 <li>Sharing personal data – addresses, phone numbers, passwords, photos – of yourself or anyone else.</li>
 <li>Pretending to be someone else, including us.</li>
 </ul>
@@ -131,7 +132,7 @@ export const rulesHtml = () =>
 </ul>
 
 <h2>What we do</h2>
-<p>We look at every report, usually within a day. Players who break these rules get their account suspended: they can no longer log in. Serious cases (threats, anything involving minors) may be passed on to the authorities. Questions or appeals: ${contact()}.</p>
+<p>We look at every report, usually within a day. What happens to a player who broke these rules depends on how serious it was and whether it happened before: a <strong>warning</strong> in the app, a <strong>suspension for some days</strong>, or a <strong>permanent suspension</strong>. A suspended player can't log in. Threats, hate speech, sexual content and anything involving minors lead to a permanent suspension at once, and may be passed on to the authorities. Questions or appeals: ${contact()}.</p>
 <p>How long messages and reports are kept: see the <a href="/privacy">privacy policy</a>.</p>`,
     );
 

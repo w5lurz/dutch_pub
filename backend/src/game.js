@@ -3,7 +3,7 @@ import { emptySocketRoom, games, modifyRooms, roomById, roomsList } from './room
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { identityError } from './socketAuth.js';
 import { notifyTurn } from './push.js';
-import { scheduleBotTurn } from './bots.js';
+import { isBot, scheduleBotTurn } from './bots.js';
 import { endStreaks } from './streaks.js';
 
 import db from './models/index.js';
@@ -19,8 +19,63 @@ const PICK_UP_PAUSE_MS = Number(process.env.PICK_UP_PAUSE_MS ?? 5000);
 /** The running turn clock of each game (cleared when the turn changes, the game ends or is stopped). */
 const turnClocks = new WeakMap();
 
+/** How long a table set to skip absent players waits for one to come back (env for tests). */
+const AWAY_SKIP_MS = Number(process.env.AWAY_SKIP_MS ?? 5000);
+/** Each game's timers for absent players: username -> timer (`watchAwayPlayers`). */
+const awayTimers = new WeakMap();
+
+/** Stops game `game`'s timers for absent players. */
+const clearAwayTimers = game => {
+    awayTimers.get(game)?.forEach(timer => clearTimeout(timer));
+    awayTimers.delete(game);
+};
+
+/** Whether any socket of `username` is connected (a socket that just disconnected is gone already). */
+const isConnected = (io, username) => [...io.of('/').sockets.values()].some(socket => socket.data.user?.username === username);
+
+/**
+ * A table set to skip absent players (`awayPlayers: 'skip'`; 'wait', the default, leaves it to the
+ * turn timer): a player with no connected app gets AWAY_SKIP_MS to come back, then in the swap
+ * phase they are marked ready (their cards as they are), in play their turn is skipped
+ * (`turn-skipped-away`, as a timed-out turn). Bots are never absent. Called when a turn starts,
+ * the swap phase starts, or a player disconnects; a later call replaces the earlier timers.
+ */
+export const watchAwayPlayers = (io, roomId, game) => {
+    clearAwayTimers(game);
+    const room = roomsList[roomId];
+    if (!room || games[roomId] !== game || normalizeRoomSettings(room.settings).awayPlayers !== 'skip') return;
+    if (game.blindMiss || game.pickedUp) return;
+    const absent = username => !isBot(room, username) && !isConnected(io, username);
+    const watched =
+        game.phase === 'swap'
+            ? Object.keys(game.players).filter(username => !game.players[username].ready && absent(username))
+            : [activeName(game)].filter(username => username && absent(username));
+    const timers = new Map();
+    for (const username of watched) {
+        timers.set(
+            username,
+            setTimeout(() => {
+                timers.delete(username);
+                if (games[roomId] !== game || game.blindMiss || game.pickedUp || !absent(username)) return;
+                if (game.phase === 'swap') {
+                    if (game.players[username].ready) return;
+                    if (markReady(game, username)) startTurnClock(io, roomId, game);
+                } else {
+                    if (activeName(game) !== username) return;
+                    timeOutTurn(game);
+                    io.to(`game-${roomId}`).emit('turn-skipped-away', username);
+                    startTurnClock(io, roomId, game);
+                }
+                sendUiDataToSocket(io, roomsList[roomId] ?? room, game, 'game-updated');
+            }, AWAY_SKIP_MS),
+        );
+    }
+    if (timers.size > 0) awayTimers.set(game, timers);
+};
+
 /** Stops game `game`'s turn clock (no turn is timed meanwhile). */
 export const clearTurnClock = game => {
+    clearAwayTimers(game);
     clearTimeout(turnClocks.get(game));
     turnClocks.delete(game);
     game.turnEndsAt = null;
@@ -53,6 +108,8 @@ export const startTurnClock = (io, roomId, game) => {
     notifyTurn(io, roomId, game);
     // A bot on turn makes its move in a moment.
     scheduleBotTurn(io, roomId, game);
+    // An absent player on turn is skipped in a moment (if the table says so).
+    watchAwayPlayers(io, roomId, game);
     const room = roomsList[roomId];
     const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
     if (!room || games[roomId] !== game || game.phase === 'swap' || game.blindMiss || game.pickedUp || limit <= 0) return;
@@ -376,6 +433,15 @@ export const performDraw = (io, roomId, username) => {
 
 export const game = io => {
     io.on('connection', socket => {
+        // A player's app went away: their table may skip them (`watchAwayPlayers`).
+        socket.on('disconnect', () => {
+            const username = socket.data.user?.username;
+            if (!username) return;
+            Object.entries(games).forEach(([roomId, running]) => {
+                if (running?.players?.[username]) watchAwayPlayers(io, roomId, running);
+            });
+        });
+
         socket.on('lay-card', async payload => {
             const { cardIndex, roomId, username, call } = payload ?? {};
             const validation = validateLayCard(socket, payload ?? {});

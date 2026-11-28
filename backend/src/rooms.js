@@ -1,7 +1,7 @@
-import { normalizeRoomSettings } from '@dutch-pub/shared';
+import { normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
 
 import { modifyRoomMessages, roomMessages } from './chat.js';
-import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck } from './game.js';
+import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, watchAwayPlayers } from './game.js';
 import { identityError } from './socketAuth.js';
 import { isBot, MAX_BOTS, newBot, readyBots } from './bots.js';
 import { endStreaks, startStreaks } from './streaks.js';
@@ -45,6 +45,8 @@ export const createRoomError = (socket, { name, owner, slots, visibility } = {})
     if (typeof name !== 'string' || !name.trim() || name.trim().length > ROOM_NAME_MAX) {
         return `Please give the room a name (at most ${ROOM_NAME_MAX} characters).`;
     }
+    // Table names are seen by everyone: no links in them either.
+    if (containsLink(name)) return 'A room name cannot be a web address.';
     if (![2, 3, 4].includes(slots)) return 'A room has 2, 3 or 4 seats.';
     if (!ROOM_VISIBILITIES.includes(visibility)) return 'A room is public or private.';
     if (Object.keys(roomsList).length >= maxRooms()) return 'The server is full right now. Please try again in a few minutes.';
@@ -534,6 +536,8 @@ export const rooms = io => {
             sendUiDataToSocket(io, newRoom, newGame, 'game-started', roomId);
             // Bots swap their cards and get ready by themselves.
             readyBots(io, roomId, newGame);
+            // A player whose app is away already: ready in a moment, if the table skips absent players.
+            watchAwayPlayers(io, roomId, newGame);
         });
     });
 };

@@ -65,6 +65,8 @@ export const deleteAccount = async (user, password, io) => {
         await db.friendship.destroy({ where: { [Op.or]: [{ user_id: user.id }, { friend_id: user.id }] }, transaction });
         await db.user_block.destroy({ where: { [Op.or]: [{ user_id: user.id }, { blocked_id: user.id }] }, transaction });
         await db.direct_message.destroy({ where: { [Op.or]: [{ from_id: user.id }, { to_id: user.id }] }, transaction });
+        await db.warning.destroy({ where: { user_id: user.id }, transaction });
+        await db.user_mute.destroy({ where: { [Op.or]: [{ user_id: user.id }, { muted_id: user.id }] }, transaction });
         await User.destroy({ where: { id: user.id }, transaction });
     });
     await forgetUserPushTokens(user.id);

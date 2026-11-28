@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { CloseIcon } from '@/components/icons';
+import { ToastInModal } from '@/components/Toast';
 import { useTheme } from '@/lib/theme';
 
 import { KeyboardSpacer, useKeyboardShown } from './KeyboardSpacer';
@@ -58,6 +59,7 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
                     {children}
                 </View>
             </KeyboardSpacer>
+            <ToastInModal />
         </Modal>
     );
 }

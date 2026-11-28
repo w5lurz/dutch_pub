@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
-import i18n from '@/i18n';
-import type { ChatMessage, ReportReason } from '@dutch-pub/shared';
+import i18n, { serverMessage } from '@/i18n';
+import { containsLink, NO_LINKS, type ChatMessage, type ReportReason } from '@dutch-pub/shared';
 
 import { ChatRulesSheet, ReportSheet } from '@/components/chat';
 import { CloseIcon } from '@/components/icons';
@@ -78,7 +78,9 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 	const [rulesOpen, setRulesOpen] = useState(false);
 	// Inverted list: newest first in the data, shown at the bottom and kept in view.
 	const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
-	const sendDisabled = !canSend || text.trim().length === 0;
+	// Links can't be sent (the server refuses them too): said at once, under the input.
+	const hasLink = containsLink(text);
+	const sendDisabled = !canSend || hasLink || text.trim().length === 0;
 
 	const send = () => {
 		if (!chatRulesAccepted()) {
@@ -153,26 +155,33 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 							<Text className="text-center text-sm text-gray-600">{i18n.t('game.chat.guestNote')}</Text>
 						</View>
 					) : (
-						<View className="flex-row items-center gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3">
-							<TextField
-								accessibilityLabel={i18n.t('game.chat.sendAMessage')}
-								placeholder={i18n.t('game.chat.placeholder')}
-								disableFullscreenUI
-								value={text}
-								onChangeText={setText}
-								onSubmitEditing={() => !sendDisabled && send()}
-								returnKeyType="send"
-								submitBehavior="submit"
-								maxLength={256}
-								containerClassName="flex-1 w-auto"
-							/>
-							<Button
-								label={i18n.t('game.chat.send')}
-								variant="blue"
-								disabled={sendDisabled}
-								onPress={send}
-								accessibilityLabel={canSend ? i18n.t('game.chat.send') : i18n.t('game.chat.sendWait')}
-							/>
+						<View className="gap-1 border-t border-gray-200 bg-gray-50 px-4 py-3">
+							{hasLink ? (
+								<Text accessibilityLiveRegion="polite" className="text-sm text-red-600">
+									{serverMessage(NO_LINKS)}
+								</Text>
+							) : null}
+							<View className="flex-row items-center gap-2">
+								<TextField
+									accessibilityLabel={i18n.t('game.chat.sendAMessage')}
+									placeholder={i18n.t('game.chat.placeholder')}
+									disableFullscreenUI
+									value={text}
+									onChangeText={setText}
+									onSubmitEditing={() => !sendDisabled && send()}
+									returnKeyType="send"
+									submitBehavior="submit"
+									maxLength={256}
+									containerClassName="flex-1 w-auto"
+								/>
+								<Button
+									label={i18n.t('game.chat.send')}
+									variant="blue"
+									disabled={sendDisabled}
+									onPress={send}
+									accessibilityLabel={canSend ? i18n.t('game.chat.send') : i18n.t('game.chat.sendWait')}
+								/>
+							</View>
 						</View>
 					)}
 				</KeyboardSpacer>

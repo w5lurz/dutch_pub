@@ -82,6 +82,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                 socket.connect();
             }
         };
+        // The moderator suspended this account (the server disconnects): logged out, told why.
+        const onSuspended = async (message: string) => {
+            await forgetPush();
+            await clearToken();
+            dispatch(setUser(null));
+            dispatch(setToast({ id: `suspended-${Date.now()}`, type: 'sad', message: serverMessage(message), duration: 8000 }));
+            socket.connect();
+        };
         const onActionRejected = (reason: string) =>
             dispatch(setToast({ id: `action-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
 
@@ -89,6 +97,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         socket.on('disconnect', onDisconnect);
         socket.on('connect_error', onConnectError);
         socket.on('action-rejected', onActionRejected);
+        socket.on('account-suspended', onSuspended);
         socket.connect();
 
         return () => {
@@ -96,6 +105,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             socket.off('disconnect', onDisconnect);
             socket.off('connect_error', onConnectError);
             socket.off('action-rejected', onActionRejected);
+            socket.off('account-suspended', onSuspended);
             socket.close();
         };
     }, [socket, dispatch]);

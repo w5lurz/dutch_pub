@@ -8,6 +8,10 @@ const ADDED_COLUMNS = [
     { table: 'push_tokens', column: 'language', definition: { type: DataTypes.STRING(8), allowNull: true } },
     // 2026-11-28: suspended accounts (chat rules, scripts/moderate.mjs).
     { table: 'users', column: 'banned_at', definition: { type: DataTypes.DATE, allowNull: true } },
+    // 2026-11-28: accounts suspended for some days (moderation.js).
+    { table: 'users', column: 'suspended_until', definition: { type: DataTypes.DATE, allowNull: true } },
+    // 2026-11-28: the age confirmed at signup (16+, packages/shared validation).
+    { table: 'users', column: 'age_confirmed_at', definition: { type: DataTypes.DATE, allowNull: true } },
 ];
 
 /** Unique columns (new databases get them from the model). Logging in by email needs both unique. */

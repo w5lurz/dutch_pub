@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
+import { ReactReduxContext } from 'react-redux';
 import { Pressable, Text } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,14 @@ const colors: Record<ToastType, string> = {
     error: 'bg-red-100 border-red-400',
     sad: 'bg-gray-100 border-gray-400',
 };
+
+/**
+ * The toast again, inside a Modal (a sheet, a full-screen chat): Modals cover the root layout's
+ * toast. Nothing without a store (e.g. a sheet in a component test).
+ */
+export function ToastInModal() {
+    return useContext(ReactReduxContext) ? <Toast /> : null;
+}
 
 /** Global toast host, driven by `general.toast` in the store. Mount once in the root layout. */
 export default function Toast() {

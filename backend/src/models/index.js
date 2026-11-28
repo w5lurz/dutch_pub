@@ -12,6 +12,8 @@ import Friendship from './friendship.model.js';
 import DirectMessage from './direct_message.model.js';
 import UserBlock from './user_block.model.js';
 import Report from './report.model.js';
+import Warning from './warning.model.js';
+import UserMute from './user_mute.model.js';
 const { DB, PORT, USER, PASSWORD, HOST, SOCKET_PATH, dialect: _dialect, pool: _pool, reconnect } = dbConfig;
 
 const sequelize = new Sequelize(DB, USER, PASSWORD, {
@@ -51,5 +53,7 @@ db.friendship = Friendship(sequelize, Sequelize);
 db.direct_message = DirectMessage(sequelize, Sequelize);
 db.user_block = UserBlock(sequelize, Sequelize);
 db.report = Report(sequelize, Sequelize);
+db.warning = Warning(sequelize, Sequelize);
+db.user_mute = UserMute(sequelize, Sequelize);
 
 export default db;

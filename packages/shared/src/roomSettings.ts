@@ -1,13 +1,15 @@
 // Per-room options chosen by the room owner. Rooms live in server memory, so adding a
 // setting means: add it to `RoomSettings`, `DEFAULT_ROOM_SETTINGS` and `SETTING_VALIDATORS`.
 
-import type { CardBackColor, DeckCount, RoomSettings, TurnTimer } from './types';
+import type { AwayPlayers, CardBackColor, DeckCount, RoomSettings, TurnTimer } from './types';
 
 export const CARD_BACK_COLORS: readonly CardBackColor[] = ['red', 'blue'];
 /** Turn timer choices in seconds (0 = off). */
 export const TURN_TIMERS: readonly TurnTimer[] = [0, 15, 30, 60];
 /** Deck choices (0 = auto). */
 export const DECK_COUNTS: readonly DeckCount[] = [0, 1, 2];
+/** What a table does with a player whose app is gone. */
+export const AWAY_PLAYERS: readonly AwayPlayers[] = ['wait', 'skip'];
 
 export const DEFAULT_ROOM_SETTINGS: Readonly<RoomSettings> = Object.freeze({
     showCardPowers: true,
@@ -16,6 +18,7 @@ export const DEFAULT_ROOM_SETTINGS: Readonly<RoomSettings> = Object.freeze({
     nineOnMagic: true,
     sixReverses: false,
     decks: 0,
+    awayPlayers: 'wait',
 });
 
 /** Whether a value is valid for each known setting. */
@@ -26,6 +29,7 @@ const SETTING_VALIDATORS: { [K in keyof RoomSettings]: (value: unknown) => value
     nineOnMagic: (value): value is boolean => typeof value === 'boolean',
     sixReverses: (value): value is boolean => typeof value === 'boolean',
     decks: (value): value is DeckCount => DECK_COUNTS.includes(value as DeckCount),
+    awayPlayers: (value): value is AwayPlayers => AWAY_PLAYERS.includes(value as AwayPlayers),
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

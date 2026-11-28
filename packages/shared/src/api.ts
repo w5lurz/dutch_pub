@@ -45,7 +45,9 @@ export function createApi(baseUrl: string, { getToken, appVersion, onUpdateRequi
     const post = (path: string, body: unknown) => send('POST', path, body);
 
     /** 201 on success; 400 + `{ message }` for a duplicate username / email. */
-    const registration = (username: string, email: string, password: string) => post('/api/auth/signup', { username, email, password });
+    /** `ageConfirmed`: the user ticked "I am at least MIN_AGE years old" (required). */
+    const registration = (username: string, email: string, password: string, ageConfirmed: boolean) =>
+        post('/api/auth/signup', { username, email, password, ageConfirmed });
 
     /** 200 + `AuthResponse`; 404 unknown user, 401 wrong password. */
     const loginUser = (username: string, password: string) => post('/api/auth/login', { username, password });

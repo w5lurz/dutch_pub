@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Provider } from 'react-redux';
 
 import ConnectionBanner from '@/components/ConnectionBanner';
+import { WarningSheet } from '@/components/chat';
 import { lockPortrait } from '@/components/game/orientation';
 import Toast from '@/components/Toast';
 import UpdateRequired from '@/components/UpdateRequired';
@@ -100,6 +101,7 @@ function RootLayout() {
                         <GameSync />
                         <InGameRedirect />
                         <NotificationTaps />
+                        <WarningSheet />
                         <StatusBar style="light" />
                         {/* Android: hide the system navigation bar (back / home / apps); a swipe
                             up from the bottom edge shows it for a moment. */}

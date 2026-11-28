@@ -14,22 +14,25 @@ export type ScreenHeaderProps = {
     onBack?: () => void;
 };
 
+/** gray-700, as the native header and the web navbar (the theme turns the gray-700 class light in dark mode). */
+const HEADER_COLOR = '#374151';
+
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/play'));
 
 /**
  * A stack screen's header drawn by the screen itself (gray-700, as the native one), for a screen
  * shown with `headerShown: false`. Needed where the content measures itself on screen
- * (KeyboardSpacer): under the native Android header those measurements came out a header's
- * height too high, so the keyboard covered half of the chat's input.
+ * (KeyboardSpacer) or sits in its own Modal window, which the native header doesn't reach.
  */
 export function ScreenHeader({ title, right, onBack }: ScreenHeaderProps) {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     return (
-        <View className="bg-gray-700" style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
+        // A fixed colour, not a theme class: dark in both themes, as the native header.
+        <View style={{ backgroundColor: HEADER_COLOR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
             <View className="h-14 flex-row items-center gap-2 px-2">
-                <IconButton icon="arrow-back" size={24} color="#ffffff" accessibilityLabel={t('common.back')} onPress={onBack ?? goBack} className="active:bg-gray-600" />
-                <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-xl font-semibold text-white">
+                <IconButton icon="arrow-back" size={24} color="#ffffff" accessibilityLabel={t('common.back')} onPress={onBack ?? goBack} className="active:opacity-60" />
+                <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-xl font-semibold" style={{ color: '#ffffff' }}>
                     {title}
                 </Text>
                 {right}

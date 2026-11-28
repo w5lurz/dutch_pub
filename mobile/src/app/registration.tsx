@@ -2,10 +2,10 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, Text, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { Trans, useTranslation } from 'react-i18next';
-import { passwordError as passwordRule, usernameError as usernameRule } from '@dutch-pub/shared';
+import { MIN_AGE, passwordError as passwordRule, usernameError as usernameRule } from '@dutch-pub/shared';
 
 import { AuthForm, AuthSwitchLink } from '@/components/auth';
-import { Button, TextField } from '@/components/ui';
+import { Button, Checkbox, TextField } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { serverMessage } from '@/i18n';
 import { PRIVACY_URL } from '@/lib/config';
@@ -44,6 +44,8 @@ export default function RegistrationScreen() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [emailTouched, setEmailTouched] = useState(false);
+    // Accounts are for people aged MIN_AGE (16) or over: they can chat with other players.
+    const [ageConfirmed, setAgeConfirmed] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const emailRef = useRef<InputRef>(null);
@@ -52,7 +54,7 @@ export default function RegistrationScreen() {
 
     const emailValid = EMAIL_PATTERN.test(email.trim());
     const passwordsMatch = password === confirmPassword;
-    const allFilled = username.trim() !== '' && email.trim() !== '' && password !== '' && confirmPassword !== '';
+    const allFilled = username.trim() !== '' && email.trim() !== '' && password !== '' && confirmPassword !== '' && ageConfirmed;
 
     // Email is checked once the field was left (or on submit); the confirmation live, as on the web.
     const emailError = emailTouched && email.trim() !== '' && !emailValid ? t('auth.invalidEmail') : null;
@@ -67,7 +69,7 @@ export default function RegistrationScreen() {
         if (!allFilled || !emailValid || !passwordsMatch || usernameError || passwordError) return;
 
         setLoading(true);
-        const result = await register(username.trim(), email.trim(), password);
+        const result = await register(username.trim(), email.trim(), password, ageConfirmed);
         setLoading(false);
 
         if (result.ok) {
@@ -161,6 +163,7 @@ export default function RegistrationScreen() {
                 onSubmitEditing={handleSubmit}
                 editable={!loading}
             />
+            <Checkbox label={t('auth.ageConfirm', { age: MIN_AGE })} checked={ageConfirmed} onChange={setAgeConfirmed} disabled={loading} />
             <Button
                 label={t('common.register')}
                 variant="blue"

@@ -1,4 +1,4 @@
-import { isEmote } from '@dutch-pub/shared';
+import { containsLink, isEmote, NO_LINKS } from '@dutch-pub/shared';
 import { roomById } from './rooms.js';
 import { identityError } from './socketAuth.js';
 
@@ -35,6 +35,7 @@ export const chat = io => {
                 (socket.data.user.isGuest ? GUEST_CHAT : null) ??
                 (!room || !room.players.some(player => player.username === username) ? 'You are not in this room.' : null) ??
                 (!text || text.length > CHAT_MAX_LENGTH ? `A message has 1 to ${CHAT_MAX_LENGTH} characters.` : null) ??
+                (containsLink(text) ? NO_LINKS : null) ??
                 (Date.now() - (lastSent.get(username) ?? 0) < CHAT_GAP_MS ? 'Wait a moment before the next message.' : null);
             if (error) {
                 socket.emit('action-rejected', error);

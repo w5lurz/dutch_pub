@@ -11,6 +11,7 @@ import { canLayCard, DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 import { io } from 'socket.io-client';
 
 import db from '../../src/models/index.js';
+import { sendReportDigest, untilNextDigest } from '../../src/reportDigest.js';
 import { startServer, waitFor } from './helpers.js';
 
 const stamp = Date.now().toString(36);
@@ -60,12 +61,12 @@ after(async () => {
 
 describe('auth API', () => {
     test('signs up a new user', async () => {
-        const res = await request('/api/auth/signup', { method: 'POST', body: user });
+        const res = await request('/api/auth/signup', { method: 'POST', body: { ...user, ageConfirmed: true } });
         assert.equal(res.status, 201);
     });
 
     test('rejects a duplicate signup', async () => {
-        const res = await request('/api/auth/signup', { method: 'POST', body: user });
+        const res = await request('/api/auth/signup', { method: 'POST', body: { ...user, ageConfirmed: true } });
         assert.equal(res.status, 400);
     });
 
@@ -573,6 +574,11 @@ describe('socket game flow', () => {
         );
     });
 
+    test('no links in the table chat', async () => {
+        a.emit('send-message', { roomId, username: user.username, message: 'gyere ide: www.example.com' });
+        assert.equal((await waitFor(a, 'action-rejected'))[0], 'Links are not allowed in the chat.');
+    });
+
     test('a guest reads the chat but cannot write in it (only accounts can be suspended)', async () => {
         b.emit('send-message', { roomId, username: guestName, message: 'hi from a guest' });
         const [reason] = await waitFor(b, 'action-rejected');
@@ -924,6 +930,55 @@ describe('a pause after picking up the pile', () => {
     });
 });
 
+describe('a table that skips absent players', () => {
+    let away;
+    let a;
+    let b;
+    let roomId;
+    const connectAway = async token => {
+        const socket = io(away.baseUrl, { transports: ['websocket'], reconnection: false, auth: { token } });
+        await new Promise((resolve, reject) => {
+            socket.once('connect', resolve);
+            socket.once('connect_error', reject);
+        });
+        return socket;
+    };
+
+    before(async () => {
+        away = await startServer({ TURN_SECOND_MS: '10', AWAY_SKIP_MS: '100' });
+        a = await connectAway(userToken);
+        b = await connectAway(guestToken);
+        const created = waitFor(a, 'rooms-listed');
+        a.emit('create-room', { name: `away_${stamp}`, owner: user.username, slots: 2, visibility: 'public', settings: { awayPlayers: 'skip', turnTimer: 15 } });
+        const [rooms] = await created;
+        roomId = Number(Object.keys(rooms).find(key => rooms[key].name === `away_${stamp}`));
+        assert.equal(rooms[roomId].settings.awayPlayers, 'skip');
+        const joined = waitFor(a, 'joined-room');
+        b.emit('join-room', { username: guestName, roomId });
+        await joined;
+    });
+
+    after(async () => {
+        a?.close();
+        b?.close();
+        await away?.stop();
+    });
+
+    test('a player whose app is gone is made ready before the game, then skipped on their turn', async () => {
+        const started = Promise.all([waitFor(a, 'game-started'), waitFor(b, 'game-started')]);
+        a.emit('start-game', roomId);
+        await started;
+        b.close();
+        a.emit('player-ready', { roomId, username: user.username });
+        // The guest is made ready by the server: the play phase starts.
+        let view;
+        do [view] = await waitFor(a, 'game-updated', 2000);
+        while (view.phase !== 'play');
+        // Their turn is skipped (at once if they start, else after the owner's timed-out turn).
+        assert.equal((await waitFor(a, 'turn-skipped-away', 2000))[0], guestName);
+    });
+});
+
 describe('a server restart keeps the games', () => {
     const scope = `e2e-restart-${stamp}`;
     let first;
@@ -1272,7 +1327,7 @@ describe('friends and invitations', () => {
     };
 
     before(async () => {
-        for (const who of [fa, fb]) await request('/api/auth/signup', { method: 'POST', body: who });
+        for (const who of [fa, fb]) await request('/api/auth/signup', { method: 'POST', body: { ...who, ageConfirmed: true } });
         const aToken = (await (await request('/api/auth/login', { method: 'POST', body: fa })).json()).token;
         bToken = (await (await request('/api/auth/login', { method: 'POST', body: fb })).json()).token;
         a = await connectSocket({ auth: { token: aToken } });
@@ -1318,7 +1373,7 @@ describe('friends and invitations', () => {
         const aList = waitFor(a, 'friends-listed');
         const notice = waitFor(a, 'friend-accepted');
         b.emit('accept-friend', fa.username);
-        assert.deepEqual((await aList)[0], { friends: [{ username: fb.username, avatar: null, online: true, unread: 0 }], incoming: [], outgoing: [], blocked: [] });
+        assert.deepEqual((await aList)[0], { friends: [{ username: fb.username, avatar: null, online: true, unread: 0, muted: false }], incoming: [], outgoing: [], blocked: [] });
         assert.deepEqual((await notice)[0], { username: fb.username });
     });
 
@@ -1405,7 +1460,7 @@ describe('chat between friends, blocking, reports, suspending', () => {
     };
 
     before(async () => {
-        for (const who of [fc, fd]) await request('/api/auth/signup', { method: 'POST', body: who });
+        for (const who of [fc, fd]) await request('/api/auth/signup', { method: 'POST', body: { ...who, ageConfirmed: true } });
         const cToken = (await (await request('/api/auth/login', { method: 'POST', body: fc })).json()).token;
         const dToken = (await (await request('/api/auth/login', { method: 'POST', body: fd })).json()).token;
         c = await connectSocket({ auth: { token: cToken } });
@@ -1421,7 +1476,9 @@ describe('chat between friends, blocking, reports, suspending', () => {
         c?.close();
         d?.close();
         const { Op } = db.Sequelize;
-        const ids = (await db.user.findAll({ where: { username: [fc.username, fd.username] }, attributes: ['id'], raw: true })).map(row => row.id);
+        const names = [fc.username, fd.username, ...['fw', 'fs', 'fb'].map(name => `e2e_${name}_${stamp}`)];
+        const ids = (await db.user.findAll({ where: { username: names }, attributes: ['id'], raw: true })).map(row => row.id);
+        await db.warning.destroy({ where: { user_id: ids } });
         await db.direct_message.destroy({ where: { [Op.or]: [{ from_id: ids }, { to_id: ids }] } });
         await db.user_block.destroy({ where: { [Op.or]: [{ user_id: ids }, { blocked_id: ids }] } });
         await db.friendship.destroy({ where: { [Op.or]: [{ user_id: ids }, { friend_id: ids }] } });
@@ -1456,10 +1513,25 @@ describe('chat between friends, blocking, reports, suspending', () => {
 
     test('not too long, only to friends, not from guests', async () => {
         assert.equal(await refusal(c, 'dm-send', { to: fd.username, text: 'x'.repeat(501) }), 'A message has 1 to 500 characters.');
+        for (const text of ['nézd: https://example.com', 'www.example', 'bit.ly/abc', 'írj ide: x@gmail.com']) {
+            assert.equal(await refusal(c, 'dm-send', { to: fd.username, text }), 'Links are not allowed in the chat.', text);
+        }
         assert.equal(await refusal(c, 'dm-send', { to: `nobody_${stamp}`, text: 'hello' }), 'You can only write to your friends.');
         const guest = await connectSocket({ auth: { token: guestToken } });
         assert.equal(await refusal(guest, 'dm-send', { to: fd.username, text: 'hello' }), 'Guests cannot have friends. Log in to add some.');
         guest.close();
+    });
+
+    test('muting a friend: marked in the list, until unmuted', async () => {
+        const muted = waitFor(c, 'friends-listed');
+        c.emit('mute-friend', fd.username);
+        assert.equal((await muted)[0].friends.find(friend => friend.username === fd.username).muted, true);
+        // Only for them: the other side's list doesn't change.
+        assert.equal((await listOf(d)).friends.find(friend => friend.username === fc.username).muted, false);
+        const unmuted = waitFor(c, 'friends-listed');
+        c.emit('unmute-friend', fd.username);
+        assert.equal((await unmuted)[0].friends.find(friend => friend.username === fd.username).muted, false);
+        assert.equal(await refusal(c, 'mute-friend', `nobody_${stamp}`), 'No user with this username found.');
     });
 
     test('a report keeps the latest messages of the chat', async () => {
@@ -1495,14 +1567,100 @@ describe('chat between friends, blocking, reports, suspending', () => {
         assert.deepEqual((await requested)[0], { username: fc.username });
     });
 
-    test('a suspended account can no longer log in, refresh or connect', async () => {
-        const login = await (await request('/api/auth/login', { method: 'POST', body: fc })).json();
-        await db.user.update({ banned_at: new Date() }, { where: { username: fc.username } });
-        const refused = await request('/api/auth/login', { method: 'POST', body: fc });
+    /** A new account (moderation tests: suspending fc would cut the sockets the other tests use). */
+    const account = async name => {
+        const who = { username: `e2e_${name}_${stamp}`, email: `e2e_${name}_${stamp}@example.test`, password: `e2e-password-${name}` };
+        await request('/api/auth/signup', { method: 'POST', body: { ...who, ageConfirmed: true } });
+        const login = await (await request('/api/auth/login', { method: 'POST', body: who })).json();
+        return { who, login, user: await db.user.findOne({ where: { username: who.username } }) };
+    };
+
+    test('a warning reaches the open app (each app once) until it is read', async () => {
+        const { login, user } = await account('fw');
+        const first = await connectSocket({ auth: { token: login.token } });
+        const shown = waitFor(first, 'moderation-warning');
+        const warning = await db.warning.create({ user_id: user.id, reason: 'spam', note: 'No ads, please.' });
+        const [notice] = await shown;
+        assert.deepEqual({ ...notice, at: undefined }, { id: warning.id, reason: 'spam', note: 'No ads, please.', at: undefined });
+        assert.ok(Math.abs(new Date(notice.at) - warning.createdAt) < 2000, 'when'); // the database keeps whole seconds
+        // Another app of theirs gets it too (at once, or at the next check).
+        const second = await connectSocket({ auth: { token: login.token } });
+        assert.equal((await waitFor(second, 'moderation-warning'))[0].id, warning.id);
+        let again = 0;
+        first.on('moderation-warning', () => again++);
+        second.emit('warning-seen', warning.id);
+        await new Promise(resolve => setTimeout(resolve, 500));
+        assert.equal(again, 0, 'each app gets a warning once');
+        assert.ok((await db.warning.findByPk(warning.id)).seen_at, 'read');
+        const third = await connectSocket({ auth: { token: login.token } });
+        let later = 0;
+        third.on('moderation-warning', () => later++);
+        await new Promise(resolve => setTimeout(resolve, 500));
+        assert.equal(later, 0, 'a read warning is not shown again');
+        [first, second, third].forEach(socket => socket.close());
+    });
+
+    test('suspended for some days: the open app is told and disconnected; no logging in until then', async () => {
+        const { who, login, user } = await account('fs');
+        const open = await connectSocket({ auth: { token: login.token } });
+        const told = waitFor(open, 'account-suspended');
+        const gone = waitFor(open, 'disconnect');
+        const until = new Date(Math.floor(Date.now() / 1000) * 1000 + 2 * 24 * 60 * 60 * 1000); // whole seconds, as stored
+        await user.update({ suspended_until: until });
+        const message = `This account is suspended until ${until.toISOString()} for breaking the chat rules.`;
+        assert.equal((await told)[0], message);
+        await gone;
+        const refused = await request('/api/auth/login', { method: 'POST', body: who });
+        assert.equal(refused.status, 403);
+        assert.equal((await refused.json()).message, message);
+        await assert.rejects(connectSocket({ auth: { token: login.token } }), /unauthorized/);
+        // Over: logging in works again.
+        await user.update({ suspended_until: new Date(Date.now() - 1000) });
+        assert.equal((await request('/api/auth/login', { method: 'POST', body: who })).status, 200);
+    });
+
+    test('suspended for good: no logging in, refreshing or connecting', async () => {
+        const { who, login, user } = await account('fb');
+        await user.update({ banned_at: new Date() });
+        const refused = await request('/api/auth/login', { method: 'POST', body: who });
         assert.equal(refused.status, 403);
         assert.equal((await refused.json()).message, 'This account was suspended for breaking the chat rules.');
         assert.equal((await request('/api/auth/refresh', { method: 'POST', body: { refreshToken: login.refreshToken } })).status, 403);
         await assert.rejects(connectSocket({ auth: { token: login.token } }), /unauthorized/);
+    });
+
+    test('the daily email about reports: the new ones with their messages, and how many are open', async () => {
+        const outbox = path.join(os.tmpdir(), `dutch-pub-digest-${stamp}.jsonl`);
+        const saved = { MAIL_OUTBOX: process.env.MAIL_OUTBOX, PRIVACY_CONTACT: process.env.PRIVACY_CONTACT };
+        process.env.MAIL_OUTBOX = outbox;
+        process.env.PRIVACY_CONTACT = 'moderator@example.test';
+        try {
+            const report = await db.report.create({
+                reporter: fc.username,
+                reported: fd.username,
+                context: 'chat',
+                reason: 'spam',
+                note: 'ads',
+                messages: JSON.stringify([{ from: fd.username, text: 'buy now', at: '2026-11-28T10:00:00.000Z' }]),
+            });
+            assert.equal(await sendReportDigest(new Date(Date.now() + 1000)), true);
+            const mail = JSON.parse(fs.readFileSync(outbox, 'utf8').trim().split('\n').at(-1));
+            assert.equal(mail.to, 'moderator@example.test');
+            assert.match(mail.subject, /^Dutch Pub: \d+ new reports?, \d+ open$/);
+            assert.match(mail.text, new RegExp(`#${report.id}  ${fc.username} reported ${fd.username} \\(spam, chat chat\\)`));
+            assert.match(mail.text, /Note: ads/);
+            assert.match(mail.text, /buy now/);
+            await report.destroy();
+        } finally {
+            fs.rmSync(outbox, { force: true });
+            for (const [key, value] of Object.entries(saved)) {
+                if (value === undefined) delete process.env[key];
+                else process.env[key] = value;
+            }
+        }
+        // Its hour: later today, or tomorrow once it passed.
+        assert.equal(untilNextDigest(new Date(2026, 10, 28, 6, 30), 7), 30 * 60 * 1000);
+        assert.equal(untilNextDigest(new Date(2026, 10, 28, 7, 0), 7), 24 * 60 * 60 * 1000);
     });
 
     test('the chat rules page', async () => {
@@ -1529,7 +1687,7 @@ describe('account deletion', () => {
     let token = '';
 
     before(async () => {
-        await request('/api/auth/signup', { method: 'POST', body: doomed });
+        await request('/api/auth/signup', { method: 'POST', body: { ...doomed, ageConfirmed: true } });
         token = (await (await request('/api/auth/login', { method: 'POST', body: doomed })).json()).token;
         await db.played_game.bulkCreate([
             { winner: doomed.username, players: `${doomed.username},${friend}` },
@@ -1588,7 +1746,7 @@ describe('account deletion', () => {
         assert.match(await policy.text(), /Dutch Pub privacy policy/);
         assert.match(await (await request('/account/delete')).text(), /<form method="post"/);
 
-        await request('/api/auth/signup', { method: 'POST', body: web });
+        await request('/api/auth/signup', { method: 'POST', body: { ...web, ageConfirmed: true } });
         const post = password =>
             fetch(`${server.baseUrl}/account/delete`, {
                 method: 'POST',
@@ -1667,6 +1825,9 @@ describe('security', () => {
         assert.match((await res.json()).message, /email/);
         const short = await post('/api/auth/signup', { username: `ok_${stamp}`, email: `ok_${stamp}@example.test`, password: 'short' });
         assert.equal(short.status, 400);
+        const noAge = await post('/api/auth/signup', { username: `ok_${stamp}`, email: `ok_${stamp}@example.test`, password: 'long-enough-1' });
+        assert.equal(noAge.status, 400);
+        assert.equal((await noAge.json()).message, 'Registration Failed! Please confirm that you are at least 16 years old.');
     });
 
     test('chat: only text, at most 256 characters, the last 50 messages kept', async () => {
@@ -1759,8 +1920,8 @@ describe('forgot password', () => {
 
     before(async () => {
         resetServer = await startServer({ MAIL_OUTBOX: outbox, PUBLIC_URL: 'https://dutchpub.example/', SMTP_HOST: '' });
-        await post(`${resetServer.baseUrl}/api/auth/signup`, resetUser);
-        await post(`${resetServer.baseUrl}/api/auth/signup`, germanUser);
+        await post(`${resetServer.baseUrl}/api/auth/signup`, { ...resetUser, ageConfirmed: true });
+        await post(`${resetServer.baseUrl}/api/auth/signup`, { ...germanUser, ageConfirmed: true });
     });
 
     after(async () => {
