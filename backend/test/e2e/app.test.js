@@ -1218,7 +1218,7 @@ describe('push notifications', () => {
 
         const message = await waitForPush(tokenB);
         assert.equal(message.title, 'Your turn');
-        assert.equal(message.body, `Lay a card in ${roomName}.`);
+        assert.equal(message.body, `Lay a card at ${roomName}.`);
         assert.equal(message.channelId, 'turn');
         assert.equal(message.data.roomId, roomId);
         await sleep(700); // a few more turns

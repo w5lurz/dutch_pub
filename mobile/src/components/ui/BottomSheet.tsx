@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { CloseIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+
+import { KeyboardSpacer } from './KeyboardSpacer';
 
 export type BottomSheetProps = {
     visible: boolean;
@@ -20,7 +22,8 @@ const MAX_WIDTH = 512;
 
 /**
  * A modal sheet sliding up from the bottom, with a title, a close button and a dimmed backdrop
- * that closes it. On wide screens it stays at most 512dp wide, centred.
+ * that closes it. On wide screens it stays at most 512dp wide, centred. It rises above the
+ * keyboard (KeyboardSpacer: KeyboardAvoidingView did nothing on Android in this Modal).
  */
 export function BottomSheet({ visible, title, onClose, closeLabel, children }: BottomSheetProps) {
     const { t } = useTranslation();
@@ -29,7 +32,7 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
 
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
+            <KeyboardSpacer style={{ justifyContent: 'flex-end' }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={closeLabel ?? t('common.close')} onPress={onClose} className="absolute inset-0" style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }} />
                 {/* At most 512dp wide, centred: a full-width sheet with full-width buttons looks oversized on tablets and sideways phones. */}
                 <View
@@ -52,7 +55,7 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
                     </View>
                     {children}
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardSpacer>
         </Modal>
     );
 }

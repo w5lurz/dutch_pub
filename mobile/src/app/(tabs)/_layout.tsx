@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import { View, type ColorValue } from 'react-native';
+import { Platform, useWindowDimensions, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,9 @@ const tabIcon = (name: IoniconName, focusedName: IoniconName) =>
         return <Ionicons name={focused ? focusedName : name} color={typeof color === 'string' ? color : undefined} size={size} />;
     };
 
+/** A browser on a wide screen: the screens stay this wide, centred (phone-sized buttons). */
+const DESKTOP_WIDTH = 720;
+
 /**
  * Bottom tabs. No title bar: the highlighted tab already says where you are. Only a dark strip
  * behind the status bar stays (gray-700, as the root Stack's header), so its light icons stay
@@ -27,6 +30,9 @@ export default function TabsLayout() {
     const colors = useTheme();
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    // Desktop browsers only: full-width rows and buttons look stretched there.
+    const desktop = Platform.OS === 'web' && width > DESKTOP_WIDTH + 48;
     return (
         <Tabs
             screenOptions={{
@@ -34,7 +40,9 @@ export default function TabsLayout() {
                 tabBarActiveTintColor: colors.accent,
                 tabBarInactiveTintColor: '#6b7280', // gray-500, the middle of the scale: readable in both schemes
                 tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-                sceneStyle: { backgroundColor: colors.surface },
+                sceneStyle: desktop
+                    ? { backgroundColor: colors.surface, width: '100%', maxWidth: DESKTOP_WIDTH, alignSelf: 'center' }
+                    : { backgroundColor: colors.surface },
             }}
         >
             <Tabs.Screen

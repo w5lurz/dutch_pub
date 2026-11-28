@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { normalizeRoomSettings, type TRoom } from '@dutch-pub/shared';
 
-import { Avatar, Button } from '@/components/ui';
+import { Avatar, Button, ChevronIcon } from '@/components/ui';
 import { isPrivate, type RoomPermissions } from '@/hooks/useRooms';
 import { describeRoomSettings } from './RoomSettingsFields';
 
@@ -118,7 +118,7 @@ export function RoomCard({ room, isCurrent, permissions, disabled = false, onJoi
                 <Text numberOfLines={1} className="flex-1 text-sm text-gray-700">
                     {t('rooms.card.settings', { summary: settingsSummary })}
                 </Text>
-                <Text className="text-base text-gray-500">›</Text>
+                <ChevronIcon size={18} />
             </Pressable>
             {canManageBots && freeSeats > 0 ? (
                 <Button

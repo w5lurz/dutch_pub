@@ -32,7 +32,7 @@ describe("the server's texts", () => {
 
     test('a notification in the phone language', () => {
         const room = { name: 'Pub' };
-        assert.deepEqual(turnMessage(room, { call: null }, 'a', 'de'), { title: 'Du bist dran', body: 'Leg eine Karte in Pub.' });
+        assert.deepEqual(turnMessage(room, { call: null }, 'a', 'de'), { title: 'Du bist dran', body: 'Leg eine Karte an Pub.' });
         assert.deepEqual(turnMessage(room, { call: { by: 'b', target: 'a' } }, 'a', 'uk'), {
             title: 'b викликав тебе!',
             body: 'Поклади магічну карту або забери стос (Pub).',

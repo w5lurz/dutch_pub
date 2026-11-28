@@ -148,10 +148,10 @@ describe('CreateRoomModal', () => {
     it('creates a room with the default settings', async () => {
         const onCreate = jest.fn();
         await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
-        expect(screen.getByText('Room settings')).toBeTruthy();
+        expect(screen.getByText('Table settings')).toBeTruthy();
         expect(powersSwitch()).toBeChecked();
-        await fireEvent.changeText(screen.getByLabelText('Room name'), 'Pub');
-        await fireEvent.press(screen.getByRole('button', { name: 'Create room' }));
+        await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
+        await fireEvent.press(screen.getByRole('button', { name: 'Create table' }));
         expect(onCreate).toHaveBeenCalledWith({ name: 'Pub', slots: 2, visibility: 'private', settings: { ...DEFAULT_ROOM_SETTINGS, showCardPowers: true, cardBack: 'red' as const, turnTimer: 30 as const } });
     });
 
@@ -159,8 +159,8 @@ describe('CreateRoomModal', () => {
         const onCreate = jest.fn();
         await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
         await fireEvent.press(powersSwitch());
-        await fireEvent.changeText(screen.getByLabelText('Room name'), 'Pub');
-        await fireEvent.press(screen.getByRole('button', { name: 'Create room' }));
+        await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
+        await fireEvent.press(screen.getByRole('button', { name: 'Create table' }));
         expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ settings: { ...DEFAULT_ROOM_SETTINGS, showCardPowers: false, cardBack: 'red' as const, turnTimer: 30 as const } }));
     });
 
@@ -169,8 +169,8 @@ describe('CreateRoomModal', () => {
         await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
         expect(backOption('Red')).toBeSelected();
         await fireEvent.press(backOption('Blue'));
-        await fireEvent.changeText(screen.getByLabelText('Room name'), 'Pub');
-        await fireEvent.press(screen.getByRole('button', { name: 'Create room' }));
+        await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
+        await fireEvent.press(screen.getByRole('button', { name: 'Create table' }));
         expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ settings: { ...DEFAULT_ROOM_SETTINGS, showCardPowers: true, cardBack: 'blue' as const, turnTimer: 30 as const } }));
     });
 });
@@ -200,7 +200,7 @@ describe('RoomCard', () => {
         const onSettings = jest.fn();
         await render(<RoomCard room={room()} isCurrent permissions={permissions} {...handlers} onSettings={onSettings} />);
         expect(screen.getByText('Settings: Card powers hidden · Blue backs · No turn timer')).toBeTruthy();
-        await fireEvent.press(screen.getByRole('button', { name: 'Change settings of room Pub' }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Change settings of table Pub' }));
         expect(onSettings).toHaveBeenCalled();
     });
 
@@ -232,7 +232,7 @@ describe('RoomCard', () => {
             />,
         );
         expect(screen.getByText('Settings: Card powers shown · Red backs · 30s turns')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'View settings of room Pub' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'View settings of table Pub' })).toBeTruthy();
     });
 
     it('lets the owner add a bot to a free seat and remove it again', async () => {
@@ -269,7 +269,7 @@ describe('RoomCard', () => {
                 onSettings={jest.fn()}
             />,
         );
-        expect(screen.getByRole('button', { name: 'View settings of room Pub' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'View settings of table Pub' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
     });
 });

@@ -43,7 +43,7 @@ describe('switching the language', () => {
     it('changes the texts, server messages, plurals and card names', () => {
         setLanguageChoice('hu');
         expect(i18n.t('tabs.leaderboard')).toBe('Ranglista');
-        expect(serverMessage('This room is full.')).toBe('Ez a szoba megtelt.');
+        expect(serverMessage('This room is full.')).toBe('Ez az asztal megtelt.');
         expect(serverMessage('A message has 1 to 256 characters.')).toBe('Egy üzenet 1–256 karakteres lehet.');
         expect(serverMessage('Some brand-new server message.')).toBe('Some brand-new server message.');
         expect(cardName({ name: 'Clear all' })).toBe('Mindent töröl');

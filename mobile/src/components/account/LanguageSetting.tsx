@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { BottomSheet } from '@/components/ui';
+import { BottomSheet, ChevronIcon } from '@/components/ui';
 import { LANGUAGES, phoneLanguage, setLanguageChoice, useLanguageChoice, type LanguageChoice } from '@/i18n';
 
 const languageName = (code: string) => LANGUAGES.find(language => language.code === code)?.name ?? code;
@@ -41,9 +41,7 @@ export function LanguageSetting() {
                     <Text className="text-base font-medium text-gray-900">{t('language.title')}</Text>
                     <Text className="text-sm text-gray-700">{current}</Text>
                 </View>
-                <Text className="text-xl text-gray-500" accessibilityElementsHidden importantForAccessibility="no">
-                    ›
-                </Text>
+                <ChevronIcon />
             </Pressable>
             <BottomSheet visible={open} title={t('language.title')} onClose={() => setOpen(false)}>
                 <View accessibilityRole="radiogroup" className="gap-2">

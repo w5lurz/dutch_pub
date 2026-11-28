@@ -27,7 +27,7 @@ describe('push notifications', () => {
 
     test('the message: your turn, or an Ace call', () => {
         const room = { name: 'Pub' };
-        assert.deepEqual(turnMessage(room, { call: null }, 'a'), { title: 'Your turn', body: 'Lay a card in Pub.' });
+        assert.deepEqual(turnMessage(room, { call: null }, 'a'), { title: 'Your turn', body: 'Lay a card at Pub.' });
         assert.deepEqual(turnMessage(room, { call: { by: 'b', target: 'a' } }, 'a'), {
             title: 'b called you!',
             body: 'Lay a magic card or pick up the pile (Pub).',
