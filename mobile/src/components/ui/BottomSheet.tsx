@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { CloseIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 
-import { KeyboardSpacer } from './KeyboardSpacer';
+import { KeyboardSpacer, useKeyboardShown } from './KeyboardSpacer';
 
 export type BottomSheetProps = {
     visible: boolean;
@@ -29,6 +29,8 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
     const { t } = useTranslation();
     const colors = useTheme();
     const insets = useSafeAreaInsets();
+    // Above the keyboard the sheet needs no room for the navigation bar (the keyboard covers it).
+    const keyboardShown = useKeyboardShown();
 
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
@@ -37,7 +39,7 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
                 {/* At most 512dp wide, centred: a full-width sheet with full-width buttons looks oversized on tablets and sideways phones. */}
                 <View
                     className="max-h-[90%] w-full gap-4 self-center rounded-t-2xl bg-white p-5"
-                    style={{ maxWidth: MAX_WIDTH, paddingBottom: insets.bottom + 20 }}
+                    style={{ maxWidth: MAX_WIDTH, paddingBottom: keyboardShown ? 12 : insets.bottom + 20 }}
                 >
                     <View className="flex-row items-center justify-between">
                         <Text accessibilityRole="header" className="text-xl font-bold text-gray-900">

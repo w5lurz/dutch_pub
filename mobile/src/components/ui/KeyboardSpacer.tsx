@@ -43,4 +43,19 @@ export function KeyboardSpacer({ children, style }: KeyboardSpacerProps) {
     );
 }
 
+/** Whether the on-screen keyboard is up (re-renders when it comes and goes). */
+export function useKeyboardShown(): boolean {
+    const [shown, setShown] = useState(false);
+    useEffect(() => {
+        const ios = Platform.OS === 'ios';
+        const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setShown(true));
+        const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setShown(false));
+        return () => {
+            show.remove();
+            hide.remove();
+        };
+    }, []);
+    return shown;
+}
+
 export default KeyboardSpacer;
