@@ -19,7 +19,8 @@ import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
 import { navigationTheme, useTheme } from '@/lib/theme';
 import { initCrashReporting } from '@/lib/crashReporting';
-import { initNotifications } from '@/lib/notifications';
+import { initChatRules } from '@/lib/chatRules';
+import { initNotifications, onNotificationTap } from '@/lib/notifications';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
 import { store, useAppSelector } from '@/store';
@@ -36,6 +37,7 @@ initCrashReporting();
 initLanguage();
 initSounds();
 initNotifications();
+initChatRules();
 
 /** Loads the logged-in user from the stored token once, on app start. */
 function RestoreSession() {
@@ -68,6 +70,23 @@ function InGameRedirect() {
     return null;
 }
 
+/**
+ * Tapping a notification: a chat message opens that chat, an invitation the Play tab (a "your
+ * turn" one opens the app, which goes to the game by itself). Waits for the navigator.
+ */
+function NotificationTaps() {
+    const router = useRouter();
+    const navigationReady = !!useRootNavigationState()?.key;
+    useEffect(() => {
+        if (!navigationReady) return;
+        return onNotificationTap(data => {
+            if (typeof data.chatWith === 'string') router.push({ pathname: '/chat/[username]', params: { username: data.chatWith } });
+            else if (data.roomId !== undefined) router.navigate('/play');
+        });
+    }, [navigationReady, router]);
+    return null;
+}
+
 function RootLayout() {
     const colors = useTheme();
     const { t } = useTranslation();
@@ -80,6 +99,7 @@ function RootLayout() {
                         <RestoreSession />
                         <GameSync />
                         <InGameRedirect />
+                        <NotificationTaps />
                         <StatusBar style="light" />
                         {/* Android: hide the system navigation bar (back / home / apps); a swipe
                             up from the bottom edge shows it for a moment. */}
@@ -96,6 +116,8 @@ function RootLayout() {
                                 <Stack.Screen name="login" options={{ title: t('screens.login') }} />
                                 <Stack.Screen name="registration" options={{ title: t('screens.registration') }} />
                                 <Stack.Screen name="forgot-password" options={{ title: t('screens.forgotPassword') }} />
+                                {/* Draws its own header (ScreenHeader), so the keyboard measurements hold. */}
+                                <Stack.Screen name="chat/[username]" options={{ headerShown: false }} />
                                 {/* Dev-only mock game table (UI work), see src/app/dev/table.tsx. */}
                                 <Stack.Screen name="dev/table" options={{ headerShown: false }} />
                                 <Stack.Screen name="dev/cards" options={{ title: 'Card preview' }} />

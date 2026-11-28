@@ -16,7 +16,7 @@ const User = db.user;
 const deleteTries = limiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const deleteTriesPerAddress = limiter({ windowMs: 15 * 60 * 1000, max: 50 });
 
-const POLICY_DATE = '21 November 2026';
+const POLICY_DATE = '28 November 2026';
 
 export const escapeHtml = text =>
     String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -66,10 +66,14 @@ export const privacyPolicyHtml = () => {
 <li><strong>Your account</strong> (if you register): username, email address, your password (stored only as a one-way hash, never in plain text) and the avatar you picked. Your email address is used only to send you a link to set a new password, when you ask for one.</li>
 <li><strong>Guest name</strong> (if you play as a guest): the name you chose, kept only in the server’s memory while your guest session lasts (at most 7 days).</li>
 <li><strong>Played games</strong>: for each finished game, the winner, the usernames of the players and the date. This makes up the leaderboard that every player can see.</li>
-<li><strong>Rooms, games and chat</strong>: while a room exists, the server keeps its players, the cards and the chat messages, and saves them to its database every second so a game survives a server restart. They are deleted when the game ends or the room is closed, and at the latest after 24 hours.</li>
+<li><strong>Friends</strong> (if you register): whom you asked to be friends, who asked you, and who said yes. Your friends see whether you have the app open right now. Removing a friend deletes the entry.</li>
+<li><strong>Tables, games and table chat</strong>: while a table exists, the server keeps its players, the cards and the chat messages, and saves them to its database every second so a game survives a server restart. They are deleted when the game ends or the table is closed, and at the latest after 24 hours.</li>
+<li><strong>Chat messages with friends</strong> (if you register): the messages you and a friend write to each other, so both of you can read them on any phone. They are deleted after 30 days, and at once when either of you deletes their account.</li>
+<li><strong>Blocked players</strong>: the players you blocked, until you unblock them.</li>
+<li><strong>Reports</strong>: when a player is reported for breaking the <a href="/rules">chat rules</a>, we keep the report (who reported whom, why, an optional note) and the latest messages of that chat, to check it. Reports are kept for up to a year, also after an account is deleted, then deleted.</li>
 <li><strong>Sign-in tokens</strong>: so you stay logged in, the server keeps a hashed token for each phone you are logged in on, for up to 30 days. Logging out deletes it.</li>
 <li><strong>Password reset links</strong>: when you ask for a new password, we email you a link that works once, for an hour. The server keeps only a hash of it, deleted once it is used or replaced.</li>
-<li><strong>Notification token</strong> (if you allow notifications): an address the push service gives your phone, used only to tell you when it is your turn. Logging out, turning notifications off or deleting your account removes it.</li>
+<li><strong>Notification token</strong> (if you allow notifications): an address the push service gives your phone, used only to tell you when it is your turn, a friend invites you to a table or writes to you (the notification shows the beginning of the message). Logging out, turning notifications off or deleting your account removes it.</li>
 <li><strong>Crash reports</strong> (only in app versions where crash reporting is turned on): when the app crashes, a report with the error, the app version, the phone model and operating system is sent to Sentry. It does not contain your cards, your chat or your password.</li>
 <li><strong>Connection data</strong>: like any server, ours and its hosting provider see your IP address while you are connected and may keep it in short-lived technical logs.</li>
 </ul>
@@ -80,15 +84,15 @@ export const privacyPolicyHtml = () => {
 
 <h2>Who else sees it</h2>
 <ul>
-<li><strong>Other players</strong> see your username, avatar, your moves and your chat messages in the rooms you join, and your wins on the leaderboard. Your email address is never shown to anyone.</li>
-<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; our email provider, which delivers password reset emails; Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
+<li><strong>Other players</strong> see your username, avatar, your moves and your chat messages at the tables you join, and your wins on the leaderboard. Your friends also see whether you are online and the messages you write to them, and the players in the table list see whom a table's owner invited. Your email address is never shown to anyone.</li>
+<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; our email provider, which delivers password reset emails (and reports, to us); Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
 </ul>
 
 <h2>Why we use it</h2>
-<p>To run the game you asked to play (your account, rooms, games, chat, notifications), and to find and fix crashes (our legitimate interest in an app that works).</p>
+<p>To run the game you asked to play (your account, tables, games, friends, chat, notifications), to keep the chat safe by checking reports and suspending players who break the <a href="/rules">chat rules</a>, and to find and fix crashes (our legitimate interest in an app that works and is safe to use).</p>
 
 <h2>Deleting your account</h2>
-<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, sign-in and notification tokens right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
+<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us for a copy of your data, to correct it, to delete it, or object to how we use it: write to ${contact()}. If you are in the EU, you can also complain to your data protection authority (in Hungary: NAIH, <a href="https://naih.hu">naih.hu</a>).</p>
@@ -100,6 +104,36 @@ export const privacyPolicyHtml = () => {
 <p>If this policy changes, the new version will be on this page with a new date.</p>`,
     );
 };
+
+/** The chat rules (the app asks to accept them before the first message; the Play Store requires them). */
+export const rulesHtml = () =>
+    page(
+        'Dutch Pub chat rules',
+        `<h1>Dutch Pub chat rules</h1>
+<p class="muted">Last updated: ${POLICY_DATE}</p>
+<p>Dutch Pub has two chats: the chat of a table during a game, and the chat between friends. Only players with an account can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
+
+<h2>Not allowed</h2>
+<ul>
+<li>Insults, threats, bullying or harassment of anyone.</li>
+<li>Hate speech: attacking people for their origin, religion, gender, sexual orientation, disability or similar.</li>
+<li>Sexual content, and anything sexual involving minors (we report this to the authorities).</li>
+<li>Violence, or encouraging self-harm or illegal acts.</li>
+<li>Spam, advertising, scams, or links that try to steal accounts or money.</li>
+<li>Sharing personal data – addresses, phone numbers, passwords, photos – of yourself or anyone else.</li>
+<li>Pretending to be someone else, including us.</li>
+</ul>
+
+<h2>What you can do</h2>
+<ul>
+<li><strong>Block</strong> a player: in the chat between friends (⋯ → Block) they are no longer your friend and can't write to you or add you again; at a table (tap their message) you no longer see their messages on your phone.</li>
+<li><strong>Report</strong> a player: in either chat (⋯ → Report, or tap their message at a table). The report includes the latest messages of that chat.</li>
+</ul>
+
+<h2>What we do</h2>
+<p>We look at every report, usually within a day. Players who break these rules get their account suspended: they can no longer log in. Serious cases (threats, anything involving minors) may be passed on to the authorities. Questions or appeals: ${contact()}.</p>
+<p>How long messages and reports are kept: see the <a href="/privacy">privacy policy</a>.</p>`,
+    );
 
 const deletePageHtml = (language, message, done = false) => {
     const t = key => escapeHtml(text(language, key));
@@ -135,6 +169,7 @@ export const pages = () => {
     const router = Router();
 
     router.get('/privacy', (req, res) => res.type('html').send(privacyPolicyHtml()));
+    router.get('/rules', (req, res) => res.type('html').send(rulesHtml()));
 
     router.get('/account/delete', (req, res) => res.type('html').send(deletePageHtml(languageOfRequest(req))));
 

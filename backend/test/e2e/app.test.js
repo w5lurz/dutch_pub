@@ -573,6 +573,12 @@ describe('socket game flow', () => {
         );
     });
 
+    test('a guest reads the chat but cannot write in it (only accounts can be suspended)', async () => {
+        b.emit('send-message', { roomId, username: guestName, message: 'hi from a guest' });
+        const [reason] = await waitFor(b, 'action-rejected');
+        assert.equal(reason, 'Guests cannot chat. Log in to write messages.');
+    });
+
     test('an emotion reaches everyone in the room; too soon again or an unknown one is ignored', async () => {
         const shown = Promise.all([waitFor(a, 'emote-sent'), waitFor(b, 'emote-sent')]);
         a.emit('send-emote', { roomId, username: user.username, emote: 'hello' });
@@ -956,7 +962,7 @@ describe('a server restart keeps the games', () => {
         a.emit('start-game', roomId);
         const [[before]] = await started;
         const sent = waitFor(a, 'message-sent');
-        b.emit('send-message', { roomId, username: guestName, message: 'before the restart' });
+        a.emit('send-message', { roomId, username: user.username, message: 'before the restart' });
         await sent;
         await new Promise(resolve => setTimeout(resolve, 400)); // a snapshot is written every 100 ms
 
@@ -1247,6 +1253,262 @@ describe('push notifications', () => {
         received = [];
         await sleep(700);
         assert.equal(sentTo(tokenB).length, 0);
+    });
+});
+
+describe('friends and invitations', () => {
+    const fa = { username: `e2e_fa_${stamp}`, email: `e2e_fa_${stamp}@example.test`, password: 'e2e-password-fa' };
+    const fb = { username: `e2e_fb_${stamp}`, email: `e2e_fb_${stamp}@example.test`, password: 'e2e-password-fb' };
+    let a; // fa's socket, the room owner
+    let b; // fb's socket
+    let bToken = '';
+    let roomId;
+
+    /** Sends `event` on `socket` and resolves with the `action-rejected` reason. */
+    const refusal = async (socket, event, payload) => {
+        const reason = waitFor(socket, 'action-rejected');
+        socket.emit(event, payload);
+        return (await reason)[0];
+    };
+
+    before(async () => {
+        for (const who of [fa, fb]) await request('/api/auth/signup', { method: 'POST', body: who });
+        const aToken = (await (await request('/api/auth/login', { method: 'POST', body: fa })).json()).token;
+        bToken = (await (await request('/api/auth/login', { method: 'POST', body: fb })).json()).token;
+        a = await connectSocket({ auth: { token: aToken } });
+        b = await connectSocket({ auth: { token: bToken } });
+    });
+
+    after(async () => {
+        a?.close();
+        b?.close();
+        const ids = (await db.user.findAll({ where: { username: [fa.username, fb.username] }, attributes: ['id'], raw: true })).map(row => row.id);
+        await db.friendship.destroy({ where: { [db.Sequelize.Op.or]: [{ user_id: ids }, { friend_id: ids }] } });
+        await db.refresh_token.destroy({ where: { user_id: ids } });
+        await db.user.destroy({ where: { id: ids } });
+    });
+
+    test('nobody yet; guests have no friends', async () => {
+        const listed = waitFor(a, 'friends-listed');
+        a.emit('list-friends');
+        assert.deepEqual((await listed)[0], { friends: [], incoming: [], outgoing: [], blocked: [] });
+        const guest = await connectSocket({ auth: { token: guestToken } });
+        assert.equal(await refusal(guest, 'list-friends'), 'Guests cannot have friends. Log in to add some.');
+        guest.close();
+    });
+
+    test('asking: the other one gets the request', async () => {
+        const aList = waitFor(a, 'friends-listed');
+        const bList = waitFor(b, 'friends-listed');
+        const notice = waitFor(b, 'friend-requested');
+        a.emit('add-friend', fb.username);
+        assert.deepEqual((await aList)[0], { friends: [], incoming: [], outgoing: [{ username: fb.username, avatar: null }], blocked: [] });
+        assert.deepEqual((await bList)[0], { friends: [], incoming: [{ username: fa.username, avatar: null }], outgoing: [], blocked: [] });
+        assert.deepEqual((await notice)[0], { username: fa.username });
+    });
+
+    test('not twice, not yourself, not someone unknown', async () => {
+        assert.equal(await refusal(a, 'add-friend', fb.username), 'You have asked them already.');
+        assert.equal(await refusal(a, 'add-friend', fa.username), 'You cannot add yourself.');
+        assert.equal(await refusal(a, 'add-friend', `nobody_${stamp}`), 'No user with this username found.');
+        assert.equal(await refusal(a, 'accept-friend', fb.username), 'There is no request from them.');
+    });
+
+    test('saying yes: both are friends, and see each other online', async () => {
+        const aList = waitFor(a, 'friends-listed');
+        const notice = waitFor(a, 'friend-accepted');
+        b.emit('accept-friend', fa.username);
+        assert.deepEqual((await aList)[0], { friends: [{ username: fb.username, avatar: null, online: true, unread: 0 }], incoming: [], outgoing: [], blocked: [] });
+        assert.deepEqual((await notice)[0], { username: fb.username });
+    });
+
+    test('friends hear when the other goes away and comes back', async () => {
+        const away = waitFor(a, 'friend-online');
+        b.emit('app-state', 'background');
+        assert.deepEqual((await away)[0], { username: fb.username, online: false });
+        const back = waitFor(a, 'friend-online');
+        b.emit('app-state', 'active');
+        assert.deepEqual((await back)[0], { username: fb.username, online: true });
+        const gone = waitFor(a, 'friend-online');
+        b.close();
+        assert.deepEqual((await gone)[0], { username: fb.username, online: false });
+        const again = waitFor(a, 'friend-online');
+        b = await connectSocket({ auth: { token: bToken } });
+        assert.deepEqual((await again)[0], { username: fb.username, online: true });
+    });
+
+    test('a private room: only with an invitation from its owner', async () => {
+        const created = waitFor(a, 'rooms-listed');
+        a.emit('create-room', { name: `inv_${stamp}`, owner: fa.username, slots: 2, visibility: 'private' });
+        const [rooms] = await created;
+        roomId = Number(Object.keys(rooms).find(key => rooms[key].name === `inv_${stamp}`));
+        assert.deepEqual(rooms[roomId].invited, []);
+        assert.equal(await refusal(b, 'join-room', { username: fb.username, roomId }), 'This room is by invitation only.');
+        assert.equal(await refusal(a, 'invite-to-room', { roomId, username: guestName }), 'You can only invite your friends.');
+        assert.equal(await refusal(b, 'invite-to-room', { roomId, username: fa.username }), 'Only the room owner can do that.');
+
+        const invited = waitFor(b, 'room-invited');
+        const listed = waitFor(b, 'rooms-listed');
+        a.emit('invite-to-room', { roomId, username: fb.username });
+        assert.deepEqual((await invited)[0], { roomId, name: `inv_${stamp}`, from: fa.username });
+        assert.deepEqual((await listed)[0][roomId].invited, [fb.username]);
+        assert.equal(await refusal(a, 'invite-to-room', { roomId, username: fb.username }), 'You invited them just now.');
+
+        const joined = waitFor(a, 'joined-room');
+        b.emit('join-room', { username: fb.username, roomId });
+        assert.deepEqual((await joined)[0][roomId].players.map(player => player.username), [fa.username, fb.username]);
+        const left = waitFor(a, 'left-room');
+        b.emit('leave-room', { username: fb.username, roomId });
+        await left;
+    });
+
+    test('declining takes the name off the list (the owner hears it); then joining is refused again', async () => {
+        const declined = waitFor(a, 'invite-declined');
+        const listed = waitFor(a, 'rooms-listed');
+        b.emit('decline-invite', roomId);
+        assert.deepEqual((await declined)[0], { roomId, username: fb.username });
+        assert.deepEqual((await listed)[0][roomId].invited, []);
+        assert.equal(await refusal(b, 'join-room', { username: fb.username, roomId }), 'This room is by invitation only.');
+    });
+
+    test('unfriending: both lists empty, no more invitations', async () => {
+        const aList = waitFor(a, 'friends-listed');
+        const bList = waitFor(b, 'friends-listed');
+        b.emit('remove-friend', fa.username);
+        assert.deepEqual((await aList)[0].friends, []);
+        assert.deepEqual((await bList)[0].friends, []);
+        const withdrawn = waitFor(a, 'rooms-listed');
+        a.emit('withdraw-invite', { roomId, username: fb.username });
+        await withdrawn;
+        assert.equal(await refusal(a, 'invite-to-room', { roomId, username: fb.username }), 'You can only invite your friends.');
+        const deleted = waitFor(a, 'room-deleted');
+        a.emit('delete-room', roomId);
+        await deleted;
+    });
+});
+
+describe('chat between friends, blocking, reports, suspending', () => {
+    const fc = { username: `e2e_fc_${stamp}`, email: `e2e_fc_${stamp}@example.test`, password: 'e2e-password-fc' };
+    const fd = { username: `e2e_fd_${stamp}`, email: `e2e_fd_${stamp}@example.test`, password: 'e2e-password-fd' };
+    let c; // fc's socket
+    let d; // fd's socket
+
+    const refusal = async (socket, event, payload) => {
+        const reason = waitFor(socket, 'action-rejected');
+        socket.emit(event, payload);
+        return (await reason)[0];
+    };
+    const listOf = async socket => {
+        const listed = waitFor(socket, 'friends-listed');
+        socket.emit('list-friends');
+        return (await listed)[0];
+    };
+
+    before(async () => {
+        for (const who of [fc, fd]) await request('/api/auth/signup', { method: 'POST', body: who });
+        const cToken = (await (await request('/api/auth/login', { method: 'POST', body: fc })).json()).token;
+        const dToken = (await (await request('/api/auth/login', { method: 'POST', body: fd })).json()).token;
+        c = await connectSocket({ auth: { token: cToken } });
+        d = await connectSocket({ auth: { token: dToken } });
+        const accepted = waitFor(c, 'friend-accepted');
+        c.emit('add-friend', fd.username);
+        await waitFor(d, 'friend-requested');
+        d.emit('accept-friend', fc.username);
+        await accepted;
+    });
+
+    after(async () => {
+        c?.close();
+        d?.close();
+        const { Op } = db.Sequelize;
+        const ids = (await db.user.findAll({ where: { username: [fc.username, fd.username] }, attributes: ['id'], raw: true })).map(row => row.id);
+        await db.direct_message.destroy({ where: { [Op.or]: [{ from_id: ids }, { to_id: ids }] } });
+        await db.user_block.destroy({ where: { [Op.or]: [{ user_id: ids }, { blocked_id: ids }] } });
+        await db.friendship.destroy({ where: { [Op.or]: [{ user_id: ids }, { friend_id: ids }] } });
+        await db.report.destroy({ where: { reporter: [fc.username, fd.username] } });
+        await db.refresh_token.destroy({ where: { user_id: ids } });
+        await db.user.destroy({ where: { id: ids } });
+    });
+
+    test('a message reaches both, is unread until the chat is opened, and stays in the history', async () => {
+        const toD = waitFor(d, 'dm-received');
+        const toC = waitFor(c, 'dm-received');
+        c.emit('dm-send', { to: fd.username, text: '  Szia! Jössz egy körre?  ' });
+        const [message] = await toD;
+        assert.equal(message.from, fc.username);
+        assert.equal(message.to, fd.username);
+        assert.equal(message.text, 'Szia! Jössz egy körre?');
+        assert.deepEqual((await toC)[0], message, "the sender's apps get it too");
+        assert.equal((await listOf(d)).friends.find(friend => friend.username === fc.username).unread, 1);
+
+        const read = waitFor(d, 'dm-read');
+        d.emit('dm-read', fc.username);
+        assert.deepEqual((await read)[0], { with: fc.username });
+        assert.equal((await listOf(d)).friends.find(friend => friend.username === fc.username).unread, 0);
+
+        const history = waitFor(c, 'dm-history');
+        c.emit('dm-history', { with: fd.username });
+        const [page] = await history;
+        assert.equal(page.with, fd.username);
+        assert.equal(page.more, false);
+        assert.deepEqual(page.messages.map(each => each.text), ['Szia! Jössz egy körre?']);
+    });
+
+    test('not too long, only to friends, not from guests', async () => {
+        assert.equal(await refusal(c, 'dm-send', { to: fd.username, text: 'x'.repeat(501) }), 'A message has 1 to 500 characters.');
+        assert.equal(await refusal(c, 'dm-send', { to: `nobody_${stamp}`, text: 'hello' }), 'You can only write to your friends.');
+        const guest = await connectSocket({ auth: { token: guestToken } });
+        assert.equal(await refusal(guest, 'dm-send', { to: fd.username, text: 'hello' }), 'Guests cannot have friends. Log in to add some.');
+        guest.close();
+    });
+
+    test('a report keeps the latest messages of the chat', async () => {
+        const received = waitFor(d, 'report-received');
+        d.emit('report-player', { username: fc.username, context: 'chat', reason: 'spam', note: 'test report' });
+        assert.deepEqual((await received)[0], { username: fc.username });
+        const report = await db.report.findOne({ where: { reporter: fd.username }, raw: true });
+        assert.equal(report.reported, fc.username);
+        assert.equal(report.status, 'open');
+        assert.deepEqual(
+            JSON.parse(report.messages).map(message => message.text),
+            ['Szia! Jössz egy körre?'],
+        );
+    });
+
+    test('blocking ends the friendship, the chat and new requests, until unblocked', async () => {
+        const cList = waitFor(c, 'friends-listed');
+        const dList = waitFor(d, 'friends-listed');
+        d.emit('block-player', fc.username);
+        assert.deepEqual((await cList)[0].friends, []);
+        const blocked = (await dList)[0];
+        assert.deepEqual(blocked.friends, []);
+        assert.deepEqual(blocked.blocked, [{ username: fc.username, avatar: null }]);
+        assert.equal(await refusal(c, 'dm-send', { to: fd.username, text: 'hello?' }), 'You can only write to your friends.');
+        assert.equal(await refusal(c, 'add-friend', fd.username), 'You cannot add this player.');
+        assert.equal(await refusal(d, 'add-friend', fc.username), 'You cannot add this player.');
+
+        const unblocked = waitFor(d, 'friends-listed');
+        d.emit('unblock-player', fc.username);
+        assert.deepEqual((await unblocked)[0].blocked, []);
+        const requested = waitFor(d, 'friend-requested');
+        c.emit('add-friend', fd.username);
+        assert.deepEqual((await requested)[0], { username: fc.username });
+    });
+
+    test('a suspended account can no longer log in, refresh or connect', async () => {
+        const login = await (await request('/api/auth/login', { method: 'POST', body: fc })).json();
+        await db.user.update({ banned_at: new Date() }, { where: { username: fc.username } });
+        const refused = await request('/api/auth/login', { method: 'POST', body: fc });
+        assert.equal(refused.status, 403);
+        assert.equal((await refused.json()).message, 'This account was suspended for breaking the chat rules.');
+        assert.equal((await request('/api/auth/refresh', { method: 'POST', body: { refreshToken: login.refreshToken } })).status, 403);
+        await assert.rejects(connectSocket({ auth: { token: login.token } }), /unauthorized/);
+    });
+
+    test('the chat rules page', async () => {
+        const html = await (await fetch(`${server.baseUrl}/rules`)).text();
+        assert.match(html, /Dutch Pub chat rules/);
+        assert.match(html, /Report/);
     });
 });
 

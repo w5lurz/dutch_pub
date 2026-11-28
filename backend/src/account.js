@@ -29,8 +29,8 @@ export const withoutPlayer = (players, username) =>
         .join(',');
 
 /**
- * Deletes user `user` (a `users` row) after checking `password`: their profile, sign-in and
- * push tokens; their name in the played games becomes `DELETED_PLAYER`. Refused while they are
+ * Deletes user `user` (a `users` row) after checking `password`: their profile, sign-in,
+ * friends, blocks, chat messages and push tokens; their name in the played games becomes `DELETED_PLAYER`. Refused while they are
  * in a room (a running game can't be left; a lobby room first). Their connected sockets are
  * disconnected (`io`), so they go on anonymously.
  * Returns `{ status, message? }`: 204, 401 wrong password, 409 in a room.
@@ -62,6 +62,9 @@ export const deleteAccount = async (user, password, io) => {
         await db.refresh_token.destroy({ where: { user_id: user.id }, transaction });
         await db.password_reset.destroy({ where: { user_id: user.id }, transaction });
         await db.user_profile.destroy({ where: { user_id: user.id }, transaction });
+        await db.friendship.destroy({ where: { [Op.or]: [{ user_id: user.id }, { friend_id: user.id }] }, transaction });
+        await db.user_block.destroy({ where: { [Op.or]: [{ user_id: user.id }, { blocked_id: user.id }] }, transaction });
+        await db.direct_message.destroy({ where: { [Op.or]: [{ from_id: user.id }, { to_id: user.id }] }, transaction });
         await User.destroy({ where: { id: user.id }, transaction });
     });
     await forgetUserPushTokens(user.id);

@@ -8,6 +8,10 @@ import RefreshToken from './refresh_token.model.js';
 import GameSnapshot from './game_snapshot.model.js';
 import PushToken from './push_token.model.js';
 import PasswordReset from './password_reset.model.js';
+import Friendship from './friendship.model.js';
+import DirectMessage from './direct_message.model.js';
+import UserBlock from './user_block.model.js';
+import Report from './report.model.js';
 const { DB, PORT, USER, PASSWORD, HOST, SOCKET_PATH, dialect: _dialect, pool: _pool, reconnect } = dbConfig;
 
 const sequelize = new Sequelize(DB, USER, PASSWORD, {
@@ -43,5 +47,9 @@ db.refresh_token = RefreshToken(sequelize, Sequelize);
 db.game_snapshot = GameSnapshot(sequelize, Sequelize);
 db.push_token = PushToken(sequelize, Sequelize);
 db.password_reset = PasswordReset(sequelize, Sequelize);
+db.friendship = Friendship(sequelize, Sequelize);
+db.direct_message = DirectMessage(sequelize, Sequelize);
+db.user_block = UserBlock(sequelize, Sequelize);
+db.report = Report(sequelize, Sequelize);
 
 export default db;

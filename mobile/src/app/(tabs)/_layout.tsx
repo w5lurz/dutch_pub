@@ -6,7 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from 'react-i18next';
 
+import { FriendsHost } from '@/components/friends';
 import { useTheme } from '@/lib/theme';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { openFriends } from '@/store/friendsSlice';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -24,7 +27,8 @@ const DESKTOP_WIDTH = 720;
 /**
  * Bottom tabs. No title bar: the highlighted tab already says where you are. Only a dark strip
  * behind the status bar stays (gray-700, as the root Stack's header), so its light icons stay
- * readable and the screens keep the app's look.
+ * readable and the screens keep the app's look. Friends (registered users) is no screen: it
+ * opens the friends sheet over the current tab, with the number of new requests on it.
  */
 export default function TabsLayout() {
     const colors = useTheme();
@@ -33,7 +37,12 @@ export default function TabsLayout() {
     const { width } = useWindowDimensions();
     // Desktop browsers only: full-width rows and buttons look stretched there.
     const desktop = Platform.OS === 'web' && width > DESKTOP_WIDTH + 48;
+    const dispatch = useAppDispatch();
+    const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
+    // New requests and unread chat messages.
+    const requests = useAppSelector(state => state.friends.incoming.length + state.friends.friends.reduce((sum, friend) => sum + (friend.unread ?? 0), 0));
     return (
+        <>
         <Tabs
             screenOptions={{
                 header: () => <View style={{ height: insets.top, backgroundColor: '#374151' }} />,
@@ -51,6 +60,21 @@ export default function TabsLayout() {
             />
             <Tabs.Screen name="play" options={{ title: t('tabs.play'), tabBarIcon: tabIcon('game-controller-outline', 'game-controller') }} />
             <Tabs.Screen
+                name="friends"
+                options={{
+                    title: t('friends.title'),
+                    tabBarIcon: tabIcon('people-outline', 'people'),
+                    tabBarBadge: requests > 0 ? requests : undefined,
+                    href: registered ? undefined : null,
+                }}
+                listeners={{
+                    tabPress: event => {
+                        event.preventDefault();
+                        dispatch(openFriends());
+                    },
+                }}
+            />
+            <Tabs.Screen
                 name="leaderboard"
                 options={{ title: t('tabs.leaderboard'), tabBarIcon: tabIcon('trophy-outline', 'trophy') }}
             />
@@ -59,5 +83,7 @@ export default function TabsLayout() {
                 options={{ title: t('tabs.account'), tabBarIcon: tabIcon('person-circle-outline', 'person-circle') }}
             />
         </Tabs>
+        <FriendsHost />
+        </>
     );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { canLayCard, type Cards, type Emote, type TCard } from '@dutch-pub/shared';
+import { canLayCard, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
 
 import { addOnValue } from '@/components/game/addOn';
 import { pileDrawSignature } from '@/components/game/autoDraw';
@@ -148,6 +148,12 @@ export function useGameActions() {
         [canSend, roomId, username, socket],
     );
 
+    // Reporting a player of the table's chat (the server keeps its latest messages with it).
+    const reportPlayer = useCallback(
+        (player: string, reason: ReportReason, note?: string) => socket.emit('report-player', { username: player, context: 'game', reason, ...(note && { note }) }),
+        [socket],
+    );
+
     // Emotions (a bubble above your name on every phone at the table). Too soon again does nothing.
     const lastEmote = useRef(0);
     const sendEmote = useCallback(
@@ -167,7 +173,7 @@ export function useGameActions() {
         if (canStop && roomId !== undefined) socket.emit('stop-game', roomId);
     }, [canStop, roomId, socket]);
 
-    return { layCard, sendMessage, sendEmote, canSend, active, username, roomId, canStop, stopGame, swapCards, setReady };
+    return { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, roomId, canStop, stopGame, swapCards, setReady };
 }
 
 export default useGameActions;

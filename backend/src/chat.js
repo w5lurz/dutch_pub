@@ -6,6 +6,8 @@ import { identityError } from './socketAuth.js';
 export const CHAT_MAX_LENGTH = 256;
 /** Messages kept per room: older ones drop off (each new message sends the whole history). */
 export const CHAT_HISTORY = 50;
+/** Guests read the table's chat but don't write in it (they can't be suspended; emotions are fine). */
+export const GUEST_CHAT = 'Guests cannot chat. Log in to write messages.';
 /** One message per second per player at most (the app waits 3 s anyway). Env for tests. */
 const CHAT_GAP_MS = Number(process.env.CHAT_GAP_MS ?? 1000);
 /** When each player last sent a message. */
@@ -29,6 +31,8 @@ export const chat = io => {
             const text = typeof message === 'string' ? message.trim() : '';
             const error =
                 identityError(socket, username) ??
+                // Only accounts can be suspended for breaking the chat rules, so only they write.
+                (socket.data.user.isGuest ? GUEST_CHAT : null) ??
                 (!room || !room.players.some(player => player.username === username) ? 'You are not in this room.' : null) ??
                 (!text || text.length > CHAT_MAX_LENGTH ? `A message has 1 to ${CHAT_MAX_LENGTH} characters.` : null) ??
                 (Date.now() - (lastSent.get(username) ?? 0) < CHAT_GAP_MS ? 'Wait a moment before the next message.' : null);

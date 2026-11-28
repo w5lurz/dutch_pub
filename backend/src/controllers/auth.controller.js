@@ -63,6 +63,9 @@ let noAccountHash;
 const noAccount = () => (noAccountHash ??= bcrypt.hash('no account has this password', PASSWORD_ROUNDS));
 
 /** `POST /login` with `{ username, password }`: `username` may also be the account's email. */
+/** The answer to a suspended account (scripts/moderate.mjs ban). */
+export const BANNED = 'This account was suspended for breaking the chat rules.';
+
 export const loginUser = async (req, res, next) => {
     try {
         const { username, password } = req.body ?? {};
@@ -81,6 +84,7 @@ export const loginUser = async (req, res, next) => {
         if (!user || !passwordIsValid) {
             return res.status(401).send({ message: WRONG_LOGIN });
         }
+        if (user.banned_at) return res.status(403).send({ message: BANNED });
 
         // The app sends it back as `Authorization: Bearer <token>` and in the socket handshake;
         // before it expires, the app trades `refreshToken` for new ones (`refreshSession`).
@@ -208,6 +212,7 @@ export const refreshSession = async (req, res) => {
         if (!user) {
             return res.status(401).send({ message: 'Your session has expired. Please log in again.' });
         }
+        if (user.banned_at) return res.status(403).send({ message: BANNED });
         return res.status(200).send({
             id: user.id,
             username: user.username,

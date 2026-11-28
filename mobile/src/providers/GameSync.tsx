@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import type { ChatMessage, EmoteSent, Game, GameState, TRooms } from '@dutch-pub/shared';
+import type { ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
 
 import i18n, { serverMessage } from '@/i18n';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setMessages } from '@/store/chatSlice';
+import { addMessage, addPage, clearChats } from '@/store/dmSlice';
+import { addUnread, clearFriends, clearUnread, setFriendOnline, setFriends } from '@/store/friendsSlice';
 import { initialState as emptyGame, updateGame } from '@/store/gameSlice';
 import { clearNotifications, registerForPush } from '@/lib/notifications';
 import { isBlocked } from '@/lib/blockedPlayers';
@@ -30,7 +32,12 @@ const haptic = (type: Haptics.NotificationFeedbackType) => {
  *   `cards-drawn`, `game-won` (toast and the winner's shot glass, then clears the game after 4.5 s), `game-stopped` (the
  *   owner ended it: toast, clears the game at once), `lay-card-rejected`.
  * - Chat: `message-sent`. Re-sync: `game-state`.
- * - On every (re)connect it emits `list-rooms`, and `get-game-state` for a signed-in user
+ * - Friends (registered users): `friends-listed`, `friend-online`; toasts for `friend-requested`,
+ *   `friend-accepted`, `room-invited` (not during a game: the invitation waits in the room list)
+ *   and `invite-declined`.
+ * - Chat between friends: `dm-received` (unread and a toast unless that chat is open; not
+ *   during a game), `dm-history`, `dm-read`; `report-received` (a thank-you toast).
+ * - On every (re)connect it emits `list-rooms`, `list-friends` for a registered user, and `get-game-state` for a signed-in user
  *   (the server has already re-bound the user's seat to the new socket by then).
  * - When the app returns to the foreground it re-syncs too (events may have been missed
  *   while JS was suspended), or reconnects if the socket dropped.
@@ -41,12 +48,25 @@ export function GameSync() {
     const dispatch = useAppDispatch();
     const signedIn = useAppSelector(state => state.user !== null);
     const username = useAppSelector(state => state.user?.username);
+    const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
+    const inGame = useAppSelector(state => state.user?.inGame !== undefined);
+    const openChat = useAppSelector(state => state.dm.open);
 
     // Read inside listeners without re-subscribing (which would cancel the game-won timer).
     const usernameRef = useRef(username);
+    const inGameRef = useRef(inGame);
+    const openChatRef = useRef(openChat);
     useEffect(() => {
         usernameRef.current = username;
-    }, [username]);
+        inGameRef.current = inGame;
+        openChatRef.current = openChat;
+    }, [username, inGame, openChat]);
+
+    // Someone else's friends must not show: a new list comes after the reconnect.
+    useEffect(() => {
+        dispatch(clearFriends());
+        dispatch(clearChats());
+    }, [username, dispatch]);
 
     useEffect(() => {
         let gameWonTimer: ReturnType<typeof setTimeout> | undefined;
@@ -127,6 +147,39 @@ export function GameSync() {
             playSound('invalid');
             haptic(Haptics.NotificationFeedbackType.Error);
         };
+        const onFriends = (list: FriendsList) => dispatch(setFriends(list));
+        const onFriendOnline = (notice: { username: string; online: boolean }) => dispatch(setFriendOnline(notice));
+        const notify = (id: string, type: 'info' | 'success', message: string, duration = 4000) =>
+            dispatch(setToast({ id: `${id}-${Date.now()}`, type, message, duration }));
+        const onFriendRequested = ({ username: name }: { username: string }) =>
+            notify('friend-requested', 'info', i18n.t('friends.toast.requested', { name }));
+        const onFriendAccepted = ({ username: name }: { username: string }) =>
+            notify('friend-accepted', 'success', i18n.t('friends.toast.accepted', { name }));
+        const onRoomInvited = ({ name, from }: RoomInvite) => {
+            if (inGameRef.current) return;
+            haptic(Haptics.NotificationFeedbackType.Success);
+            notify('room-invited', 'info', i18n.t('friends.toast.invited', { name: from, room: name }), 5000);
+        };
+        const onInviteDeclined = ({ username: name }: { username: string }) => notify('invite-declined', 'info', i18n.t('friends.toast.declined', { name }));
+        const onDirectMessage = (message: DirectMessage) => {
+            const me = usernameRef.current;
+            if (!me) return;
+            dispatch(addMessage({ message, me }));
+            if (message.from === me) return;
+            // That chat is open (and the app in front): read at once.
+            if (openChatRef.current === message.from && AppState.currentState === 'active') {
+                socket.emit('dm-read', message.from);
+                return;
+            }
+            dispatch(addUnread(message.from));
+            if (!inGameRef.current) {
+                const text = message.text.length > 80 ? `${message.text.slice(0, 79)}…` : message.text;
+                notify('dm', 'info', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
+            }
+        };
+        const onDirectPage = (page: DirectMessagePage) => dispatch(addPage(page));
+        const onDirectRead = ({ with: other }: { with: string }) => dispatch(clearUnread(other));
+        const onReportReceived = () => notify('report', 'success', i18n.t('report.sent'), 4000);
         const onMessageSent = (messages: ChatMessage[]) => dispatch(setMessages(messages));
         // Emotions of players blocked on this phone are not shown.
         const onEmoteSent = (emote: EmoteSent) => {
@@ -148,6 +201,16 @@ export function GameSync() {
         socket.on('game-state', onGameState);
         socket.on('message-sent', onMessageSent);
         socket.on('emote-sent', onEmoteSent);
+        socket.on('friends-listed', onFriends);
+        socket.on('friend-online', onFriendOnline);
+        socket.on('friend-requested', onFriendRequested);
+        socket.on('friend-accepted', onFriendAccepted);
+        socket.on('room-invited', onRoomInvited);
+        socket.on('invite-declined', onInviteDeclined);
+        socket.on('dm-received', onDirectMessage);
+        socket.on('dm-history', onDirectPage);
+        socket.on('dm-read', onDirectRead);
+        socket.on('report-received', onReportReceived);
         return () => {
             clearTimeout(gameWonTimer);
             socket.off('rooms-listed', onRooms);
@@ -165,6 +228,16 @@ export function GameSync() {
             socket.off('game-state', onGameState);
             socket.off('message-sent', onMessageSent);
             socket.off('emote-sent', onEmoteSent);
+            socket.off('friends-listed', onFriends);
+            socket.off('friend-online', onFriendOnline);
+            socket.off('friend-requested', onFriendRequested);
+            socket.off('friend-accepted', onFriendAccepted);
+            socket.off('room-invited', onRoomInvited);
+            socket.off('invite-declined', onInviteDeclined);
+            socket.off('dm-received', onDirectMessage);
+            socket.off('dm-history', onDirectPage);
+            socket.off('dm-read', onDirectRead);
+            socket.off('report-received', onReportReceived);
         };
     }, [socket, dispatch]);
 
@@ -183,6 +256,10 @@ export function GameSync() {
         }
     }, [socket, connected, signedIn]);
 
+    useEffect(() => {
+        if (connected && registered) socket.emit('list-friends');
+    }, [socket, connected, registered, username]);
+
     // This phone's push token for whoever is logged in (asking for the permission waits for a game).
     useEffect(() => {
         if (username) registerForPush();
@@ -199,12 +276,14 @@ export function GameSync() {
                 socket.connect(); // `connect` then triggers the re-sync above
             } else if (signedIn) {
                 socket.emit('get-game-state');
+                // Friends may have come and gone while the app was away.
+                if (registered) socket.emit('list-friends');
             } else {
                 socket.emit('list-rooms');
             }
         });
         return () => subscription.remove();
-    }, [socket, signedIn]);
+    }, [socket, signedIn, registered]);
 
     return null;
 }

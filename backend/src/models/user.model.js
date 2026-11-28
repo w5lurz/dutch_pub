@@ -20,6 +20,12 @@ export default function (sequelize, Sequelize) {
             type: DataTypes.STRING,
             allowNull: false,
         },
+        // Set by the moderator (scripts/moderate.mjs) for breaking the chat rules: no logging in.
+        // Added after the table: older databases get it from models/upgrade.js.
+        banned_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
     });
 
     return User;

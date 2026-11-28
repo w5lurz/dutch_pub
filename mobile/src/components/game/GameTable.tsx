@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import i18n from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { CardRules, Cards, ChatMessage, Emote, Game, TCard } from '@dutch-pub/shared';
+import type { CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
 import { useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useEmotes } from '@/lib/emotes';
 
@@ -68,9 +68,13 @@ export type GameTableProps = {
 	tableSeed?: number;
 	messages: ChatMessage[];
 	onSendMessage: (message: string) => boolean;
+	/** Reports a player from the table's chat. */
+	onReportPlayer?: (username: string, reason: ReportReason, note?: string) => void;
 	/** Shows an emotion to everyone at the table (tap your avatar or name). Missing: no emotions. */
 	onSendEmote?: (emote: Emote) => void;
 	canSendMessage: boolean;
+	/** A guest: reads the chat, can't write in it (only accounts can be suspended). */
+	guestChat?: boolean;
 	/** The room's card settings (special-card stamps, back colour); room defaults if omitted. */
 	cardSettings?: Partial<CardSettings>;
 	/** Ends the game for everyone; only for the room owner (shows the "Stop game" button above the chat). */
@@ -131,8 +135,10 @@ export function GameTable({
 	onLayCard,
 	messages: allMessages,
 	onSendMessage,
+	onReportPlayer,
 	onSendEmote,
 	canSendMessage,
+	guestChat = false,
 	cardSettings,
 	onStopGame,
 	winner,
@@ -419,6 +425,8 @@ export function GameTable({
 					onSend={onSendMessage}
 					canSend={canSendMessage}
 					avatars={avatars}
+					onReport={onReportPlayer}
+					guest={guestChat}
 				/>
 			</Screen>
 			{/* The winner's shot, sliding over the table (lit by the lamp at night, like the cards). */}

@@ -117,6 +117,26 @@ export const sendPush = async (tokens, message, data = {}) => {
     }
 };
 
+/**
+ * Sends player `username`'s phones the notification `messageFor(language)` gives: one request
+ * per language, so each phone gets it in its app's language. Never throws.
+ */
+export const pushToPlayer = async (username, messageFor, data = {}) => {
+    try {
+        const byLanguage = new Map();
+        for (const { token, language } of await pushTokensOf(username)) byLanguage.set(language, [...(byLanguage.get(language) ?? []), token]);
+        await Promise.all([...byLanguage].map(([language, tokens]) => sendPush(tokens, messageFor(language), data)));
+    } catch (error) {
+        console.log('PUSH FAILED', error.message);
+    }
+};
+
+/** The notification (in `language`) for a player whom `from` invited to room `room`. */
+export const inviteMessage = (from, room, language = 'en') => ({
+    title: text(language, 'pushInviteTitle', { name: from }),
+    body: text(language, 'pushInviteBody', { room: room.name }),
+});
+
 const onTurn = game => Object.entries(game.players).find(([, player]) => player.active)?.[0];
 
 /**
@@ -133,16 +153,7 @@ export const notifyTurn = (io, roomId, game) => {
     setTimeout(async () => {
         const room = roomsList[roomId];
         if (!room || games[roomId] !== game || onTurn(game) !== username || game.blindMiss || game.pickedUp || !isAway(io, username)) return;
-        try {
-            // One request per language (each phone gets the notification in its app's language).
-            const byLanguage = new Map();
-            for (const { token, language } of await pushTokensOf(username)) byLanguage.set(language, [...(byLanguage.get(language) ?? []), token]);
-            await Promise.all(
-                [...byLanguage].map(([language, tokens]) => sendPush(tokens, turnMessage(room, game, username, language), { roomId: Number(roomId) })),
-            );
-        } catch (error) {
-            console.log('PUSH FAILED', error.message);
-        }
+        await pushToPlayer(username, language => turnMessage(room, game, username, language), { roomId: Number(roomId) });
     }, PUSH_DELAY_MS).unref?.();
 };
 

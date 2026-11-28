@@ -8,6 +8,7 @@ export { ExpandIcon } from './ExpandIcon';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';
 export { KeyboardSpacer, type KeyboardSpacerProps } from './KeyboardSpacer';
 export { Screen, type ScreenProps } from './Screen';
+export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './SegmentedControl';
 export { SettingRow, type SettingRowProps } from './SettingRow';
 export { TextField, type TextFieldProps } from './TextField';

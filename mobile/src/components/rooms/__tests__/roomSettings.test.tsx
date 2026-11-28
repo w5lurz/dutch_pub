@@ -188,6 +188,8 @@ const room = (extra: Partial<TRoom> = {}): TRoom => ({
 describe('RoomCard', () => {
     const permissions: RoomPermissions = {
         canJoin: false,
+        canInvite: false,
+        invitedYou: false,
         canLeave: false,
         canDelete: true,
         canStart: false,

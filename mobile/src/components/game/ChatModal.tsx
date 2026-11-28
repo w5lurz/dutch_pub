@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import i18n from '@/i18n';
-import type { ChatMessage } from '@dutch-pub/shared';
+import type { ChatMessage, ReportReason } from '@dutch-pub/shared';
 
+import { ChatRulesSheet, ReportSheet } from '@/components/chat';
 import { CloseIcon } from '@/components/icons';
 import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
+import { chatRulesAccepted } from '@/lib/chatRules';
 import { useTheme } from '@/lib/theme';
 
 type ChatModalProps = {
@@ -20,6 +22,10 @@ type ChatModalProps = {
 	canSend: boolean;
 	/** Chosen avatars by username (null / missing: generated from the name), shown by each message. */
 	avatars?: Readonly<Record<string, string | null | undefined>>;
+	/** Reports a player (from their message); without it there is no Report. */
+	onReport?: (username: string, reason: ReportReason, note?: string) => void;
+	/** A guest reads the chat but doesn't write in it (only accounts can be suspended for abuse). */
+	guest?: boolean;
 };
 
 /** The sender's avatar beside the bubble: on the left for others, on the right for you. */
@@ -59,19 +65,26 @@ const MODAL_ORIENTATIONS = ['portrait', 'landscape', 'landscape-left', 'landscap
  *
  * Tapping someone else's message offers to block them: their messages and emotions are hidden
  * on this phone (`blockedPlayers`; the game table leaves their messages out of `messages`). The
- * header then lists the blocked players, to unblock them.
+ * header then lists the blocked players, to unblock them. It also offers to report them
+ * (ReportSheet). The chat rules are accepted once before the first message (ChatRulesSheet).
  */
-export function ChatModal({ visible, onClose, messages, username, onSend, canSend, avatars }: ChatModalProps) {
+export function ChatModal({ visible, onClose, messages, username, onSend, canSend, avatars, onReport, guest = false }: ChatModalProps) {
 	const colors = useTheme();
 	const [text, setText] = useState('');
 	const blocked = useBlockedPlayers();
 	const [blocking, setBlocking] = useState<string | null>(null);
 	const [blockedList, setBlockedList] = useState(false);
+	const [reporting, setReporting] = useState<string | null>(null);
+	const [rulesOpen, setRulesOpen] = useState(false);
 	// Inverted list: newest first in the data, shown at the bottom and kept in view.
 	const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
 	const sendDisabled = !canSend || text.trim().length === 0;
 
 	const send = () => {
+		if (!chatRulesAccepted()) {
+			setRulesOpen(true);
+			return;
+		}
 		if (onSend(text)) setText('');
 	};
 
@@ -135,27 +148,33 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 						/>
 					)}
 
-					<View className="flex-row items-center gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3">
-						<TextField
-							accessibilityLabel={i18n.t('game.chat.sendAMessage')}
-							placeholder={i18n.t('game.chat.placeholder')}
-							disableFullscreenUI
-							value={text}
-							onChangeText={setText}
-							onSubmitEditing={() => !sendDisabled && send()}
-							returnKeyType="send"
-							submitBehavior="submit"
-							maxLength={256}
-							containerClassName="flex-1 w-auto"
-						/>
-						<Button
-							label={i18n.t('game.chat.send')}
-							variant="blue"
-							disabled={sendDisabled}
-							onPress={send}
-							accessibilityLabel={canSend ? i18n.t('game.chat.send') : i18n.t('game.chat.sendWait')}
-						/>
-					</View>
+					{guest ? (
+						<View className="border-t border-gray-200 bg-gray-50 px-4 py-3">
+							<Text className="text-center text-sm text-gray-600">{i18n.t('game.chat.guestNote')}</Text>
+						</View>
+					) : (
+						<View className="flex-row items-center gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3">
+							<TextField
+								accessibilityLabel={i18n.t('game.chat.sendAMessage')}
+								placeholder={i18n.t('game.chat.placeholder')}
+								disableFullscreenUI
+								value={text}
+								onChangeText={setText}
+								onSubmitEditing={() => !sendDisabled && send()}
+								returnKeyType="send"
+								submitBehavior="submit"
+								maxLength={256}
+								containerClassName="flex-1 w-auto"
+							/>
+							<Button
+								label={i18n.t('game.chat.send')}
+								variant="blue"
+								disabled={sendDisabled}
+								onPress={send}
+								accessibilityLabel={canSend ? i18n.t('game.chat.send') : i18n.t('game.chat.sendWait')}
+							/>
+						</View>
+					)}
 				</KeyboardSpacer>
 			</Screen>
 
@@ -170,8 +189,29 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 					}}
 					className="w-full"
 				/>
+				{onReport ? (
+					<Button
+						label={i18n.t('chat.report', { name: blocking ?? '' })}
+						variant="outline"
+						onPress={() => {
+							setReporting(blocking);
+							setBlocking(null);
+						}}
+						className="w-full"
+					/>
+				) : null}
 				<Button label={i18n.t('common.cancel')} variant="gray" onPress={() => setBlocking(null)} className="w-full" />
 			</BottomSheet>
+
+			{onReport ? <ReportSheet username={reporting} onReport={onReport} onClose={() => setReporting(null)} /> : null}
+			<ChatRulesSheet
+				visible={rulesOpen}
+				onClose={() => setRulesOpen(false)}
+				onAccept={() => {
+					setRulesOpen(false);
+					if (onSend(text)) setText('');
+				}}
+			/>
 
 			<BottomSheet visible={blockedList} title={i18n.t('game.chat.blockedTitle')} onClose={() => setBlockedList(false)}>
 				{blocked.length === 0 ? <Text className="text-base text-gray-700">{i18n.t('game.chat.blockedNone')}</Text> : null}

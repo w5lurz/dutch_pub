@@ -52,7 +52,35 @@ export type TRoom = {
     visibility: string;
     inGame?: boolean;
     settings: RoomSettings;
+    /** Whom the owner invited: only they can join while the room is private (missing in older rooms). */
+    invited?: Array<string>;
 };
+
+/** A friend in `friends-listed`: `online` = their app is open now; `unread` = their chat messages you haven't read. */
+export type Friend = { username: string; avatar: string | null; online: boolean; unread?: number };
+
+/** A friend request (received or sent). */
+export type FriendRequest = { username: string; avatar: string | null };
+
+/** Reply to `list-friends` (and sent again after any change), each list by name. `blocked`: whom you blocked. */
+export type FriendsList = { friends: Array<Friend>; incoming: Array<FriendRequest>; outgoing: Array<FriendRequest>; blocked?: Array<FriendRequest> };
+
+/** A chat message between two friends (backend/src/messages.js); `at` is an ISO date. */
+export type DirectMessage = { id: number; from: string; to: string; text: string; at: string };
+
+/** A page of the chat with `with`, oldest first; `more`: older ones exist; `before`: the id this page ends before (null: the latest). */
+export type DirectMessagePage = { with: string; messages: Array<DirectMessage>; more: boolean; before: number | null };
+
+/** Why a player is reported (backend/src/reports.js). */
+export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'spam' | 'other';
+
+export const REPORT_REASONS: ReadonlyArray<ReportReason> = ['harassment', 'hate', 'sexual', 'spam', 'other'];
+
+/** Longest chat message between friends. */
+export const DIRECT_MESSAGE_MAX_LENGTH = 500;
+
+/** `from` (the owner) invited you to room `roomId`. */
+export type RoomInvite = { roomId: number; name: string; from: string };
 
 export type TRooms = { [key: number]: TRoom };
 

@@ -6,6 +6,8 @@ import { DataTypes } from 'sequelize';
 const ADDED_COLUMNS = [
     // 2026-11-22: the app's language per phone, for notifications in it.
     { table: 'push_tokens', column: 'language', definition: { type: DataTypes.STRING(8), allowNull: true } },
+    // 2026-11-28: suspended accounts (chat rules, scripts/moderate.mjs).
+    { table: 'users', column: 'banned_at', definition: { type: DataTypes.DATE, allowNull: true } },
 ];
 
 /** Unique columns (new databases get them from the model). Logging in by email needs both unique. */

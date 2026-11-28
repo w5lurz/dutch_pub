@@ -78,6 +78,25 @@ export async function forgetPush(): Promise<void> {
     if (token) await api.deletePushToken(token).catch(() => {});
 }
 
+/**
+ * Calls `handler` with the data of a tapped notification (also the one that opened the app),
+ * once per notification. Returns the unsubscribe.
+ */
+export function onNotificationTap(handler: (data: Record<string, unknown>) => void): () => void {
+    if (Platform.OS === 'web') return () => {};
+    const handled = new Set<string>();
+    const handle = (response: Notifications.NotificationResponse | null) => {
+        if (!response) return;
+        const id = response.notification.request.identifier;
+        if (handled.has(id)) return;
+        handled.add(id);
+        handler((response.notification.request.content.data ?? {}) as Record<string, unknown>);
+    };
+    Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => subscription.remove();
+}
+
 /** The app is open again: its "your turn" notifications are old news. */
 export function clearNotifications(): void {
     if (Platform.OS === 'web') return;

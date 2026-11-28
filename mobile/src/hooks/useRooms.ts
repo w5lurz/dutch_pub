@@ -13,6 +13,17 @@ export type NewRoom = { name: string; slots: number; visibility: RoomVisibility;
 /** Same rule as the web's `isPrivate` (utils/utilFunctions.ts). */
 export const isPrivate = (visibility: string) => visibility === 'private';
 
+/** Whether `username` is on the room's invitation list. */
+export const isInvited = (room: TRoom, username: string | undefined) => !!username && (room.invited ?? []).includes(username);
+
+/**
+ * Whether the room shows in the list for `user`: public rooms for everyone, a private one only
+ * for its players and the ones its owner invited (nobody else could join it).
+ */
+export const isRoomVisible = (room: TRoom, user: User) =>
+    !isPrivate(room.visibility ?? 'private') ||
+    (!!user && (room.owner === user.username || room.players.some(player => player.username === user.username) || isInvited(room, user.username)));
+
 export type RoomsDerived = {
     isInAnyRoom: boolean;
     currentRoomId: number | null;
@@ -42,6 +53,10 @@ export type RoomPermissions = {
     canViewSettings: boolean;
     /** Change the room settings: the owner, before the game starts (as the server checks). */
     canEditSettings: boolean;
+    /** Invite friends: the owner, before the game, while a seat is free. */
+    canInvite: boolean;
+    /** The owner invited you and you are not in it yet: you may join or decline. */
+    invitedYou: boolean;
 };
 
 const NO_PERMISSIONS: RoomPermissions = {
@@ -51,19 +66,28 @@ const NO_PERMISSIONS: RoomPermissions = {
     canStart: false,
     canViewSettings: false,
     canEditSettings: false,
+    canInvite: false,
+    invitedYou: false,
 };
 
-/** Button rules from the web `Rooms.tsx` (plus: no joining a room whose game already started). */
+/**
+ * Button rules from the web `Rooms.tsx`, plus: no joining a room whose game already started,
+ * and a private room only with an invitation (as the server checks).
+ */
 export function roomPermissions(roomId: number, room: TRoom, user: NonNullable<User>, derived: RoomsDerived): RoomPermissions {
     const { players, slots, owner, inGame = false, visibility = 'private' } = room;
     const isOwner = owner === user.username;
+    const invited = !user.isGuest && isInvited(room, user.username);
+    const inThisRoom = derived.currentRoomId === roomId;
     return {
-        canJoin: players.length < slots && !derived.isInAnyRoom && !inGame && (!isPrivate(visibility) || !user.isGuest),
+        canJoin: players.length < slots && !derived.isInAnyRoom && !inGame && (!isPrivate(visibility) || invited),
         canLeave: derived.currentRoomId === roomId && !isOwner,
         canDelete: isOwner,
         canStart: isOwner && players.length > 1,
         canViewSettings: isOwner || derived.currentRoomId === roomId,
         canEditSettings: isOwner && !inGame,
+        canInvite: isOwner && !inGame && !user.isGuest && players.length < slots,
+        invitedYou: invited && !isOwner && !inThisRoom && !inGame,
     };
 }
 
@@ -150,6 +174,12 @@ export function useRooms() {
         [socket],
     );
 
+    /** Owner only: invites friend `username` (they get a toast, or a notification when away). */
+    const inviteToRoom = useCallback((roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username }), [socket]);
+    const withdrawInvite = useCallback((roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username }), [socket]);
+    /** The invited player says no: the room leaves their list. */
+    const declineInvite = useCallback((roomId: number) => socket.emit('decline-invite', roomId), [socket]);
+
     const refresh = useCallback(() => {
         socket.emit('list-rooms');
     }, [socket]);
@@ -177,6 +207,9 @@ export function useRooms() {
         startGame,
         updateRoomSettings,
         updateRoomVisibility,
+        inviteToRoom,
+        withdrawInvite,
+        declineInvite,
         refresh,
     };
 }

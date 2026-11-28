@@ -2,6 +2,8 @@ import { configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
 
 import chatReducer from './chatSlice';
+import dmReducer from './dmSlice';
+import friendsReducer from './friendsSlice';
 import gameReducer from './gameSlice';
 import generalReducer from './generalSlice';
 import roomsReducer from './roomsSlice';
@@ -14,6 +16,8 @@ export const store = configureStore({
         game: gameReducer,
         general: generalReducer,
         chat: chatReducer,
+        friends: friendsReducer,
+        dm: dmReducer,
     },
 });
 

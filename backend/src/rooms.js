@@ -91,6 +91,8 @@ export const joinRoomError = (socket, { username, roomId } = {}) => {
     if (room.inGame) return 'The game in this room has started already.';
     if (room.players.length >= room.slots) return 'This room is full.';
     if (room.visibility !== 'public' && socket.data.user.isGuest) return 'Guests cannot join private rooms.';
+    // A private room: only the players its owner invited (friends.js).
+    if (room.visibility !== 'public' && !(room.invited ?? []).includes(username)) return 'This room is by invitation only.';
     return null;
 };
 
@@ -404,6 +406,8 @@ export const rooms = io => {
                 socketRoomId,
                 visibility,
                 settings: normalizeRoomSettings(settings),
+                // Who the owner invited (friends.js): only they can join while the room is private.
+                invited: [],
             };
             roomsList = { ...roomsList, [newKey]: newRoom };
 

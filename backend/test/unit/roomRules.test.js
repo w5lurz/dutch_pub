@@ -68,9 +68,18 @@ describe('room rules (the server checks what the app only hides)', () => {
             assert.equal(joinRoomError(outsider, { username: 'outsider', roomId: 1 }), null);
             assert.equal(joinRoomError(guest, { username: 'guest', roomId: 1 }), null);
         });
-        test('guests cannot join private rooms; registered users can', () => {
+        test('a private room: only the players its owner invited; never guests', () => {
             modifyRooms({ 1: room({ visibility: 'private' }) });
             assert.equal(joinRoomError(guest, { username: 'guest', roomId: 1 }), 'Guests cannot join private rooms.');
+            assert.equal(joinRoomError(outsider, { username: 'outsider', roomId: 1 }), 'This room is by invitation only.');
+            modifyRooms({ 1: room({ visibility: 'private', invited: ['outsider'] }) });
+            assert.equal(joinRoomError(outsider, { username: 'outsider', roomId: 1 }), null);
+            // Rooms saved before invitations existed have no list.
+            modifyRooms({ 1: room({ visibility: 'private', invited: undefined }) });
+            assert.equal(joinRoomError(outsider, { username: 'outsider', roomId: 1 }), 'This room is by invitation only.');
+        });
+        test('a public room needs no invitation', () => {
+            modifyRooms({ 1: room({ invited: [] }) });
             assert.equal(joinRoomError(outsider, { username: 'outsider', roomId: 1 }), null);
         });
         test('not a full room, a started game, or a second room', () => {

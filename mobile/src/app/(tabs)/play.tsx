@@ -3,12 +3,15 @@ import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { normalizeRoomSettings, type TRoom, type TRooms } from '@dutch-pub/shared';
 
+import { FriendsBar, InviteSheet } from '@/components/friends';
 import { CreateRoomModal } from '@/components/rooms/CreateRoomModal';
 import { GuestJoinForm } from '@/components/rooms/GuestJoinForm';
 import { RoomCard } from '@/components/rooms/RoomCard';
 import { RoomSettingsSheet } from '@/components/rooms/RoomSettingsSheet';
 import { Button, Screen } from '@/components/ui';
-import { useRooms, type NewRoom } from '@/hooks/useRooms';
+import { isInvited, isRoomVisible, useRooms, type NewRoom } from '@/hooks/useRooms';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { clearInviteAfterCreate, createRequestHandled, openFriends } from '@/store/friendsSlice';
 
 type RoomItem = { id: number; room: TRoom };
 
@@ -52,8 +55,17 @@ export default function PlayScreen() {
         startGame,
         updateRoomSettings,
         updateRoomVisibility,
+        inviteToRoom,
+        withdrawInvite,
+        declineInvite,
         refresh,
     } = useRooms();
+    const registered = !!user && !user.isGuest;
+    const dispatch = useAppDispatch();
+    const createRequested = useAppSelector(state => state.friends.createRequested);
+    // The room whose invite sheet is open (its owner's).
+    const [inviteRoomId, setInviteRoomId] = useState<number | null>(null);
+    const inviteRoom = inviteRoomId !== null ? rooms[inviteRoomId] : undefined;
     const [createVisible, setCreateVisible] = useState(false);
     // The room whose settings sheet is open.
     const [settingsRoomId, setSettingsRoomId] = useState<number | null>(null);
@@ -62,13 +74,24 @@ export default function PlayScreen() {
     const [refreshedFrom, setRefreshedFrom] = useState<TRooms | null>(null);
     const refreshing = refreshedFrom !== null && refreshedFrom === rooms;
 
-    // Your room first, then the ones you can join, then the rest; running games last.
+    // Your room first, then the ones you were invited to, the ones you can join, the rest;
+    // running games last. Private rooms only for their players and the invited.
     const items = useMemo<RoomItem[]>(() => {
-        const rank = ({ id, room }: RoomItem) => (id === currentRoomId ? 0 : room.inGame ? 3 : permissionsFor(id, room).canJoin ? 1 : 2);
+        const rank = ({ id, room }: RoomItem) =>
+            id === currentRoomId ? 0 : room.inGame ? 4 : isInvited(room, user?.username) ? 1 : permissionsFor(id, room).canJoin ? 2 : 3;
         return Object.entries(rooms)
             .map(([id, room]) => ({ id: Number(id), room }))
+            .filter(({ room }) => isRoomVisible(room, user))
             .sort((a, b) => rank(a) - rank(b) || a.id - b.id);
-    }, [rooms, currentRoomId, permissionsFor]);
+    }, [rooms, currentRoomId, permissionsFor, user]);
+
+    // Invite in the friends sheet without a table of your own opens "Create table" here (if
+    // you can create one: otherwise the invitation is dropped).
+    useEffect(() => {
+        if (!createRequested || canCreateRoom) return;
+        dispatch(createRequestHandled());
+        dispatch(clearInviteAfterCreate());
+    }, [createRequested, canCreateRoom, dispatch]);
 
     useEffect(() => {
         if (!refreshing) return;
@@ -85,6 +108,7 @@ export default function PlayScreen() {
     const onCreate = (room: NewRoom) => {
         createRoom(room);
         setCreateVisible(false);
+        dispatch(createRequestHandled());
     };
 
     return (
@@ -100,6 +124,7 @@ export default function PlayScreen() {
                         {connected ? null : <NotConnectedHint />}
                         {/* Signed out: play as a guest on top, the rooms (read-only) below. */}
                         {user ? null : <GuestJoinForm disabled={!connected} />}
+                        {registered ? <FriendsBar onPress={() => dispatch(openFriends())} /> : null}
                         {items.length > 0 ? (
                             <Text accessibilityRole="header" className="text-sm font-semibold uppercase tracking-wide text-gray-600">
                                 {t('play.roomCount', { count: items.length })}
@@ -120,6 +145,8 @@ export default function PlayScreen() {
                         onSettings={() => setSettingsRoomId(id)}
                         onAddBot={() => addBot(id)}
                         onRemoveBot={username => removeBot(id, username)}
+                        onInvite={() => setInviteRoomId(id)}
+                        onDecline={() => declineInvite(id)}
                     />
                 )}
                 ListEmptyComponent={EmptyRooms}
@@ -132,12 +159,28 @@ export default function PlayScreen() {
             ) : null}
             {/* Hidden as soon as the user can no longer create a room (e.g. joined one meanwhile). */}
             <CreateRoomModal
-                visible={createVisible && canCreateRoom}
-                onClose={() => setCreateVisible(false)}
+                visible={(createVisible || createRequested) && canCreateRoom}
+                onClose={() => {
+                    setCreateVisible(false);
+                    dispatch(createRequestHandled());
+                    // No table after all: the friend waiting for its invitation gets none.
+                    dispatch(clearInviteAfterCreate());
+                }}
                 onCreate={onCreate}
                 disabled={!connected}
                 ownerName={user?.username}
             />
+            {/* Closes when the room goes away, or the game starts. */}
+            {inviteRoom && inviteRoomId !== null && !inviteRoom.inGame ? (
+                <InviteSheet
+                    visible
+                    room={inviteRoom}
+                    disabled={!connected}
+                    onInvite={username => inviteToRoom(inviteRoomId, username)}
+                    onWithdraw={username => withdrawInvite(inviteRoomId, username)}
+                    onClose={() => setInviteRoomId(null)}
+                />
+            ) : null}
             {/* Unmounts when the room goes away (deleted, game won). */}
             {settingsRoom && settingsRoomId !== null ? (
                 <RoomSettingsSheet

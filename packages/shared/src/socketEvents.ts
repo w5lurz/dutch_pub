@@ -2,7 +2,7 @@
 //   Socket<ServerToClientEvents, ClientToServerEvents>
 // Server handlers live in backend/src/{rooms,game,chat,guests}.js.
 
-import type { ChatMessage, Game, RoomSettings, TCard, TRooms } from './types';
+import type { ChatMessage, DirectMessage, DirectMessagePage, FriendsList, Game, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
 import type { Emote, EmoteSent } from './emotes';
 
 /** Reply to `get-game-state`: everything a client needs to re-sync after a reconnect. */
@@ -42,11 +42,55 @@ export interface ServerToClientEvents {
     /** Sent only to the sender when any other action was refused (not logged in, not the owner, ...). */
     'action-rejected': (reason: string) => void;
     'game-state': (state: GameState) => void;
+    /** Your friends and requests: the reply to `list-friends`, and again after any change (backend/src/friends.js). */
+    'friends-listed': (list: FriendsList) => void;
+    /** A friend opened the app or left it. */
+    'friend-online': (notice: { username: string; online: boolean }) => void;
+    /** `username` asked you to be friends. */
+    'friend-requested': (notice: { username: string }) => void;
+    /** `username` said yes: you are friends now. */
+    'friend-accepted': (notice: { username: string }) => void;
+    /** A room's owner invited you (the room list has your name in its `invited` too). */
+    'room-invited': (invite: RoomInvite) => void;
+    /** To the owner: `username` declined the invitation to room `roomId`. */
+    'invite-declined': (notice: { roomId: number; username: string }) => void;
+    /** A chat message between friends, to all apps of both (the sender's too). */
+    'dm-received': (message: DirectMessage) => void;
+    /** Reply to `dm-history`. */
+    'dm-history': (page: DirectMessagePage) => void;
+    /** The user read the chat with `with` (on any of their apps). */
+    'dm-read': (notice: { with: string }) => void;
+    /** Your report was saved. */
+    'report-received': (notice: { username: string }) => void;
 }
 
 /** Events clients emit to the server. */
 export interface ClientToServerEvents {
     'list-rooms': () => void;
+    /** Registered users: the server answers with `friends-listed`. */
+    'list-friends': () => void;
+    /** Asks `username` to be friends (or says yes, when they asked first). */
+    'add-friend': (username: string) => void;
+    'accept-friend': (username: string) => void;
+    /** Unfriends, declines a request or takes yours back. */
+    'remove-friend': (username: string) => void;
+    /** Owner only, before the game: invites a friend (a toast, or a notification when they are away). */
+    'invite-to-room': (payload: { roomId: number; username: string }) => void;
+    /** The invited player says no: their name leaves the room's `invited`. */
+    'decline-invite': (roomId: number) => void;
+    /** Owner only: takes an invitation back. */
+    'withdraw-invite': (payload: { roomId: number; username: string }) => void;
+    /** No friendship, requests or chat with `username` until `unblock-player`. */
+    'block-player': (username: string) => void;
+    'unblock-player': (username: string) => void;
+    /** A chat message to a friend (1 to 500 characters). */
+    'dm-send': (payload: { to: string; text: string }) => void;
+    /** The latest page of the chat with `with`, or the one before message id `before`. */
+    'dm-history': (payload: { with: string; before?: number }) => void;
+    /** The chat with `username` is open: their messages are read. */
+    'dm-read': (username: string) => void;
+    /** Reports a player: from the chat between friends ('chat') or a table's chat ('game'). */
+    'report-player': (payload: { username: string; context: 'chat' | 'game'; reason: ReportReason; note?: string }) => void;
     /** The app went to the background or came back: while away, "your turn" comes as a push notification. */
     'app-state': (state: 'active' | 'background') => void;
     /** `settings` is optional; missing or invalid values get the defaults (`DEFAULT_ROOM_SETTINGS`). */

@@ -22,6 +22,10 @@ export type RoomCardProps = {
     /** The owner fills a free seat with a bot / removes one (only offered before the game). */
     onAddBot?: () => void;
     onRemoveBot?: (username: string) => void;
+    /** The owner opens the invite sheet (`permissions.canInvite`). */
+    onInvite?: () => void;
+    /** The invited player says no (`permissions.invitedYou`). */
+    onDecline?: () => void;
 };
 
 function Badge({ label, className }: { label: string; className: string }) {
@@ -41,11 +45,28 @@ function FreeSeat() {
  * One room in the lobby: its name, the players (the owner with a crown) and the free seats,
  * the settings (tap to see them all, read-only unless you own the room), what you are
  * waiting for when you are in it, and the actions allowed for you (Join as the main one).
+ * The owner can invite friends (and sees whom they invited); an invited player can join or decline.
  */
-export function RoomCard({ room, isCurrent, permissions, disabled = false, onJoin, onLeave, onDelete, onStart, onSettings, onAddBot, onRemoveBot }: RoomCardProps) {
+export function RoomCard({
+    room,
+    isCurrent,
+    permissions,
+    disabled = false,
+    onJoin,
+    onLeave,
+    onDelete,
+    onStart,
+    onSettings,
+    onAddBot,
+    onRemoveBot,
+    onInvite,
+    onDecline,
+}: RoomCardProps) {
     const { t } = useTranslation();
     const { name, owner, players, slots, inGame = false, visibility = 'private' } = room;
-    const { canJoin, canLeave, canDelete, canStart, canEditSettings } = permissions;
+    const { canJoin, canLeave, canDelete, canStart, canEditSettings, canInvite, invitedYou } = permissions;
+    // Invited but not here yet (the ones who joined are among the players).
+    const invitedNames = (room.invited ?? []).filter(username => !players.some(player => player.username === username));
     const isOwner = canDelete;
     const settingsSummary = describeRoomSettings(normalizeRoomSettings(room.settings));
     const privateRoom = isPrivate(visibility);
@@ -120,31 +141,51 @@ export function RoomCard({ room, isCurrent, permissions, disabled = false, onJoi
                 </Text>
                 <ChevronIcon size={18} />
             </Pressable>
-            {canManageBots && freeSeats > 0 ? (
-                <Button
-                    label={t('rooms.card.addBot')}
-                    variant="outline"
-                    size="sm"
-                    disabled={disabled}
-                    onPress={() => onAddBot?.()}
-                    className="self-start"
-                    testID="add-bot"
-                />
+            {(canManageBots && freeSeats > 0) || (canInvite && onInvite) ? (
+                <View className="flex-row flex-wrap gap-2">
+                    {canInvite && onInvite ? (
+                        <Button label={t('rooms.card.invite')} variant="outline" size="sm" disabled={disabled} onPress={onInvite} testID="invite-friends" />
+                    ) : null}
+                    {canManageBots && freeSeats > 0 ? (
+                        <Button label={t('rooms.card.addBot')} variant="outline" size="sm" disabled={disabled} onPress={() => onAddBot?.()} testID="add-bot" />
+                    ) : null}
+                </View>
+            ) : null}
+            {isOwner && !inGame && invitedNames.length > 0 ? (
+                <Text className="text-sm text-gray-600">{t('rooms.card.invitedList', { names: invitedNames.join(', ') })}</Text>
+            ) : null}
+            {invitedYou ? (
+                <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-green-700">
+                    {t('rooms.card.invitedYou', { owner })}
+                </Text>
             ) : null}
             {waiting ? (
                 <Text accessibilityLiveRegion="polite" className="text-sm font-medium text-blue-700">
                     {waiting}
                 </Text>
             ) : null}
-            {canJoin ? (
-                <Button
-                    label={t('rooms.card.join')}
-                    variant="green"
-                    disabled={disabled}
-                    onPress={onJoin}
-                    accessibilityLabel={t('rooms.card.joinLabel', { name })}
-                    className="w-full"
-                />
+            {canJoin || (invitedYou && onDecline) ? (
+                <View className="flex-row gap-2">
+                    {canJoin ? (
+                        <Button
+                            label={t('rooms.card.join')}
+                            variant="green"
+                            disabled={disabled}
+                            onPress={onJoin}
+                            accessibilityLabel={t('rooms.card.joinLabel', { name })}
+                            className="flex-1"
+                        />
+                    ) : null}
+                    {invitedYou && onDecline ? (
+                        <Button
+                            label={t('rooms.card.decline')}
+                            variant="outline"
+                            disabled={disabled}
+                            onPress={onDecline}
+                            accessibilityLabel={t('rooms.card.declineLabel', { name })}
+                        />
+                    ) : null}
+                </View>
             ) : null}
             {canLeave || canDelete || canStart ? (
                 <View className="flex-row flex-wrap gap-2 pt-1">

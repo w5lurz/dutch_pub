@@ -19,6 +19,9 @@ import { push } from './push.js';
 import { pages } from './pages.js';
 import { passwordReset } from './passwordReset.js';
 import { guardHandlers, limitEvents } from './socketSafety.js';
+import { friends } from './friends.js';
+import { messages } from './messages.js';
+import { reports } from './reports.js';
 import { requireAppVersion, socketAppVersion } from './appVersion.js';
 
 const { json } = bodyParser;
@@ -120,6 +123,10 @@ rooms(io);
 game(io);
 chat(io);
 push(io);
+// After push(io): presence follows the `app-state` that push.js records.
+friends(io);
+messages(io);
+reports(io);
 // Account deletion disconnects the deleted user's sockets.
 app.set('io', io);
 
