@@ -3,6 +3,10 @@ import type { Translation } from './en';
 // Deutsch. Begriffe: Raum, Besitzer, Gast, Stapel (Nachziehstapel), abgelegte Karten, verbrannte
 // Karten, Hand, offene / verdeckte Karten, Zauberkarte, Ärgerkarte. Du-Form.
 const de: Translation = {
+    app: {
+        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
+        name: 'Loser Buys',
+    },
     common: {
         back: 'Zurück',
         play: 'Spielen',
@@ -44,7 +48,7 @@ const de: Translation = {
     },
     update: {
         title: 'Zeit für ein Update',
-        text: 'Diese Version von Dutch Pub ist zu alt für den Server. Aktualisiere die App, um weiterzuspielen.',
+        text: 'Diese Version von Loser Buys ist zu alt für den Server. Aktualisiere die App, um weiterzuspielen.',
         button: 'Aktualisieren',
     },
     errors: {
@@ -56,7 +60,7 @@ const de: Translation = {
     },
     notifications: {
         channelName: 'Du bist dran',
-        channelDescription: 'Wenn du dran bist und Dutch Pub im Hintergrund läuft',
+        channelDescription: 'Wenn du dran bist und Loser Buys im Hintergrund läuft',
     },
     language: {
         title: 'Sprache',
@@ -65,11 +69,11 @@ const de: Translation = {
     },
     home: {
         outro: 'Jetzt weißt du alles. Los geht’s!',
-        friendsNote: 'Dutch Pub ist zum Spielen mit deinen Freunden gemacht: an einem Tisch oder jeder auf seinem eigenen Handy.',
+        friendsNote: 'Loser Buys ist zum Spielen mit deinen Freunden gemacht: an einem Tisch oder jeder auf seinem eigenen Handy.',
         botsNote: 'Keine Freunde in der Nähe? Setz im Tab „Spielen“ Bots an deinen Tisch und übe. Spiele mit Bots zählen nicht für die Bestenliste.',
         about: {
             title: 'Über',
-            text: 'Dutch Pub ist ein Mehrspieler-Kartenspiel für 2 bis 4 Spieler. Erstelle einen Tisch oder setz dich an einen und spiel los – als Gast oder mit Konto. Die Bestenliste zeigt die erfolgreichsten Spieler und mit wem sie am meisten spielen. Während des Spiels kannst du mit den anderen chatten.',
+            text: 'Loser Buys ist ein Mehrspieler-Kartenspiel für 2 bis 4 Spieler. Erstelle einen Tisch oder setz dich an einen und spiel los – als Gast oder mit Konto. Die Bestenliste zeigt die erfolgreichsten Spieler und mit wem sie am meisten spielen. Während des Spiels kannst du mit den anderen chatten.',
         },
         how: {
             title: 'So funktioniert das Spiel',
@@ -156,7 +160,7 @@ const de: Translation = {
         sounds: 'Töne',
         soundsDescription: 'Töne beim Ablegen, Aufnehmen, Verbrennen und Gewinnen (stumm, wenn das Telefon stumm ist)',
         notifications: 'Benachrichtigungen',
-        notificationsDescription: '„Du bist dran“, wenn Dutch Pub im Hintergrund läuft',
+        notificationsDescription: '„Du bist dran“, wenn Loser Buys im Hintergrund läuft',
         guestUser: 'Gastbenutzer',
         guest: 'Gast',
         avatarFailed: 'Dein Avatar konnte nicht gespeichert werden.',
@@ -612,7 +616,7 @@ const de: Translation = {
     rules: {
         age: 'Mit der Zustimmung bestätigst du, dass du mindestens {{age}} Jahre alt bist.',
         title: 'Chat-Regeln',
-        intro: 'Bei Dutch Pub geht es um gemeinsamen Spaß. Bitte stimme vor deiner ersten Nachricht zu:',
+        intro: 'Bei Loser Buys geht es um gemeinsamen Spaß. Bitte stimme vor deiner ersten Nachricht zu:',
         kind: 'Sei freundlich: keine Beleidigungen, Drohungen oder Belästigung.',
         noHate: 'Keine Hassrede, keine sexuellen Inhalte, keine Gewalt.',
         noSpam: 'Kein Spam, keine Werbung, keine Betrugslinks.',

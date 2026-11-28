@@ -114,7 +114,7 @@ function RootLayout() {
                                     contentStyle: { backgroundColor: colors.surface },
                                 }}
                             >
-                                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Dutch Pub' }} />
+                                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('app.name') }} />
                                 <Stack.Screen name="login" options={{ title: t('screens.login') }} />
                                 <Stack.Screen name="registration" options={{ title: t('screens.registration') }} />
                                 <Stack.Screen name="forgot-password" options={{ title: t('screens.forgotPassword') }} />

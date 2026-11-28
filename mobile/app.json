@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Dutch Pub",
+    "name": "Loser Buys",
     "slug": "dutch-pub",
     "version": "1.0.0",
     "runtimeVersion": {
@@ -13,8 +13,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "dutchpub",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "hu": "./locales/hu.json"
+    },
     "ios": {
       "requireFullScreen": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      },
       "bundleIdentifier": "hu.dutchpub.app"
     },
     "android": {

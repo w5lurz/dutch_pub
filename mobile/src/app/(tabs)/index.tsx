@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { DutchPubLogo } from '@/components/icons';
+import { AppLogo } from '@/components/icons';
 import { Screen } from '@/components/ui';
 import { AboutSection, CardsSection, HowTheGameWorksSection, SectionHeading, Title, WelcomeActions } from '@/components/welcome';
 
@@ -11,8 +11,8 @@ export default function HomeScreen() {
     return (
         <Screen scroll background="gray" contentClassName="pb-16">
             <View className="my-4 items-center gap-2">
-                <DutchPubLogo size={64} />
-                <Title>Dutch Pub</Title>
+                <AppLogo size={64} />
+                <Title>{t('app.name')}</Title>
             </View>
 
             {/* <WelcomeActions className="mb-2" /> */}

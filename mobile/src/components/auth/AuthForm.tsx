@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useTranslation } from 'react-i18next';
 
-import { DutchPubLogo } from '@/components/icons';
+import { AppLogo } from '@/components/icons';
 
 export type AuthFormProps = {
     /** Heading above the fields, e.g. "Sign in to your account". */
@@ -18,6 +19,7 @@ export type AuthFormProps = {
  */
 export function AuthForm({ title, children, footer }: AuthFormProps) {
     const headerHeight = useHeaderHeight();
+    const { t } = useTranslation();
 
     return (
         // Edge-to-edge on Android too, so 'padding' is needed on both platforms (Expo keyboard guide).
@@ -29,8 +31,8 @@ export function AuthForm({ title, children, footer }: AuthFormProps) {
                 keyboardDismissMode="interactive"
             >
                 <View className="mb-6 flex-row items-center gap-3">
-                    <DutchPubLogo size={40} />
-                    <Text className="text-2xl font-semibold text-gray-900">Dutch Pub</Text>
+                    <AppLogo size={40} />
+                    <Text className="text-2xl font-semibold text-gray-900">{t('app.name')}</Text>
                 </View>
                 <View className="w-full max-w-md gap-4 rounded-lg border border-gray-200 bg-white p-6 shadow">
                     <Text accessibilityRole="header" className="text-xl font-bold text-gray-900">

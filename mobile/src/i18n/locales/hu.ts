@@ -3,6 +3,10 @@ import type { Translation } from './en';
 // Magyar. Szakszavak: asztal, tulajdonos, vendég, pakli, kirakott lapok, égetett lapok, kéz,
 // felfordított / lefordított lapok, varázslap, csúfolós lap.
 const hu: Translation = {
+    app: {
+        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
+        name: 'Holland Kocsma',
+    },
     common: {
         back: 'Vissza',
         play: 'Játék',
@@ -44,7 +48,7 @@ const hu: Translation = {
     },
     update: {
         title: 'Frissítés szükséges',
-        text: 'A Dutch Pub ezen verziója túl régi a szerverhez. Frissítsd az alkalmazást a további játékhoz.',
+        text: 'A Holland Kocsma ezen verziója túl régi a szerverhez. Frissítsd az alkalmazást a további játékhoz.',
         button: 'Frissítés',
     },
     errors: {
@@ -56,7 +60,7 @@ const hu: Translation = {
     },
     notifications: {
         channelName: 'Te jössz',
-        channelDescription: 'Amikor te jössz, és a Dutch Pub a háttérben van',
+        channelDescription: 'Amikor te jössz, és a Holland Kocsma a háttérben van',
     },
     language: {
         title: 'Nyelv',
@@ -65,11 +69,11 @@ const hu: Translation = {
     },
     home: {
         outro: 'Most már mindent tudsz. Játsszunk!',
-        friendsNote: 'A Dutch Pub a barátaiddal való játékra készült: egy asztal körül, vagy mindenki a saját telefonján.',
+        friendsNote: 'A Holland Kocsma a barátaiddal való játékra készült: egy asztal körül, vagy mindenki a saját telefonján.',
         botsNote: 'Nincs kéznél barát? A Játék fülön botokat ültethetsz az asztalodhoz, és gyakorolhatsz. A botos játékok nem számítanak a ranglistába.',
         about: {
             title: 'Rólunk',
-            text: 'A Dutch Pub többjátékos kártyajáték 2–4 játékosnak. Hozz létre asztalt vagy ülj le egyhez, és játssz – vendégként vagy fiókkal. A Ranglistán láthatod a legsikeresebb játékosokat, és azt, hogy kivel játszanak a legtöbbet. Játék közben csevegni is tudsz a többiekkel.',
+            text: 'A Holland Kocsma többjátékos kártyajáték 2–4 játékosnak. Hozz létre asztalt vagy ülj le egyhez, és játssz – vendégként vagy fiókkal. A Ranglistán láthatod a legsikeresebb játékosokat, és azt, hogy kivel játszanak a legtöbbet. Játék közben csevegni is tudsz a többiekkel.',
         },
         how: {
             title: 'Hogyan működik a játék',
@@ -156,7 +160,7 @@ const hu: Translation = {
         sounds: 'Hangok',
         soundsDescription: 'Lerakás, felvétel, égetés és győzelem hangjai a játékban (néma, ha a telefon is az)',
         notifications: 'Értesítések',
-        notificationsDescription: '„Te jössz”, amikor a Dutch Pub a háttérben van',
+        notificationsDescription: '„Te jössz”, amikor a Holland Kocsma a háttérben van',
         guestUser: 'Vendég felhasználó',
         guest: 'Vendég',
         avatarFailed: 'Nem sikerült menteni az avatarodat.',
@@ -612,7 +616,7 @@ const hu: Translation = {
     rules: {
         age: 'Az elfogadással megerősíted, hogy elmúltál {{age}} éves.',
         title: 'Csevegési szabályok',
-        intro: 'A Dutch Pub a közös szórakozásról szól. Az első üzeneted előtt fogadd el:',
+        intro: 'A Holland Kocsma a közös szórakozásról szól. Az első üzeneted előtt fogadd el:',
         kind: 'Légy kedves: semmi sértegetés, fenyegetés vagy zaklatás.',
         noHate: 'Semmi gyűlöletkeltés, szexuális tartalom vagy erőszak.',
         noSpam: 'Semmi spam, reklám vagy csaló link.',

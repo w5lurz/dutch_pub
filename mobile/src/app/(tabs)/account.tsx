@@ -8,7 +8,7 @@ import { useMyStats } from '@/components/account/useMyStats';
 import { LanguageSetting } from '@/components/account/LanguageSetting';
 import { DeleteAccountSheet } from '@/components/account/DeleteAccountSheet';
 import { GuestBadge } from '@/components/auth';
-import { DutchPubLogo } from '@/components/icons';
+import { AppLogo } from '@/components/icons';
 import { Button, Screen, SettingRow, TextLink } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { PRIVACY_URL } from '@/lib/config';
@@ -21,7 +21,7 @@ function SignedOut() {
 	const { t } = useTranslation();
 	return (
 		<View className="w-full max-w-md items-center gap-4">
-			<DutchPubLogo size={64} />
+			<AppLogo size={64} />
 			<Text accessibilityRole="header" className="text-2xl font-bold text-gray-900">
 				{t('account.notLoggedIn')}
 			</Text>

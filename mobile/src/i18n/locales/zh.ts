@@ -3,6 +3,10 @@ import type { Translation } from './en';
 // 简体中文。术语：牌桌、桌主、游客、牌堆、出牌区、烧牌、手牌、明牌 / 暗牌、魔法牌、捉弄牌。
 // 中文没有复数：_one / _few / _many 与 _other 相同。
 const zh: Translation = {
+    app: {
+        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
+        name: 'Loser Buys',
+    },
     common: {
         back: '返回',
         play: '开始游戏',
@@ -44,7 +48,7 @@ const zh: Translation = {
     },
     update: {
         title: '需要更新',
-        text: '此版本的 Dutch Pub 太旧，服务器已不再支持。请更新应用以继续游戏。',
+        text: '此版本的 Loser Buys 太旧，服务器已不再支持。请更新应用以继续游戏。',
         button: '更新',
     },
     errors: {
@@ -56,7 +60,7 @@ const zh: Translation = {
     },
     notifications: {
         channelName: '轮到你了',
-        channelDescription: '轮到你而 Dutch Pub 在后台时',
+        channelDescription: '轮到你而 Loser Buys 在后台时',
     },
     language: {
         title: '语言',
@@ -65,11 +69,11 @@ const zh: Translation = {
     },
     home: {
         outro: '你已经了解了一切。开始游戏吧！',
-        friendsNote: 'Dutch Pub 专为和朋友一起玩而设计：围坐一桌，或各用各的手机。',
+        friendsNote: 'Loser Buys 专为和朋友一起玩而设计：围坐一桌，或各用各的手机。',
         botsNote: '身边没有朋友？在“游戏”标签页给你的牌桌添加机器人来练习。有机器人的对局不计入排行榜。',
         about: {
             title: '关于',
-            text: 'Dutch Pub 是一款适合 2 到 4 人的多人纸牌游戏。创建或加入牌桌即可开玩——游客或注册用户都可以。排行榜显示最成功的玩家以及他们最常和谁一起玩。游戏中还可以和其他玩家聊天。',
+            text: 'Loser Buys 是一款适合 2 到 4 人的多人纸牌游戏。创建或加入牌桌即可开玩——游客或注册用户都可以。排行榜显示最成功的玩家以及他们最常和谁一起玩。游戏中还可以和其他玩家聊天。',
         },
         how: {
             title: '游戏玩法',
@@ -156,7 +160,7 @@ const zh: Translation = {
         sounds: '音效',
         soundsDescription: '游戏中出牌、收牌、烧牌和获胜的音效（手机静音时也静音）',
         notifications: '通知',
-        notificationsDescription: 'Dutch Pub 在后台时提示“轮到你了”',
+        notificationsDescription: 'Loser Buys 在后台时提示“轮到你了”',
         guestUser: '游客用户',
         guest: '游客',
         avatarFailed: '无法保存你的头像。',
@@ -611,7 +615,7 @@ const zh: Translation = {
     rules: {
         age: '同意即表示你确认已年满 {{age}} 岁。',
         title: '聊天规则',
-        intro: 'Dutch Pub 是大家一起玩乐的地方。发送第一条消息前，请同意：',
+        intro: 'Loser Buys 是大家一起玩乐的地方。发送第一条消息前，请同意：',
         kind: '友善待人：不辱骂、不威胁、不骚扰。',
         noHate: '不发布仇恨言论、色情内容或暴力内容。',
         noSpam: '不发垃圾信息、广告或诈骗链接。',
