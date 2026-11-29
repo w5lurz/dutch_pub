@@ -549,6 +549,8 @@ const fr: Translation = {
         title: 'Amis',
         addLabel: 'Ajouter un ami',
         addPlaceholder: "Son nom d'utilisateur",
+        pick: 'Choisir {{name}}',
+        noMatches: 'Aucun joueur trouvé',
         add: 'Ajouter',
         requests: 'Demandes',
         wantsToBeFriends: 'Veut être ton ami',

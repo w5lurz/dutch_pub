@@ -550,6 +550,8 @@ const uk: Translation = {
         title: 'Друзі',
         addLabel: 'Додати друга',
         addPlaceholder: "Ім'я користувача",
+        pick: 'Вибрати {{name}}',
+        noMatches: 'Гравців не знайдено',
         add: 'Додати',
         requests: 'Запити',
         wantsToBeFriends: 'Хоче дружити з тобою',

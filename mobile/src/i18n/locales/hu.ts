@@ -549,6 +549,8 @@ const hu: Translation = {
         title: 'Barátok',
         addLabel: 'Barát hozzáadása',
         addPlaceholder: 'A felhasználóneve',
+        pick: '{{name}} kiválasztása',
+        noMatches: 'Nincs ilyen játékos',
         add: 'Hozzáad',
         requests: 'Jelölések',
         wantsToBeFriends: 'Szeretne a barátod lenni',

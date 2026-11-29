@@ -548,6 +548,8 @@ const zh: Translation = {
         title: '好友',
         addLabel: '添加好友',
         addPlaceholder: '对方的用户名',
+        pick: '选择 {{name}}',
+        noMatches: '没有找到玩家',
         add: '添加',
         requests: '好友请求',
         wantsToBeFriends: '想加你为好友',

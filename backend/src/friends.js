@@ -8,6 +8,8 @@
 // changes (`friend-online`). Which room or game a friend is in, the apps see in the room list.
 // Guests have no friends: their names are not kept.
 //
+// `search-players` suggests players to add (`players-found`, see `searchPlayers`).
+//
 // Blocking (`block-player`): no friendship, no requests and no chat messages between the two
 // any more (the list's `blocked`), until `unblock-player`. Each friend in the list carries the
 // number of their chat messages not read yet (`unread`, messages.js), and whether the user muted
@@ -184,6 +186,36 @@ export const addFriend = async (me, username) => {
     return { other, accepted: false };
 };
 
+/** Most players `search-players` returns. */
+export const SEARCH_LIMIT = 5;
+
+/**
+ * Players user `userId` could ask to be friends (the Add friend field's suggestions), at most
+ * `SEARCH_LIMIT`, `{ username, avatar }`: with `query`, names containing it (those starting with
+ * it first), else everyone; alphabetical. Never the user, their friends or requests (either way),
+ * players blocked (either way) or banned accounts. Guests aren't in the table at all.
+ */
+export const searchPlayers = async (userId, query) => {
+    const text = typeof query === 'string' ? query.trim().slice(0, 64) : '';
+    const blocks = await UserBlock.findAll({ where: { [Op.or]: [{ user_id: userId }, { blocked_id: userId }] }, attributes: ['user_id', 'blocked_id'], raw: true });
+    const excluded = new Set([userId, ...(await rowsOf(userId)).flatMap(row => [row.user_id, row.friend_id]), ...blocks.flatMap(row => [row.user_id, row.blocked_id])]);
+    // LIKE's wildcards in the name are plain characters (MySQL's escape character is the backslash).
+    const like = text.replace(/[\\%_]/g, character => `\\${character}`);
+    const find = (pattern, notIds) =>
+        User.findAll({
+            where: { id: { [Op.notIn]: notIds }, banned_at: null, ...(pattern ? { username: { [Op.like]: pattern } } : {}) },
+            attributes: ['id', 'username'],
+            order: [['username', 'ASC']],
+            limit: SEARCH_LIMIT,
+            raw: true,
+        });
+    const first = await find(text ? `${like}%` : null, [...excluded]);
+    const rest = text && first.length < SEARCH_LIMIT ? await find(`%${like}%`, [...excluded, ...first.map(user => user.id)]) : [];
+    const users = [...first, ...rest].slice(0, SEARCH_LIMIT);
+    const avatars = await getAvatarsByUsername(users.map(user => user.username));
+    return users.map(user => ({ username: user.username, avatar: avatars[user.username] ?? null }));
+};
+
 /** `me` says yes to `username`'s request. Returns `{ error }` or `{ other }`. */
 export const acceptFriend = async (me, username) => {
     const other = await userNamed(username);
@@ -288,6 +320,13 @@ export const friends = io => {
         socket.on('list-friends', async () => {
             if (rejected(socket, registeredError(socket))) return;
             socket.emit('friends-listed', await friendsListOf(io, socket.data.user.id));
+        });
+
+        // The Add friend field's suggestions (the app asks at most every half second while typing).
+        socket.on('search-players', async query => {
+            if (rejected(socket, registeredError(socket))) return;
+            const text = typeof query === 'string' ? query : '';
+            socket.emit('players-found', { query: text, players: await searchPlayers(socket.data.user.id, text) });
         });
 
         socket.on('add-friend', async username => {

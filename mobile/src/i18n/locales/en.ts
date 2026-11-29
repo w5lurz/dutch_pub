@@ -551,6 +551,8 @@ const en = {
         title: 'Friends',
         addLabel: 'Add a friend',
         addPlaceholder: 'Their username',
+        pick: 'Choose {{name}}',
+        noMatches: 'No players found',
         add: 'Add',
         requests: 'Requests',
         wantsToBeFriends: 'Wants to be your friend',

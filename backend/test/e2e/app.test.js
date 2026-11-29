@@ -1352,6 +1352,32 @@ describe('friends and invitations', () => {
         guest.close();
     });
 
+    /** `search-players` from `socket`: the players found (names only). */
+    const search = async (socket, query) => {
+        const found = waitFor(socket, 'players-found');
+        socket.emit('search-players', query);
+        const [result] = await found;
+        assert.equal(result.query, query);
+        return result.players.map(player => player.username);
+    };
+
+    test('suggestions for adding a friend: names containing the text, never yourself; guests get none', async () => {
+        assert.deepEqual(await search(a, `fb_${stamp}`), [fb.username]);
+        assert.deepEqual(await search(a, fb.username.toUpperCase()), [fb.username]);
+        assert.deepEqual(await search(a, fa.username), []);
+        // LIKE's wildcards are plain characters.
+        assert.deepEqual(await search(a, '%'), []);
+        assert.deepEqual(await search(b, `e2e_f__${stamp}`), []); // as wildcards, '__' would find fa ('a_')
+        assert.deepEqual(await search(a, `e2e_f_\\_${stamp}`), []);
+        // Empty: the first players alphabetically, at most 5.
+        const first = await search(a, '');
+        assert.ok(first.length <= 5 && !first.includes(fa.username));
+        assert.deepEqual(first, [...first].sort((x, y) => x.localeCompare(y)));
+        const guest = await connectSocket({ auth: { token: guestToken } });
+        assert.equal(await refusal(guest, 'search-players', fb.username), 'Guests cannot have friends. Log in to add some.');
+        guest.close();
+    });
+
     test('asking: the other one gets the request', async () => {
         const aList = waitFor(a, 'friends-listed');
         const bList = waitFor(b, 'friends-listed');
@@ -1360,6 +1386,9 @@ describe('friends and invitations', () => {
         assert.deepEqual((await aList)[0], { friends: [], incoming: [], outgoing: [{ username: fb.username, avatar: null }], blocked: [] });
         assert.deepEqual((await bList)[0], { friends: [], incoming: [{ username: fa.username, avatar: null }], outgoing: [], blocked: [] });
         assert.deepEqual((await notice)[0], { username: fa.username });
+        // Asked already (either way): no longer suggested.
+        assert.deepEqual(await search(a, fb.username), []);
+        assert.deepEqual(await search(b, fa.username), []);
     });
 
     test('not twice, not yourself, not someone unknown', async () => {

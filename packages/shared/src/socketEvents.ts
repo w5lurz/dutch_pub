@@ -2,7 +2,7 @@
 //   Socket<ServerToClientEvents, ClientToServerEvents>
 // Server handlers live in backend/src/{rooms,game,chat,guests}.js.
 
-import type { ChatMessage, DirectMessage, DirectMessagePage, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
+import type { ChatMessage, DirectMessage, DirectMessagePage, FriendRequest, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
 import type { Emote, EmoteSent } from './emotes';
 
 /** Reply to `get-game-state`: everything a client needs to re-sync after a reconnect. */
@@ -46,6 +46,8 @@ export interface ServerToClientEvents {
     'game-state': (state: GameState) => void;
     /** Your friends and requests: the reply to `list-friends`, and again after any change (backend/src/friends.js). */
     'friends-listed': (list: FriendsList) => void;
+    /** Reply to `search-players`: players you could add (`query`: what was searched). */
+    'players-found': (result: { query: string; players: Array<FriendRequest> }) => void;
     /** A friend opened the app or left it. */
     'friend-online': (notice: { username: string; online: boolean }) => void;
     /** `username` asked you to be friends. */
@@ -75,6 +77,8 @@ export interface ClientToServerEvents {
     'list-rooms': () => void;
     /** Registered users: the server answers with `friends-listed`. */
     'list-friends': () => void;
+    /** Registered users: suggestions for adding a friend (names containing `query`, or the first ones); answered with `players-found`. */
+    'search-players': (query: string) => void;
     /** Asks `username` to be friends (or says yes, when they asked first). */
     'add-friend': (username: string) => void;
     'accept-friend': (username: string) => void;

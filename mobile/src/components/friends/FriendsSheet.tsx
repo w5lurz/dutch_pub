@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { BottomSheet, Button, IconButton, TextField } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
+import { usePlayerSearch } from '@/hooks/usePlayerSearch';
 import { isInvited, useRooms } from '@/hooks/useRooms';
 import { useAppDispatch } from '@/store';
 import { chatFromFriends, createTableFor } from '@/store/friendsSlice';
@@ -12,6 +13,7 @@ import { setToast } from '@/store/generalSlice';
 
 import { FriendMenu } from './FriendMenu';
 import { FriendRow, FriendSection, StatusText } from './FriendRow';
+import { PlayerSuggestions } from './PlayerSuggestions';
 
 /** A toast (outside the component: its id needs the time). */
 const toast = (type: 'success' | 'info', message: string, duration: number) => setToast({ id: `friends-${type}-${Date.now()}`, type, message, duration });
@@ -22,7 +24,7 @@ export type FriendsSheetProps = {
 };
 
 /**
- * Your friends: add one by username, answer the requests you got, see who is online (or in a
+ * Your friends: add one by username (with suggestions while typing: PlayerSuggestions), answer the requests you got, see who is online (or in a
  * table, playing), chat with one (tap them), mute, report, remove or block one (⋯, FriendMenu),
  * invite one to your table (without a table of your own: the Play tab opens "Create table", and
  * the invitation goes out once it exists), take back a request you sent, unblock a player.
@@ -62,6 +64,25 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         if (!name.trim() || !connected) return;
         addFriend(name);
         setName('');
+        setSuggesting(false);
+    };
+
+    // Suggestions while the field is in use (from focusing it until a name is picked or it loses
+    // focus). Losing focus hides them a moment later: on the web a tap on a suggestion blurs the
+    // field first, and the tap must still land.
+    const [suggesting, setSuggesting] = useState(false);
+    const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(blurTimer.current), []);
+    useEffect(() => {
+        if (!visible) setSuggesting(false);
+    }, [visible]);
+    const search = usePlayerSearch(name, visible && suggesting);
+    // Not whom you already know (the list may have changed since the search), nor the name typed in full.
+    const known = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(person => person.username));
+    const suggestions = search.players.filter(player => !known.has(player.username) && player.username !== name.trim());
+    const pick = (username: string) => {
+        setName(username);
+        setSuggesting(false);
     };
 
     return (
@@ -71,7 +92,17 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                 <TextField
                     label={t('friends.addLabel')}
                     value={name}
-                    onChangeText={setName}
+                    onChangeText={text => {
+                        setName(text);
+                        setSuggesting(true);
+                    }}
+                    onFocus={() => {
+                        clearTimeout(blurTimer.current);
+                        setSuggesting(true);
+                    }}
+                    onBlur={() => {
+                        blurTimer.current = setTimeout(() => setSuggesting(false), 250);
+                    }}
                     placeholder={t('friends.addPlaceholder')}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -81,6 +112,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                 />
                 <Button label={t('friends.add')} variant="green" disabled={!connected || !name.trim()} onPress={submit} />
             </View>
+            {suggesting && connected ? <PlayerSuggestions players={suggestions} settled={search.settled} onPick={pick} /> : null}
 
             {/* Room on the right for the scrollbar (a long list), so the buttons don't touch it. */}
             <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2 pr-3">
