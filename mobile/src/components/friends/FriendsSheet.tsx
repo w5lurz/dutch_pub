@@ -82,7 +82,8 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                 <Button label={t('friends.add')} variant="green" disabled={!connected || !name.trim()} onPress={submit} />
             </View>
 
-            <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2">
+            {/* Room on the right for the scrollbar (a long list), so the buttons don't touch it. */}
+            <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2 pr-3">
                 {incoming.length > 0 ? (
                     <FriendSection title={t('friends.requests')}>
                         {incoming.map(request => (

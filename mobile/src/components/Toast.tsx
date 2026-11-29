@@ -48,8 +48,12 @@ export default function Toast() {
             entering={FadeInUp}
             exiting={FadeOutUp}
             pointerEvents="box-none"
-            className="absolute left-4 right-4 z-50 items-center"
-            style={atBottom ? { bottom: insets.bottom + 16 } : { top: insets.top + 8 }}
+            // A style, not classes: Reanimated's Animated.View doesn't take classes in the browser, so
+            // the toast lay at the page's bottom there, full width, pushing the page up.
+            style={[
+                { position: 'absolute', left: 16, right: 16, zIndex: 50, alignItems: 'center' },
+                atBottom ? { bottom: insets.bottom + 16 } : { top: insets.top + 8 },
+            ]}
         >
             <Pressable
                 accessibilityRole="alert"
