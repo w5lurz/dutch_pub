@@ -397,7 +397,7 @@ const zh: Translation = {
             blindMiss: '{{name}} 翻开的暗牌 {{card}} 不能出！正在收牌…',
             youCalled: '你点名了 {{target}}：出魔法牌或者收牌！',
             calledYou: '{{by}} 点名了你：出魔法牌或者收牌！',
-            called: '{{by}} 点名了 {{target}}：出魔法牌或者收牌！',
+            called: '{{by}} → {{target}}：出魔法牌或者收牌！',
         },
         pile: {
             deck: '牌堆（{{count}}）',
@@ -508,6 +508,7 @@ const zh: Translation = {
             onTurn: '出牌中',
             ready: '已准备',
             closeToWinning: '即将获胜',
+            called: '被点名',
         },
         you: '你，{{name}}',
         yourHand_one: '你的手牌，{{count}} 张',

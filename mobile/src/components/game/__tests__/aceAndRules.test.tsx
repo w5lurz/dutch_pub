@@ -62,9 +62,20 @@ describe('PileArea messages', () => {
             </GestureHandlerRootView>,
         );
 
-    it("says who was called while it is the called player's turn", async () => {
+    it("says who was called while it is the called player's turn: the stronger amber pill", async () => {
         await piles({ call: { by: 'Julcsi', target: 'Lacika' } });
-        expect(screen.getByText('Julcsi called Lacika: a magic card or pick up!')).toBeTruthy();
+        expect(screen.getByTestId('call-pill')).toBeTruthy();
+        expect(screen.getByText('📣 Julcsi → Lacika: a magic card or pick up!')).toBeTruthy();
+        // Someone else on turn: the everyday pill again.
+        await piles({ turnOf: 'Julcsi', call: { by: 'Julcsi', target: 'Lacika' } });
+        expect(screen.queryByTestId('call-pill')).toBeNull();
+        expect(screen.getByText("Julcsi's turn")).toBeTruthy();
+    });
+
+    it("a pick-up: the pill only keeps its place (the big banner says who picked up)", async () => {
+        await piles({ turnOf: undefined, pickedUp: { username: 'Julcsi', count: 3 } });
+        expect(screen.queryByText('Julcsi picked up the pile')).toBeNull();
+        expect(screen.getByText('Julcsi picked up the pile', { includeHiddenElements: true }).props.style).toEqual(expect.objectContaining({ opacity: 0 }));
     });
 
     it('speaks to you when you are called, or called someone', async () => {
@@ -73,7 +84,7 @@ describe('PileArea messages', () => {
         expect(screen.getByTestId('called-banner')).toBeTruthy();
         expect(screen.getByRole('alert').props.children).toBe('📣 Julcsi called you: a magic card or pick up!');
         await piles({ call: { by: 'me', target: 'Lacika' } });
-        expect(screen.getByText('You called Lacika: a magic card or pick up!')).toBeTruthy();
+        expect(screen.getByText('📣 You called Lacika: a magic card or pick up!')).toBeTruthy();
         expect(screen.queryByTestId('called-banner')).toBeNull();
     });
 

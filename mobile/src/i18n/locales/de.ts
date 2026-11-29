@@ -398,7 +398,7 @@ const de: Translation = {
             blindMiss: 'Die blinde {{card}} von {{name}} passt nicht! Wird aufgenommen…',
             youCalled: 'Du hast {{target}} aufgerufen: eine Zauberkarte oder aufnehmen!',
             calledYou: '{{by}} hat dich aufgerufen: eine Zauberkarte oder aufnehmen!',
-            called: '{{by}} hat {{target}} aufgerufen: eine Zauberkarte oder aufnehmen!',
+            called: '{{by}} → {{target}}: eine Zauberkarte oder aufnehmen!',
         },
         pile: {
             deck: 'Stapel ({{count}})',
@@ -509,6 +509,7 @@ const de: Translation = {
             onTurn: 'am Zug',
             ready: 'bereit',
             closeToWinning: 'kurz vor dem Sieg',
+            called: 'Aufgerufen',
         },
         you: 'Du, {{name}}',
         yourHand_one: 'Deine Hand, {{count}} Karte',

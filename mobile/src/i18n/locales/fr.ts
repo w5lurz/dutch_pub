@@ -398,7 +398,7 @@ const fr: Translation = {
             blindMiss: 'La carte cachée {{card}} de {{name}} ne va pas ! Ramassage…',
             youCalled: 'Tu as appelé {{target}} : une carte magique ou ramasser !',
             calledYou: '{{by}} t’a appelé : une carte magique ou ramasser !',
-            called: '{{by}} a appelé {{target}} : une carte magique ou ramasser !',
+            called: '{{by}} → {{target}} : une carte magique ou ramasser !',
         },
         pile: {
             deck: 'Pioche ({{count}})',
@@ -509,6 +509,7 @@ const fr: Translation = {
             onTurn: 'à son tour',
             ready: 'prêt',
             closeToWinning: 'près de gagner',
+            called: 'Appelé',
         },
         you: 'Toi, {{name}}',
         yourHand_one: 'Ta main, {{count}} carte',

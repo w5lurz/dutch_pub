@@ -260,6 +260,8 @@ export function GameTable({
 						opponent={swapPhase || game.pickedUp ? { ...game.opponents[seat.name], active: false } : game.opponents[seat.name]}
 						ready={swapPhase ? !!game.opponents[seat.name].ready : undefined}
 						secondsLeft={secondsLeft}
+						// Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
+						called={!game.blindMiss && game.call?.target === seat.name}
 						position={position}
 						layout={layout}
 						avatarId={avatars?.[seat.name]}

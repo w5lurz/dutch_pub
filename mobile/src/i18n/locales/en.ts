@@ -400,7 +400,7 @@ const en = {
             blindMiss: "{{name}}'s blind {{card}} doesn't fit! Picking up…",
             youCalled: 'You called {{target}}: a magic card or pick up!',
             calledYou: '{{by}} called you: a magic card or pick up!',
-            called: '{{by}} called {{target}}: a magic card or pick up!',
+            called: '{{by}} → {{target}}: a magic card or pick up!',
         },
         pile: {
             deck: 'Deck ({{count}})',
@@ -511,6 +511,7 @@ const en = {
             onTurn: 'on turn',
             ready: 'ready',
             closeToWinning: 'close to winning',
+            called: 'Called',
         },
         you: 'You, {{name}}',
         yourHand_one: 'Your hand, {{count}} card',

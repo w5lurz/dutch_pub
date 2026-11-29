@@ -13,6 +13,7 @@ import Animated, {
     useReducedMotion,
     useSharedValue,
     withRepeat,
+    withSequence,
     withTiming,
     ZoomIn,
 } from 'react-native-reanimated';
@@ -59,6 +60,44 @@ function CalledBanner({ text }: { text: string }) {
             ]}
         >
             <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: '#ffffff', fontSize: narrow ? 14 : 16, lineHeight: narrow ? 18 : 21, fontWeight: '800', textAlign: 'center' }}>
+                {`📣 ${text}`}
+            </Text>
+        </Animated.View>
+    );
+}
+
+/**
+ * An Ace's call, for everyone else (and its caller): stronger than the everyday pill, amber with
+ * a border, and it flashes twice when it appears (not with "reduce motion"), not to compete
+ * with the called player's pulsing banner. Literal colours, like the banner.
+ */
+function CallPill({ text }: { text: string }) {
+    const window = useWindowDimensions();
+    const still = useReducedMotion();
+    const flash = useSharedValue(0);
+    useEffect(() => {
+        if (still) return;
+        const beat = () => withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 200 }));
+        flash.set(withSequence(beat(), beat()));
+    }, [still, flash]);
+    const flashing = useAnimatedStyle(() => ({ transform: [{ scale: 1 + flash.get() * 0.1 }] }));
+    return (
+        <Animated.View
+            testID="call-pill"
+            style={[
+                {
+                    backgroundColor: '#fde68a',
+                    borderColor: '#f59e0b',
+                    borderWidth: 2,
+                    borderRadius: 16,
+                    paddingHorizontal: 12,
+                    paddingVertical: 3,
+                    maxWidth: Math.min(window.width - 48, 420),
+                },
+                flashing,
+            ]}
+        >
+            <Text accessibilityLiveRegion="polite" style={{ color: '#78350f', fontSize: 14, lineHeight: 19, fontWeight: '700', textAlign: 'center' }}>
                 {`📣 ${text}`}
             </Text>
         </Animated.View>
@@ -313,8 +352,16 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
             <View className="flex-row flex-wrap items-center justify-center gap-1.5">
                 {calledYou ? (
                     <CalledBanner text={turnText} />
+                ) : calling ? (
+                    <CallPill text={turnText} />
                 ) : (
-                    <Text accessibilityLiveRegion="polite" className={`rounded-full px-3 py-0.5 text-sm font-semibold ${turnColours}`}>
+                    <Text
+                        accessibilityLiveRegion="polite"
+                        className={`rounded-full px-3 py-0.5 text-sm font-semibold ${turnColours}`}
+                        // A pick-up: the big banner over the table (or the librarian) says it already, so
+                        // the pill only keeps its place (the piles don't jump).
+                        {...(pickedUp ? { style: { opacity: 0 }, importantForAccessibility: 'no' as const, accessibilityElementsHidden: true } : {})}
+                    >
                         {turnText}
                     </Text>
                 )}

@@ -399,7 +399,7 @@ const uk: Translation = {
             blindMiss: 'Закрита карта {{card}} гравця {{name}} не підходить! Забирає…',
             youCalled: 'Ти викликав {{target}}: магічна карта або забрати!',
             calledYou: '{{by}} викликав тебе: магічна карта або забрати!',
-            called: '{{by}} викликав {{target}}: магічна карта або забрати!',
+            called: '{{by}} → {{target}}: магічна карта або забрати!',
         },
         pile: {
             deck: 'Колода ({{count}})',
@@ -510,6 +510,7 @@ const uk: Translation = {
             onTurn: 'ходить',
             ready: 'готовий',
             closeToWinning: 'майже переміг',
+            called: 'Викликано',
         },
         you: 'Ти, {{name}}',
         yourHand_one: 'Твоя рука, {{count}} карта',

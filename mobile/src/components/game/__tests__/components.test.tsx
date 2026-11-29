@@ -89,6 +89,19 @@ describe('Seat', () => {
         expect(screen.queryByTestId('danger-halo')).toBeNull();
     });
 
+    it('called by an Ace and on turn: an amber glow and a "Called" tag, for everyone to see', async () => {
+        const close: Opponent = { hand: 2, table: 0, tableFlipped: [card(5)], active: true };
+        await render(<Seat name="cili" opponent={close} position="left" layout="portrait" called />);
+        expect(screen.getByTestId('called-turn-glow')).toBeTruthy(); // before the danger glow
+        expect(screen.getByText('📣 Called', { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.getByLabelText('cili, on turn, Called, close to winning: 2 in hand, 1 face-up, 0 face-down')).toBeTruthy();
+
+        // Not on turn (yet, or any more): no tag.
+        await render(<Seat name="cili" opponent={{ ...close, active: false }} position="left" layout="portrait" called />);
+        expect(screen.queryByText('📣 Called', { includeHiddenElements: true })).toBeNull();
+        expect(screen.queryByTestId('called-turn-glow')).toBeNull();
+    });
+
     it('no danger glow with more cards left', async () => {
         await render(<Seat name="anna" opponent={anna} position="top" layout="portrait" />);
         expect(screen.getByTestId('turn-glow')).toBeTruthy();

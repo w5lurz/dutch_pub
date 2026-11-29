@@ -398,7 +398,7 @@ const hu: Translation = {
             blindMiss: '{{name}} vakon húzott {{card}} lapja nem illik! Felveszi…',
             youCalled: 'Te hívtad {{target}} játékost: varázslap vagy felvétel!',
             calledYou: '{{by}} téged hívott: varázslap vagy felvétel!',
-            called: '{{by}} hívta {{target}} játékost: varázslap vagy felvétel!',
+            called: '{{by}} → {{target}}: varázslap vagy felvétel!',
         },
         pile: {
             deck: 'Pakli ({{count}})',
@@ -509,6 +509,7 @@ const hu: Translation = {
             onTurn: 'soron van',
             ready: 'kész',
             closeToWinning: 'mindjárt nyer',
+            called: 'Hívva',
         },
         you: 'Te, {{name}}',
         yourHand_one: 'A kezed, {{count}} lap',

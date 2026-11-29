@@ -267,6 +267,20 @@ export default function TablePreview() {
                         <Chip label="Librarian: you" onPress={() => bigPickUp('you')} />
                         <Chip label="Librarian: Julcsi" onPress={() => bigPickUp('Julcsi')} />
                         <Chip label={`Cans: ${game.streak ?? 1} games`} onPress={() => setGame({ ...game, streak: ((game.streak ?? 1) % 9) + 1 })} />
+                        {/* An Ace's call on Julcsi (by Bence with 3+ opponents, else by you): her turn now. */}
+                        <Chip
+                            label={game.call ? 'Call: off' : 'Call: Julcsi'}
+                            onPress={() =>
+                                game.call
+                                    ? setGame({ ...game, call: null })
+                                    : setGame({
+                                          ...game,
+                                          active: false,
+                                          call: { by: opponents >= 3 ? 'Bence' : 'test', target: 'Julcsi' },
+                                          opponents: Object.fromEntries(Object.entries(game.opponents).map(([name, o]) => [name, { ...o, active: name === 'Julcsi' }])),
+                                      })
+                            }
+                        />
                         <Chip label="Pick-up banner" onPress={() => setGame({ ...game, pickedUp: game.pickedUp ? null : { username: 'Julcsi', count: 3 } })} />
                         {EMOTES.map((emote) => (
                             <Chip key={emote} label={`Julcsi: ${emote}`} onPress={() => showEmote({ username: 'Julcsi', emote })} />
