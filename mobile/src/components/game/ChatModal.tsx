@@ -5,7 +5,7 @@ import { containsLink, NO_LINKS, type ChatMessage, type ReportReason } from '@du
 
 import { ChatRulesSheet, ReportSheet } from '@/components/chat';
 import { CloseIcon } from '@/components/icons';
-import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField } from '@/components/ui';
+import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField, useBottomBarPadding } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
 import { chatRulesAccepted } from '@/lib/chatRules';
 import { useTheme } from '@/lib/theme';
@@ -76,6 +76,7 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 	const [blockedList, setBlockedList] = useState(false);
 	const [reporting, setReporting] = useState<string | null>(null);
 	const [rulesOpen, setRulesOpen] = useState(false);
+	const barPadding = useBottomBarPadding();
 	// Inverted list: newest first in the data, shown at the bottom and kept in view.
 	const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
 	// Links can't be sent (the server refuses them too): said at once, under the input.
@@ -99,7 +100,8 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 			navigationBarTranslucent
 			supportedOrientations={[...MODAL_ORIENTATIONS]}
 		>
-			<Screen edges={['top', 'bottom', 'left', 'right']} padded={false}>
+			{/* No bottom edge: the input bar pads it, only while the keyboard is down (useBottomBarPadding). */}
+			<Screen edges={['top', 'left', 'right']} padded={false}>
 				{/* Keeps the input and Send right above the keyboard (measured, see KeyboardSpacer). */}
 				<KeyboardSpacer>
 					<View className="flex-row items-center justify-between border-b border-gray-200 px-4 py-1">
@@ -151,11 +153,11 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 					)}
 
 					{guest ? (
-						<View className="border-t border-gray-200 bg-gray-50 px-4 py-3">
+						<View className="border-t border-gray-200 bg-gray-50 px-4 pt-3" style={barPadding}>
 							<Text className="text-center text-sm text-gray-600">{i18n.t('game.chat.guestNote')}</Text>
 						</View>
 					) : (
-						<View className="gap-1 border-t border-gray-200 bg-gray-50 px-4 py-3">
+						<View className="gap-1 border-t border-gray-200 bg-gray-50 px-4 pt-3" style={barPadding}>
 							{hasLink ? (
 								<Text accessibilityLiveRegion="polite" className="text-sm text-red-600">
 									{serverMessage(NO_LINKS)}

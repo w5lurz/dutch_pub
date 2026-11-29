@@ -159,7 +159,7 @@ const SIZES: Record<'top' | 'side' | 'sidePortrait', { stacks: CardSize; fit: nu
  * text stays upright. Seats have no background: they sit directly on the table.
  */
 export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft }: SeatProps) {
-    const { labelStyle } = useTableTheme();
+    const { labelStyle, nameColors } = useTableTheme();
     const side = position === 'left' || position === 'right';
     const sizes = SIZES[side ? (layout === 'portrait' ? 'sidePortrait' : 'side') : 'top'];
     const spots = tableSpots(opponent.tableFlipped, opponent.table, opponent.spots);
@@ -193,8 +193,8 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         <Text
             accessibilityLabel={summary}
             numberOfLines={side ? 2 : 1}
-            className={`text-xs font-semibold ${active ? 'text-green-800' : 'text-gray-900'}`}
-            style={[{ maxWidth: side ? sideWidth : 120, textAlign: 'center' }, labelStyle]}
+            className="text-xs font-semibold"
+            style={[{ maxWidth: side ? sideWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }]}
         >
             {ready ? <Text style={{ color: '#16a34a', fontWeight: '800' }}>✓ </Text> : null}
             {name}

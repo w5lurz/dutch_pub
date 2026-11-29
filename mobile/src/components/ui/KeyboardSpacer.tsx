@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, LayoutAnimation, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type KeyboardSpacerProps = {
     children: ReactNode;
@@ -28,7 +29,11 @@ export function KeyboardSpacer({ children, style }: KeyboardSpacerProps) {
             setKeyboardTop(event.endCoordinates.screenY);
             measure();
         });
-        const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardTop(null));
+        const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+            // Android only says so once the keyboard is gone: the content glides down instead of jumping.
+            if (!ios) LayoutAnimation.configureNext(LayoutAnimation.create(180, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+            setKeyboardTop(null);
+        });
         return () => {
             show.remove();
             hide.remove();
@@ -56,6 +61,23 @@ export function useKeyboardShown(): boolean {
         };
     }, []);
     return shown;
+}
+
+/**
+ * The bottom padding of a bar at the screen's bottom edge inside a KeyboardSpacer (a chat's input):
+ * `base`, plus the safe area below (the navigation bar) only while the keyboard is down. With the
+ * keyboard up the bar sits on the keyboard, and the safe area must not count: Android shows its
+ * hidden navigation bar with the keyboard and hides it again, so the inset came and went a moment
+ * apart from the keyboard's own room, and the screen jumped up and back down. (The spacer itself
+ * reaches the screen's bottom: the Screen around it pads no bottom edge.)
+ */
+export function useBottomBarPadding(base = 12): { paddingBottom: number } {
+    const insets = useSafeAreaInsets();
+    const keyboardShown = useKeyboardShown();
+    // Android: the app hides the navigation bar, so its inset is only there around the keyboard's
+    // coming and going, and made the bar jump as the keyboard closed. Not counted there at all.
+    if (Platform.OS === 'android') return { paddingBottom: base };
+    return { paddingBottom: base + (keyboardShown ? 0 : insets.bottom) };
 }
 
 export default KeyboardSpacer;

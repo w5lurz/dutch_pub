@@ -7,7 +7,7 @@ export { ChevronIcon } from './ChevronIcon';
 export { ChoiceRow, type ChoiceRowProps } from './ChoiceRow';
 export { ExpandIcon } from './ExpandIcon';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';
-export { KeyboardSpacer, type KeyboardSpacerProps } from './KeyboardSpacer';
+export { KeyboardSpacer, useBottomBarPadding, type KeyboardSpacerProps } from './KeyboardSpacer';
 export { Screen, type ScreenProps } from './Screen';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './SegmentedControl';

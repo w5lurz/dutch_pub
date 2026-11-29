@@ -31,3 +31,6 @@ deploy/backups/
 deploy/web/
 # The web version built by deploy/publish-web.sh (not in mobile/.gitignore: that file is part of the app's native fingerprint).
 mobile/dist-web/
+
+# Store listing images (icon, feature graphic, screenshots): kept locally, not in git.
+/store-assets/

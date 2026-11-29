@@ -155,7 +155,7 @@ export function GameSync() {
         };
         const onFriends = (list: FriendsList) => dispatch(setFriends(list));
         const onFriendOnline = (notice: { username: string; online: boolean }) => dispatch(setFriendOnline(notice));
-        const notify = (id: string, type: 'info' | 'success', message: string, duration = 4000) =>
+        const notify = (id: string, type: 'info' | 'success' | 'message', message: string, duration = 4000) =>
             dispatch(setToast({ id: `${id}-${Date.now()}`, type, message, duration }));
         const onFriendRequested = ({ username: name }: { username: string }) =>
             notify('friend-requested', 'info', i18n.t('friends.toast.requested', { name }));
@@ -183,7 +183,7 @@ export function GameSync() {
             dispatch(addUnread(message.from));
             if (!inGameRef.current && !isMuted(message.from)) {
                 const text = message.text.length > 80 ? `${message.text.slice(0, 79)}…` : message.text;
-                notify('dm', 'info', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
+                notify('dm', 'message', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
             }
         };
         const onDirectPage = (page: DirectMessagePage) => dispatch(addPage(page));

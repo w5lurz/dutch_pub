@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { FriendsHost } from '@/components/friends';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
+import { unreadCount } from '@/hooks/useFriends';
 import { openFriends } from '@/store/friendsSlice';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -40,7 +41,7 @@ export default function TabsLayout() {
     const dispatch = useAppDispatch();
     const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
     // New requests and unread chat messages.
-    const requests = useAppSelector(state => state.friends.incoming.length + state.friends.friends.reduce((sum, friend) => sum + (friend.unread ?? 0), 0));
+    const requests = useAppSelector(state => state.friends.incoming.length + unreadCount(state.friends.friends));
     return (
         <>
         <Tabs

@@ -111,7 +111,7 @@ export function PlayerBoard({
 	cardRules,
 	deckEmpty = false,
 }: PlayerBoardProps) {
-	const { labelStyle } = useTableTheme();
+	const { labelStyle, nameColors } = useTableTheme();
 	const { hand, tableFlipped, table } = userCards;
 	const { width: cardWidth, height: cardHeight } = useCardSize(handSize);
 	const { height: stackCardHeight } = useCardSize('sm');
@@ -309,8 +309,8 @@ export function PlayerBoard({
 				/>
 				<Text
 					numberOfLines={1}
-					className={`max-w-32 text-xs font-semibold ${active ? 'text-green-800' : 'text-gray-900'}`}
-					style={labelStyle}
+					className="max-w-32 text-xs font-semibold"
+					style={[labelStyle, { color: active ? nameColors.active : nameColors.other }]}
 				>
 					{username ?? ''}
 				</Text>

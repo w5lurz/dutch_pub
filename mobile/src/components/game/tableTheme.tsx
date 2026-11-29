@@ -19,8 +19,17 @@ export type TableTheme = {
     fadeColor: string;
     /** How strongly `fadeColor` covers a card: dimmed (cannot be laid now) or faded (not playable yet). */
     fadeAlpha: { dimmed: number; faded: number };
-    /** Extra style for labels lying on the table (names, pile titles): a dark pill at night. */
-    labelStyle?: TextStyle;
+    /**
+     * Extra style for labels lying on the table (names, pile titles): a pill behind the text, so a
+     * name that reaches past the table onto the grass (day) or into the dark (night) still reads.
+     */
+    labelStyle: TextStyle;
+    /**
+     * The players' name colours: whoever is on turn, everyone else. A style, not a text class
+     * switched with the turn: in the browser a seat's name sometimes kept the green after the
+     * turn had passed on.
+     */
+    nameColors: { active: string; other: string };
     /** The soft shadow under every card (`boxShadow`), so cards lie on the table instead of floating flat. */
     cardShadow: string;
 };
@@ -30,6 +39,15 @@ const DAY: TableTheme = {
     paletteClass: 'light-palette',
     fadeColor: '#f9fafb', // card-face
     fadeAlpha: { dimmed: 0.6, faded: 0.3 },
+    // Hardly visible on the white table, a light pill where a name lies on the grass.
+    labelStyle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.78)',
+        paddingHorizontal: 6,
+        borderRadius: 8,
+        overflow: 'hidden',
+    },
+    // gray-900 and green-800 of the light palette.
+    nameColors: { active: 'rgb(22, 101, 52)', other: 'rgb(17, 24, 39)' },
     cardShadow: '0px 1px 3px rgba(0, 0, 0, 0.3)',
 };
 
@@ -46,6 +64,8 @@ const NIGHT: TableTheme = {
         borderRadius: 8,
         overflow: 'hidden',
     },
+    // gray-900 and green-800 of the night palette (global.css).
+    nameColors: { active: 'rgb(187, 247, 208)', other: 'rgb(243, 244, 246)' },
     // The lamp hangs at the top edge: shadows fall further downward, away from it, and darker.
     cardShadow: '0px 3px 5px rgba(0, 0, 0, 0.45)',
 };

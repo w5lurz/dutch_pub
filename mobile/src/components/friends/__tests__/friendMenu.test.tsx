@@ -52,3 +52,24 @@ describe('links in the chat', () => {
         expect(screen.queryByText('Links are not allowed in the chat.')).toBeNull();
     });
 });
+
+describe('muted friends and the friends sheet', () => {
+    it("muted friends' messages don't count in the badges", () => {
+        const { unreadCount } = jest.requireActual('@/hooks/useFriends');
+        expect(
+            unreadCount([
+                { username: 'Julcsi', avatar: null, online: true, unread: 2 },
+                { username: 'Tom', avatar: null, online: false, unread: 5, muted: true },
+            ]),
+        ).toBe(2);
+    });
+
+    it('closing a chat opened from the sheet opens the sheet again; from elsewhere it does not', () => {
+        const { default: reducer, chatFromFriends, chatClosed, openFriends } = jest.requireActual('@/store/friendsSlice');
+        let state = reducer(reducer(undefined, openFriends()), chatFromFriends());
+        expect(state.sheetOpen).toBe(false);
+        state = reducer(state, chatClosed());
+        expect(state.sheetOpen).toBe(true);
+        expect(reducer(undefined, chatClosed()).sheetOpen).toBe(false);
+    });
+});

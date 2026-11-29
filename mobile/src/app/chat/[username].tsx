@@ -7,13 +7,13 @@ import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, type DirectMessage }
 import { ChatRulesSheet } from '@/components/chat';
 import { FriendMenu } from '@/components/friends/FriendMenu';
 import Toast from '@/components/Toast';
-import { Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField } from '@/components/ui';
+import { Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
 import i18n, { serverMessage } from '@/i18n';
 import { chatRulesAccepted } from '@/lib/chatRules';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setOpenChat } from '@/store/dmSlice';
-import { clearUnread } from '@/store/friendsSlice';
+import { chatClosed, clearUnread } from '@/store/friendsSlice';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/play'));
 
@@ -64,6 +64,7 @@ export default function ChatScreen() {
     const [text, setText] = useState('');
     const [rulesOpen, setRulesOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const barPadding = useBottomBarPadding();
 
     // This chat is open: its messages count as read, now and as they come.
     useEffect(() => {
@@ -71,6 +72,8 @@ export default function ChatScreen() {
         dispatch(clearUnread(name));
         return () => {
             dispatch(setOpenChat(null));
+            // Opened from the friends sheet: the sheet again.
+            dispatch(chatClosed());
         };
     }, [name, dispatch]);
 
@@ -108,7 +111,8 @@ export default function ChatScreen() {
     return (
         <Modal visible animationType="fade" onRequestClose={goBack} statusBarTranslucent navigationBarTranslucent>
             {/* A browser on a wide screen: phone-wide, centred (as the tabs). */}
-            <Screen padded={false} edges={['bottom', 'left', 'right']} className="w-full max-w-[720px] self-center">
+            {/* No bottom edge: the input bar pads it, only while the keyboard is down (useBottomBarPadding). */}
+            <Screen padded={false} edges={['left', 'right']} className="w-full max-w-[720px] self-center">
                 <ScreenHeader
                     onBack={goBack}
                     title={name}
@@ -142,7 +146,7 @@ export default function ChatScreen() {
                         />
                     )}
                     {isFriend ? (
-                        <View className="gap-1 border-t border-gray-200 bg-gray-50 px-4 py-3">
+                        <View className="gap-1 border-t border-gray-200 bg-gray-50 px-4 pt-3" style={barPadding}>
                             {hasLink ? (
                                 <Text accessibilityLiveRegion="polite" className="text-sm text-red-600">
                                     {serverMessage(NO_LINKS)}
@@ -166,7 +170,7 @@ export default function ChatScreen() {
                             </View>
                         </View>
                     ) : (
-                        <View className="border-t border-gray-200 bg-gray-50 px-4 py-3">
+                        <View className="border-t border-gray-200 bg-gray-50 px-4 pt-3" style={barPadding}>
                             <Text className="text-center text-sm text-gray-600">{t('chat.notFriends', { name })}</Text>
                         </View>
                     )}

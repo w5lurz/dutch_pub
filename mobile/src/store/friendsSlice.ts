@@ -10,6 +10,8 @@ export type FriendsState = FriendsList & {
     inviteAfterCreate: string | null;
     /** The Play tab should open its "Create table" form (once). */
     createRequested: boolean;
+    /** A chat was opened from the friends sheet: closing the chat opens the sheet again. */
+    returnToFriends: boolean;
 };
 
 const initialState: FriendsState = {
@@ -21,6 +23,7 @@ const initialState: FriendsState = {
     sheetOpen: false,
     inviteAfterCreate: null,
     createRequested: false,
+    returnToFriends: false,
 };
 
 /** The signed-in user's friends and requests, as the server last sent them (GameSync), and the friends sheet. */
@@ -56,6 +59,16 @@ const friendsSlice = createSlice({
         closeFriends(state) {
             state.sheetOpen = false;
         },
+        /** A chat opens from the sheet: the sheet closes, and comes back with the chat's back button. */
+        chatFromFriends(state) {
+            state.sheetOpen = false;
+            state.returnToFriends = true;
+        },
+        /** The chat screen closed. */
+        chatClosed(state) {
+            if (state.returnToFriends) state.sheetOpen = true;
+            state.returnToFriends = false;
+        },
         /** Invite `username` once the user has created a table: the Play tab opens its form. */
         createTableFor(state, action: PayloadAction<string>) {
             state.inviteAfterCreate = action.payload;
@@ -81,6 +94,8 @@ export const {
     clearFriends,
     openFriends,
     closeFriends,
+    chatFromFriends,
+    chatClosed,
     createTableFor,
     createRequestHandled,
     clearInviteAfterCreate,

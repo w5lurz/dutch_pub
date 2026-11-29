@@ -7,7 +7,7 @@ import { BottomSheet, Button, IconButton, TextField } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
 import { isInvited, useRooms } from '@/hooks/useRooms';
 import { useAppDispatch } from '@/store';
-import { closeFriends, createTableFor } from '@/store/friendsSlice';
+import { chatFromFriends, createTableFor } from '@/store/friendsSlice';
 import { setToast } from '@/store/generalSlice';
 
 import { FriendMenu } from './FriendMenu';
@@ -38,7 +38,8 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
     const canInvite = ownTable !== null || !isInAnyRoom;
 
     const openChat = (username: string) => {
-        dispatch(closeFriends());
+        // Back from the chat, the sheet opens again (chatClosed).
+        dispatch(chatFromFriends());
         router.push({ pathname: '/chat/[username]', params: { username } });
     };
 
@@ -65,22 +66,23 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
 
     return (
         <BottomSheet visible={visible} title={t('friends.title')} onClose={onClose}>
-            <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2">
-                <View className="flex-row items-end gap-2">
-                    <TextField
-                        label={t('friends.addLabel')}
-                        value={name}
-                        onChangeText={setName}
-                        placeholder={t('friends.addPlaceholder')}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        returnKeyType="send"
-                        onSubmitEditing={submit}
-                        containerClassName="flex-1"
-                    />
-                    <Button label={t('friends.add')} variant="green" disabled={!connected || !name.trim()} onPress={submit} />
-                </View>
+            {/* Adding a friend stays in place; only the lists below scroll. */}
+            <View className="flex-row items-end gap-2">
+                <TextField
+                    label={t('friends.addLabel')}
+                    value={name}
+                    onChangeText={setName}
+                    placeholder={t('friends.addPlaceholder')}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="send"
+                    onSubmitEditing={submit}
+                    containerClassName="flex-1"
+                />
+                <Button label={t('friends.add')} variant="green" disabled={!connected || !name.trim()} onPress={submit} />
+            </View>
 
+            <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2">
                 {incoming.length > 0 ? (
                     <FriendSection title={t('friends.requests')}>
                         {incoming.map(request => (

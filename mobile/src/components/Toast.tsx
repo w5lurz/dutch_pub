@@ -8,7 +8,7 @@ import type { ToastType } from '@/lib/types';
 import { setToast } from '@/store/generalSlice';
 import { useAppDispatch, useAppSelector } from '@/store';
 
-const icons: Record<ToastType, string> = { success: '🎉', info: 'ℹ️', warning: '⚠️', error: '❌', sad: '😔' };
+const icons: Record<ToastType, string> = { success: '🎉', info: 'ℹ️', warning: '⚠️', error: '❌', sad: '😔', message: '💬' };
 
 const colors: Record<ToastType, string> = {
     success: 'bg-green-100 border-green-400',
@@ -16,6 +16,7 @@ const colors: Record<ToastType, string> = {
     warning: 'bg-yellow-100 border-yellow-400',
     error: 'bg-red-100 border-red-400',
     sad: 'bg-gray-100 border-gray-400',
+    message: 'bg-blue-100 border-blue-400',
 };
 
 /**

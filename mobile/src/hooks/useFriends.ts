@@ -31,6 +31,9 @@ const RANK: Record<FriendStatus, number> = { online: 0, inRoom: 1, playing: 2, o
 export const sortFriends = (friends: FriendWithStatus[]) =>
     [...friends].sort((a, b) => RANK[a.status] - RANK[b.status] || a.username.localeCompare(b.username));
 
+/** Unread chat messages from friends who aren't muted (the badges and the Friends bar). */
+export const unreadCount = (friends: readonly Friend[]) => friends.reduce((sum, friend) => sum + (friend.muted ? 0 : (friend.unread ?? 0)), 0);
+
 /**
  * The signed-in user's friends (with their status), the requests, and the actions: they only
  * emit; the server answers with a new `friends-listed` (GameSync) or `action-rejected` (a toast).
@@ -55,7 +58,8 @@ export function useFriends() {
         },
         [socket],
     );
-    const unread = friends.reduce((sum, friend) => sum + (friend.unread ?? 0), 0);
+    // Muted friends' messages don't count here (the list shows them by the name, with the bell-off).
+    const unread = unreadCount(friends);
 
     return { friends: withStatus, incoming, outgoing, blocked, loaded, onlineCount, unread, connected, addFriend, acceptFriend, removeFriend, unblock, refresh };
 }

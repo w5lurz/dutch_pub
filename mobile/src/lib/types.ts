@@ -3,7 +3,8 @@ import type { ClientToServerEvents, ServerToClientEvents } from '@dutch-pub/shar
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-export type ToastType = 'success' | 'info' | 'warning' | 'error' | 'sad';
+/** 'message': a chat message from a friend (a speech bubble). */
+export type ToastType = 'success' | 'info' | 'warning' | 'error' | 'sad' | 'message';
 
 export type TToast = {
     id: string | number;
