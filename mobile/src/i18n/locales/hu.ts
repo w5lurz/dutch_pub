@@ -4,7 +4,7 @@ import type { Translation } from './en';
 // felfordított / lefordított lapok, varázslap, csúfolós lap.
 const hu: Translation = {
     app: {
-        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
+        /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Kocsma',
     },
     common: {

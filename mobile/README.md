@@ -1,6 +1,6 @@
-# Loser Buys mobile
+# Holland Pub mobile
 
-The Expo (React Native) app for Loser Buys, the only client of the backend (`../backend`). It shares types, game rules, socket event types and the REST client with the backend through `../packages/shared`.
+The Expo (React Native) app for Holland Pub, the only client of the backend (`../backend`). It shares types, game rules, socket event types and the REST client with the backend through `../packages/shared`.
 
 ## Setup
 

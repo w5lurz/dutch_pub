@@ -50,7 +50,7 @@ export const sendReportDigest = async (now = new Date()) => {
             `  ${MODERATE} user <username>    a player's warnings and reports`,
             `  then: resolve <id>, warn <username> <reason> "note", suspend <username> <days>, ban <username>`,
         ].join('\n');
-        await sendMail({ to, subject: `Loser Buys: ${plural(fresh.length, 'new report')}, ${open} open`, text });
+        await sendMail({ to, subject: `Holland Pub: ${plural(fresh.length, 'new report')}, ${open} open`, text });
         return true;
     } catch (error) {
         console.log('REPORT DIGEST FAILED', error.message);

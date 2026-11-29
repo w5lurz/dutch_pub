@@ -6,8 +6,8 @@
 // Ukrainian all four, Chinese only other; the unused ones just repeat a form).
 const en = {
     app: {
-        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
-        name: 'Loser Buys',
+        /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
+        name: 'Holland Pub',
     },
     common: {
         back: 'Back',
@@ -50,7 +50,7 @@ const en = {
     },
     update: {
         title: 'Time for an update',
-        text: 'This version of Loser Buys is too old for the server. Update the app to keep playing.',
+        text: 'This version of Holland Pub is too old for the server. Update the app to keep playing.',
         button: 'Update',
     },
     errors: {
@@ -62,7 +62,7 @@ const en = {
     },
     notifications: {
         channelName: 'Your turn',
-        channelDescription: 'When it is your turn and Loser Buys is in the background',
+        channelDescription: 'When it is your turn and Holland Pub is in the background',
     },
     language: {
         title: 'Language',
@@ -71,11 +71,11 @@ const en = {
     },
     home: {
         outro: "Now you know everything. Let's play!",
-        friendsNote: 'Loser Buys is made for playing with your friends: around one table, or each on their own phone.',
+        friendsNote: 'Holland Pub is made for playing with your friends: around one table, or each on their own phone.',
         botsNote: "No friends around? Add bots to your table on the Play tab and practise. Games with bots don't count on the leaderboard.",
         about: {
             title: 'About',
-            text: 'Loser Buys is a multiplayer card game for 2 to 4 players. Create a table or join one, and play – as a guest or with an account. The Leaderboard shows the most successful players and who they play with most. You can chat with the others during a game.',
+            text: 'Holland Pub is a multiplayer card game for 2 to 4 players. Create a table or join one, and play – as a guest or with an account. The Leaderboard shows the most successful players and who they play with most. You can chat with the others during a game.',
         },
         how: {
             title: 'How the game works',
@@ -162,7 +162,7 @@ const en = {
         sounds: 'Sounds',
         soundsDescription: 'Card, pick-up, burn and win sounds in a game (silent when the phone is)',
         notifications: 'Notifications',
-        notificationsDescription: '“Your turn” when Loser Buys is in the background',
+        notificationsDescription: '“Your turn” when Holland Pub is in the background',
         guestUser: 'Guest user',
         guest: 'Guest',
         avatarFailed: 'Could not save your avatar.',
@@ -618,7 +618,7 @@ const en = {
     rules: {
         age: 'By agreeing you confirm that you are at least {{age}} years old.',
         title: 'Chat rules',
-        intro: 'Loser Buys is for having fun together. Before your first message, please agree:',
+        intro: 'Holland Pub is for having fun together. Before your first message, please agree:',
         kind: 'Be kind: no insults, threats or harassment.',
         noHate: 'No hate speech, sexual content or violence.',
         noSpam: 'No spam, ads or scam links.',

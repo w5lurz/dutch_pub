@@ -54,12 +54,12 @@ const contact = () => {
 };
 
 export const privacyPolicyHtml = () => {
-    const owner = escapeHtml(process.env.PRIVACY_OWNER || 'the developer of Loser Buys');
+    const owner = escapeHtml(process.env.PRIVACY_OWNER || 'the developer of Holland Pub');
     return page(
-        'Loser Buys privacy policy',
-        `<h1>Loser Buys privacy policy</h1>
+        'Holland Pub privacy policy',
+        `<h1>Holland Pub privacy policy</h1>
 <p class="muted">Last updated: ${POLICY_DATE}</p>
-<p>Loser Buys (in Hungarian: Holland Kocsma) is a card game for playing with friends. This policy explains what the app and its server keep about you, why, and for how long. Loser Buys is run by ${owner} (“we”). Questions: ${contact()}.</p>
+<p>Holland Pub (in Hungarian: Holland Kocsma) is a card game for playing with friends. This policy explains what the app and its server keep about you, why, and for how long. Holland Pub is run by ${owner} (“we”). Questions: ${contact()}.</p>
 
 <h2>What we keep</h2>
 <ul>
@@ -99,7 +99,7 @@ export const privacyPolicyHtml = () => {
 <p>You can ask us for a copy of your data, to correct it, to delete it, or object to how we use it: write to ${contact()}. If you are in the EU, you can also complain to your data protection authority (in Hungary: NAIH, <a href="https://naih.hu">naih.hu</a>).</p>
 
 <h2>Children</h2>
-<p>Loser Buys is not meant for children. Accounts are for people aged 16 or over: whoever registers confirms it (and we keep when they did). Without an account (as a guest) you can play, but not chat. We do not knowingly keep data of anyone under 16; if you think a child has given us data, contact us and we will delete it.</p>
+<p>Holland Pub is not meant for children. Accounts are for people aged 16 or over: whoever registers confirms it (and we keep when they did). Without an account (as a guest) you can play, but not chat. We do not knowingly keep data of anyone under 16; if you think a child has given us data, contact us and we will delete it.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the new version will be on this page with a new date.</p>`,
@@ -109,10 +109,10 @@ export const privacyPolicyHtml = () => {
 /** The chat rules (the app asks to accept them before the first message; the Play Store requires them). */
 export const rulesHtml = () =>
     page(
-        'Loser Buys chat rules',
-        `<h1>Loser Buys chat rules</h1>
+        'Holland Pub chat rules',
+        `<h1>Holland Pub chat rules</h1>
 <p class="muted">Last updated: ${POLICY_DATE}</p>
-<p>Loser Buys (Holland Kocsma) has two chats: the chat of a table during a game, and the chat between friends. Only players with an account (aged 16 or over) can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
+<p>Holland Pub (Holland Kocsma) has two chats: the chat of a table during a game, and the chat between friends. Only players with an account (aged 16 or over) can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
 
 <h2>Not allowed</h2>
 <ul>

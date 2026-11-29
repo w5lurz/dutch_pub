@@ -4,8 +4,8 @@ import type { Translation } from './en';
 // cartes visibles / cachées, carte magique, carte piège. Tutoiement.
 const fr: Translation = {
     app: {
-        /** The app's name in this language (Holland Kocsma in Hungarian, Loser Buys elsewhere). */
-        name: 'Loser Buys',
+        /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
+        name: 'Holland Pub',
     },
     common: {
         back: 'Retour',
@@ -48,7 +48,7 @@ const fr: Translation = {
     },
     update: {
         title: 'Une mise à jour s’impose',
-        text: 'Cette version de Loser Buys est trop ancienne pour le serveur. Mets l’appli à jour pour continuer à jouer.',
+        text: 'Cette version de Holland Pub est trop ancienne pour le serveur. Mets l’appli à jour pour continuer à jouer.',
         button: 'Mettre à jour',
     },
     errors: {
@@ -60,7 +60,7 @@ const fr: Translation = {
     },
     notifications: {
         channelName: 'À toi de jouer',
-        channelDescription: 'Quand c’est ton tour et que Loser Buys est en arrière-plan',
+        channelDescription: 'Quand c’est ton tour et que Holland Pub est en arrière-plan',
     },
     language: {
         title: 'Langue',
@@ -69,11 +69,11 @@ const fr: Translation = {
     },
     home: {
         outro: 'Tu sais tout. À toi de jouer !',
-        friendsNote: 'Loser Buys est fait pour jouer avec tes amis : autour d’une table, ou chacun sur son téléphone.',
+        friendsNote: 'Holland Pub est fait pour jouer avec tes amis : autour d’une table, ou chacun sur son téléphone.',
         botsNote: 'Pas d’amis sous la main ? Ajoute des bots à ta table dans l’onglet Jouer et entraîne-toi. Les parties avec des bots ne comptent pas au classement.',
         about: {
             title: 'À propos',
-            text: 'Loser Buys est un jeu de cartes multijoueur pour 2 à 4 joueurs. Crée une table ou rejoins-en une, et joue – en invité ou avec un compte. Le classement montre les meilleurs joueurs et avec qui ils jouent le plus. Tu peux discuter avec les autres pendant la partie.',
+            text: 'Holland Pub est un jeu de cartes multijoueur pour 2 à 4 joueurs. Crée une table ou rejoins-en une, et joue – en invité ou avec un compte. Le classement montre les meilleurs joueurs et avec qui ils jouent le plus. Tu peux discuter avec les autres pendant la partie.',
         },
         how: {
             title: 'Comment se joue la partie',
@@ -160,7 +160,7 @@ const fr: Translation = {
         sounds: 'Sons',
         soundsDescription: 'Sons de pose, de ramassage, de brûlage et de victoire (muets si le téléphone l’est)',
         notifications: 'Notifications',
-        notificationsDescription: '« À toi de jouer » quand Loser Buys est en arrière-plan',
+        notificationsDescription: '« À toi de jouer » quand Holland Pub est en arrière-plan',
         guestUser: 'Utilisateur invité',
         guest: 'Invité',
         avatarFailed: 'Impossible d’enregistrer ton avatar.',
@@ -616,7 +616,7 @@ const fr: Translation = {
     rules: {
         age: 'En acceptant, tu confirmes avoir au moins {{age}} ans.',
         title: 'Règles du chat',
-        intro: "Loser Buys, c'est pour s'amuser ensemble. Avant ton premier message, accepte ceci :",
+        intro: "Holland Pub, c'est pour s'amuser ensemble. Avant ton premier message, accepte ceci :",
         kind: "Sois sympa : pas d'insultes, de menaces ni de harcèlement.",
         noHate: 'Pas de discours haineux, de contenu sexuel ni de violence.',
         noSpam: 'Pas de spam, de pub ni de liens frauduleux.',

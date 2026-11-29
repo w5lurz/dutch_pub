@@ -1646,7 +1646,7 @@ describe('chat between friends, blocking, reports, suspending', () => {
             assert.equal(await sendReportDigest(new Date(Date.now() + 1000)), true);
             const mail = JSON.parse(fs.readFileSync(outbox, 'utf8').trim().split('\n').at(-1));
             assert.equal(mail.to, 'moderator@example.test');
-            assert.match(mail.subject, /^Loser Buys: \d+ new reports?, \d+ open$/);
+            assert.match(mail.subject, /^Holland Pub: \d+ new reports?, \d+ open$/);
             assert.match(mail.text, new RegExp(`#${report.id}  ${fc.username} reported ${fd.username} \\(spam, chat chat\\)`));
             assert.match(mail.text, /Note: ads/);
             assert.match(mail.text, /buy now/);
@@ -1665,7 +1665,7 @@ describe('chat between friends, blocking, reports, suspending', () => {
 
     test('the chat rules page', async () => {
         const html = await (await fetch(`${server.baseUrl}/rules`)).text();
-        assert.match(html, /Loser Buys chat rules/);
+        assert.match(html, /Holland Pub chat rules/);
         assert.match(html, /Report/);
     });
 });
@@ -1743,7 +1743,7 @@ describe('account deletion', () => {
     test('the privacy policy and the deletion web page', async () => {
         const policy = await request('/privacy');
         assert.equal(policy.status, 200);
-        assert.match(await policy.text(), /Loser Buys privacy policy/);
+        assert.match(await policy.text(), /Holland Pub privacy policy/);
         assert.match(await (await request('/account/delete')).text(), /<form method="post"/);
 
         await request('/api/auth/signup', { method: 'POST', body: { ...web, ageConfirmed: true } });
@@ -1988,7 +1988,7 @@ describe('forgot password', () => {
         for (let i = 0; i < 100 && mails().length === before; i++) await sleep(20);
         const mail = mails().at(-1);
         assert.equal(mail.to, germanUser.email);
-        assert.equal(mail.subject, 'Neues Passwort für Loser Buys festlegen');
+        assert.equal(mail.subject, 'Neues Passwort für Holland Pub festlegen');
         assert.match(mail.text, new RegExp(`Hallo ${germanUser.username},`));
         const link = mail.text.match(/https:\/\/dutchpub\.example\/reset-password\?\S+/)[0];
         assert.equal(new URL(link).searchParams.get('lang'), 'de');

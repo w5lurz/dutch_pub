@@ -6,7 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { iconA11y, iconSize, type IconProps } from './types';
 
 /**
- * The app's logo: "Holland" above "Kocsma" (the app's Hungarian name; Loser Buys elsewhere), the big H shared by both
+ * The app's logo: "Holland" above "Kocsma" (the app's Hungarian name; Holland Pub elsewhere), the big H shared by both
  * rows, drawn with straight strokes (once "Holland Kártya", from the web). Default 40x40 (h-10 w-10), `color` is the
  * stroke (default: the accent blue, readable on the light background; the web's blue-300 was faint).
  */
