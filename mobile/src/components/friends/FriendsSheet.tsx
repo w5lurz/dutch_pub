@@ -84,11 +84,23 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         setName(username);
         setSuggesting(false);
     };
+    // The dropdown floats under the field, over the lists (not pushing them down): placed by the
+    // field's measured size. While it is open the area is at least as tall as it, since Android
+    // doesn't pass taps to the part of a view outside its parent.
+    const [field, setField] = useState({ width: 0, bottom: 0 });
+    const [dropdownHeight, setDropdownHeight] = useState(0);
+    const dropdownTop = field.bottom + 4;
+    const showSuggestions = suggesting && connected;
 
     return (
         <BottomSheet visible={visible} title={t('friends.title')} onClose={onClose}>
+            <View className="shrink gap-4" style={showSuggestions ? { minHeight: dropdownTop + dropdownHeight + 8 } : undefined}>
             {/* Adding a friend stays in place; only the lists below scroll. */}
-            <View className="flex-row items-end gap-2">
+            <View
+                className="flex-row items-end gap-2"
+                onLayout={event => setField(current => ({ ...current, bottom: event.nativeEvent.layout.y + event.nativeEvent.layout.height }))}
+            >
+                <View className="flex-1" onLayout={event => setField(current => ({ ...current, width: event.nativeEvent.layout.width }))}>
                 <TextField
                     label={t('friends.addLabel')}
                     value={name}
@@ -108,12 +120,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     autoCorrect={false}
                     returnKeyType="send"
                     onSubmitEditing={submit}
-                    containerClassName="flex-1"
                 />
+                </View>
                 <Button label={t('friends.add')} variant="green" disabled={!connected || !name.trim()} onPress={submit} />
             </View>
-            {suggesting && connected ? <PlayerSuggestions players={suggestions} settled={search.settled} onPick={pick} /> : null}
-
             {/* Room on the right for the scrollbar (a long list), so the buttons don't touch it. */}
             <ScrollView className="shrink" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 pb-2 pr-3">
                 {incoming.length > 0 ? (
@@ -206,6 +216,19 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     </FriendSection>
                 ) : null}
             </ScrollView>
+            {/* Last, so it is drawn over the lists. */}
+            {showSuggestions ? (
+                <PlayerSuggestions
+                    players={suggestions}
+                    settled={search.settled}
+                    query={name}
+                    onPick={pick}
+                    onLayout={event => setDropdownHeight(event.nativeEvent.layout.height)}
+                    // The field's width; full width until it is measured.
+                    style={[{ position: 'absolute', top: dropdownTop, left: 0, zIndex: 50 }, field.width > 0 ? { width: field.width } : { right: 0 }]}
+                />
+            ) : null}
+            </View>
             <FriendMenu username={menuFor} onClose={() => setMenuFor(null)} isFriend={!!menuFriend} muted={!!menuFriend?.muted} />
         </BottomSheet>
     );
