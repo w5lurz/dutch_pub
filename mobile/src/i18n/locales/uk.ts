@@ -8,6 +8,10 @@ const uk: Translation = {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
     },
+    updateReady: {
+        available: 'Доступна нова версія',
+        restart: 'Перезапустити',
+    },
     common: {
         back: 'Назад',
         play: 'Грати',

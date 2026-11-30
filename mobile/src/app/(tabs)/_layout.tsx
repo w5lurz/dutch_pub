@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { FriendsHost } from '@/components/friends';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { unreadCount } from '@/hooks/useFriends';
@@ -46,7 +47,13 @@ export default function TabsLayout() {
         <>
         <Tabs
             screenOptions={{
-                header: () => <View style={{ height: insets.top, backgroundColor: '#374151' }} />,
+                // The status bar's strip, and under it "a new version is ready" when there is one.
+                header: () => (
+                    <View>
+                        <View style={{ height: insets.top, backgroundColor: '#374151' }} />
+                        <UpdateBanner />
+                    </View>
+                ),
                 tabBarActiveTintColor: colors.accent,
                 tabBarInactiveTintColor: '#6b7280', // gray-500, the middle of the scale: readable in both schemes
                 tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },

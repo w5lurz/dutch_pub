@@ -77,7 +77,8 @@
           "color": "#374151",
           "defaultChannel": "turn"
         }
-      ]
+      ],
+      "./plugins/withMediaVolumeKeys"
     ],
     "experiments": {
       "typedRoutes": true,

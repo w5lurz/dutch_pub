@@ -7,6 +7,10 @@ const fr: Translation = {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
     },
+    updateReady: {
+        available: 'Une nouvelle version est prête',
+        restart: 'Redémarrer',
+    },
     common: {
         back: 'Retour',
         play: 'Jouer',

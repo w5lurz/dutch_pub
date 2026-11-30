@@ -9,6 +9,10 @@ const en = {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
     },
+    updateReady: {
+        available: 'A new version is ready',
+        restart: 'Restart',
+    },
     common: {
         back: 'Back',
         play: 'Play',

@@ -7,6 +7,10 @@ const zh: Translation = {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
     },
+    updateReady: {
+        available: '新版本已就绪',
+        restart: '重新启动',
+    },
     common: {
         back: '返回',
         play: '开始游戏',
