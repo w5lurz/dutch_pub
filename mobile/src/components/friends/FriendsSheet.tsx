@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -67,15 +67,32 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         setSuggesting(false);
     };
 
-    // Suggestions while the field is in use (from focusing it until a name is picked or it loses
-    // focus). Losing focus hides them a moment later: on the web a tap on a suggestion blurs the
-    // field first, and the tap must still land.
+    // Suggestions while the field is in use: from focusing it until a name is picked, the field
+    // loses focus, the keyboard closes or a tap lands outside the dropdown. Losing focus hides them
+    // a moment later: on the web a tap on a suggestion blurs the field first, and it must still land.
     const [suggesting, setSuggesting] = useState(false);
+    const input = useRef<ComponentRef<typeof TextInput>>(null);
     const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(blurTimer.current), []);
     useEffect(() => {
         if (!visible) setSuggesting(false);
     }, [visible]);
+    /** Done with the field: no dropdown, no keyboard, and no focus (so a tap on it shows the dropdown again). */
+    const stopSuggesting = () => {
+        setSuggesting(false);
+        Keyboard.dismiss();
+        input.current?.blur();
+    };
+    // The keyboard closed (Android's back or the keyboard's own button): the field stays focused
+    // then, so it is blurred too.
+    useEffect(() => {
+        if (!suggesting) return;
+        const subscription = Keyboard.addListener('keyboardDidHide', () => {
+            setSuggesting(false);
+            input.current?.blur();
+        });
+        return () => subscription.remove();
+    }, [suggesting]);
     const search = usePlayerSearch(name, visible && suggesting);
     // Not whom you already know (the list may have changed since the search), nor the name typed in full.
     const known = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(person => person.username));
@@ -102,6 +119,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
             >
                 <View className="flex-1" onLayout={event => setField(current => ({ ...current, width: event.nativeEvent.layout.width }))}>
                 <TextField
+                    ref={input}
                     label={t('friends.addLabel')}
                     value={name}
                     onChangeText={text => {
@@ -216,6 +234,16 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     </FriendSection>
                 ) : null}
             </ScrollView>
+            {/* Under the field, while the dropdown is open: a tap outside it closes it (and the keyboard). */}
+            {showSuggestions ? (
+                <Pressable
+                    testID="suggestions-backdrop"
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                    onPress={stopSuggesting}
+                    style={{ position: 'absolute', top: field.bottom, left: 0, right: 0, bottom: 0, zIndex: 40 }}
+                />
+            ) : null}
             {/* Last, so it is drawn over the lists. */}
             {showSuggestions ? (
                 <PlayerSuggestions

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { Provider } from 'react-redux';
 
 import { store } from '@/store';
@@ -61,6 +62,29 @@ describe('Add friend suggestions', () => {
         await fireEvent.press(screen.getByRole('button', { name: 'Choose Julcsi' }));
         expect(field.props.value).toBe('Julcsi');
         expect(screen.queryByTestId('player-suggestions')).toBeNull();
+    });
+
+    it('closes on a tap outside it, and when the keyboard closes', async () => {
+        const field = await open();
+        await fireEvent(field, 'focus');
+        await act(async () => jest.advanceTimersByTime(0));
+        await answer('', ['Anna']);
+        expect(screen.getByTestId('player-suggestions')).toBeTruthy();
+        await fireEvent.press(screen.getByTestId('suggestions-backdrop', { includeHiddenElements: true }));
+        expect(screen.queryByTestId('player-suggestions')).toBeNull();
+
+        // Open again; the keyboard closes (Android's back): the dropdown too.
+        let keyboardHidden: (() => void) | undefined;
+        const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
+            if (event === 'keyboardDidHide') keyboardHidden = listener;
+            return { remove: jest.fn() };
+        }) as unknown as typeof Keyboard.addListener);
+        await fireEvent(field, 'focus');
+        await answer('', ['Anna']);
+        expect(screen.getByTestId('player-suggestions')).toBeTruthy();
+        await act(async () => keyboardHidden?.());
+        expect(screen.queryByTestId('player-suggestions')).toBeNull();
+        spy.mockRestore();
     });
 
     it('says when nobody matches', async () => {
