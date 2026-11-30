@@ -22,6 +22,7 @@ import { navigationTheme, useTheme } from '@/lib/theme';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
 import { initNotifications, onNotificationTap } from '@/lib/notifications';
+import { initLampFlicker } from '@/lib/lampFlicker';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
 import { store, useAppSelector } from '@/store';
@@ -37,6 +38,7 @@ lockPortrait();
 initCrashReporting();
 initLanguage();
 initSounds();
+initLampFlicker();
 initNotifications();
 initChatRules();
 

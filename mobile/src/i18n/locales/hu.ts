@@ -74,6 +74,7 @@ const hu: Translation = {
         about: {
             title: 'Rólunk',
             text: 'A Holland Kocsma többjátékos kártyajáték 2–4 játékosnak. Hozz létre asztalt vagy ülj le egyhez, és játssz – vendégként vagy fiókkal. A Ranglistán láthatod a legsikeresebb játékosokat, és azt, hogy kivel játszanak a legtöbbet. Játék közben csevegni is tudsz a többiekkel.',
+            flicker: 'Éjszaka az asztal feletti lámpa időnként villódzik. Ha zavar a villogó fény (pl. fényérzékeny epilepszia esetén), kapcsold ki a Fiók fülön: Villódzó lámpa.',
         },
         how: {
             title: 'Hogyan működik a játék',
@@ -159,6 +160,8 @@ const hu: Translation = {
         deleteAccount: 'Fiók törlése',
         sounds: 'Hangok',
         soundsDescription: 'Lerakás, felvétel, égetés és győzelem hangjai a játékban',
+        lampFlicker: 'Villódzó lámpa',
+        lampFlickerDescription: 'Éjszaka az asztal feletti lámpa időnként villódzik. Kapcsold ki, ha zavar a villogó fény (pl. fényérzékeny epilepszia esetén).',
         notifications: 'Értesítések',
         notificationsDescription: '„Te jössz”, amikor a Holland Kocsma a háttérben van',
         guestUser: 'Vendég felhasználó',
@@ -510,6 +513,7 @@ const hu: Translation = {
             ready: 'kész',
             closeToWinning: 'mindjárt nyer',
             called: 'Hívva',
+            away: 'Nincs itt',
         },
         you: 'Te, {{name}}',
         yourHand_one: 'A kezed, {{count}} lap',

@@ -76,6 +76,7 @@ const en = {
         about: {
             title: 'About',
             text: 'Holland Pub is a multiplayer card game for 2 to 4 players. Create a table or join one, and play – as a guest or with an account. The Leaderboard shows the most successful players and who they play with most. You can chat with the others during a game.',
+            flicker: 'At night the lamp above the table flickers now and then. If flashing light bothers you (e.g. photosensitive epilepsy), turn it off on the Account tab: Flickering lamp.',
         },
         how: {
             title: 'How the game works',
@@ -161,6 +162,8 @@ const en = {
         deleteAccount: 'Delete account',
         sounds: 'Sounds',
         soundsDescription: 'Card, pick-up, burn and win sounds in a game',
+        lampFlicker: 'Flickering lamp',
+        lampFlickerDescription: 'At night the lamp above the table flickers now and then. Turn it off if flashing light bothers you (e.g. photosensitive epilepsy).',
         notifications: 'Notifications',
         notificationsDescription: '“Your turn” when Holland Pub is in the background',
         guestUser: 'Guest user',
@@ -512,6 +515,7 @@ const en = {
             ready: 'ready',
             closeToWinning: 'close to winning',
             called: 'Called',
+            away: 'Not here',
         },
         you: 'You, {{name}}',
         yourHand_one: 'Your hand, {{count}} card',

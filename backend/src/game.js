@@ -19,8 +19,12 @@ const PICK_UP_PAUSE_MS = Number(process.env.PICK_UP_PAUSE_MS ?? 5000);
 /** The running turn clock of each game (cleared when the turn changes, the game ends or is stopped). */
 const turnClocks = new WeakMap();
 
-/** How long a table set to skip absent players waits for one to come back (env for tests). */
-const AWAY_SKIP_MS = Number(process.env.AWAY_SKIP_MS ?? 5000);
+/**
+ * How long a table set to skip absent players waits before skipping one (env for tests). None:
+ * a player is absent only once their app's connection is gone, which itself takes a while
+ * (players asked for the skip at once, 2026-11-30).
+ */
+const AWAY_SKIP_MS = Number(process.env.AWAY_SKIP_MS ?? 0);
 /** Each game's timers for absent players: username -> timer (`watchAwayPlayers`). */
 const awayTimers = new WeakMap();
 
@@ -34,8 +38,22 @@ const clearAwayTimers = game => {
 const isConnected = (io, username) => [...io.of('/').sockets.values()].some(socket => socket.data.user?.username === username);
 
 /**
+ * `username`'s app connected (`away` false) or the last one went (`away` true): in each running game
+ * they play, `players[username].away` changes, and everyone's view shows it (a faded seat), on any table.
+ */
+const markAway = (io, username, away) => {
+    Object.entries(games).forEach(([roomId, running]) => {
+        const player = running?.players?.[username];
+        const room = roomsList[roomId];
+        if (!player || !room || isBot(room, username) || !!player.away === away) return;
+        player.away = away;
+        sendUiDataToSocket(io, room, running, 'game-updated');
+    });
+};
+
+/**
  * A table set to skip absent players (`awayPlayers: 'skip'`; 'wait', the default, leaves it to the
- * turn timer): a player with no connected app gets AWAY_SKIP_MS to come back, then in the swap
+ * turn timer): a player with no connected app is waited for AWAY_SKIP_MS (none by default), then in the swap
  * phase they are marked ready (their cards as they are), in play their turn is skipped
  * (`turn-skipped-away`, as a timed-out turn). Bots are never absent. Called when a turn starts,
  * the swap phase starts, or a player disconnects; a later call replaces the earlier timers.
@@ -46,6 +64,8 @@ export const watchAwayPlayers = (io, roomId, game) => {
     if (!room || games[roomId] !== game || normalizeRoomSettings(room.settings).awayPlayers !== 'skip') return;
     if (game.blindMiss || game.pickedUp) return;
     const absent = username => !isBot(room, username) && !isConnected(io, username);
+    // Nobody at the table (everyone's app gone, no bots): no skipping round and round.
+    if (Object.keys(game.players).every(absent)) return;
     const watched =
         game.phase === 'swap'
             ? Object.keys(game.players).filter(username => !game.players[username].ready && absent(username))
@@ -433,10 +453,14 @@ export const performDraw = (io, roomId, username) => {
 
 export const game = io => {
     io.on('connection', socket => {
-        // A player's app went away: their table may skip them (`watchAwayPlayers`).
+        // Back at the table (a reconnect, the app opened again): no longer faded.
+        if (socket.data.user?.username) markAway(io, socket.data.user.username, false);
+
+        // A player's app went away: shown to the others, and their table may skip them (`watchAwayPlayers`).
         socket.on('disconnect', () => {
             const username = socket.data.user?.username;
-            if (!username) return;
+            if (!username || isConnected(io, username)) return;
+            markAway(io, username, true);
             Object.entries(games).forEach(([roomId, running]) => {
                 if (running?.players?.[username]) watchAwayPlayers(io, roomId, running);
             });
@@ -630,8 +654,9 @@ export const buildPlayerView = (room, game, username) => {
     const opponents = {};
     room.players.forEach(otherPlayer => {
         if (otherPlayer.username !== username) {
-            const { userCards, active, ready } = game.players[otherPlayer.username];
+            const { userCards, active, ready, away } = game.players[otherPlayer.username];
             opponents[otherPlayer.username] = {
+                ...(away ? { away: true } : {}),
                 table: present(userCards.table).length,
                 hand: userCards.hand.length,
                 tableFlipped: present(userCards.tableFlipped),

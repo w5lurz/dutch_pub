@@ -70,6 +70,8 @@ export function AboutSection() {
             </View>
             <SectionHeading className="mt-4">{t('home.about.title')}</SectionHeading>
             <Paragraph>{t('home.about.text')}</Paragraph>
+            {/* Photosensitivity: where the lamp's flicker turns off. */}
+            <Paragraph>{t('home.about.flicker')}</Paragraph>
         </View>
     );
 }

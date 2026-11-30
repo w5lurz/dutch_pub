@@ -109,6 +109,8 @@ export type Opponent = {
     active?: boolean;
     /** Swap phase: done swapping. */
     ready?: boolean;
+    /** No app of theirs is connected now (shown faded; a table may skip them). */
+    away?: boolean;
     /** Their table spots as dealt (missing from older servers: `tableFlipped` / `table` only). */
     spots?: TableSpot[];
 };

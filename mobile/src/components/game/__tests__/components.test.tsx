@@ -102,6 +102,14 @@ describe('Seat', () => {
         expect(screen.queryByTestId('called-turn-glow')).toBeNull();
     });
 
+    it('a player whose app is gone: faded, with a "Not here" tag', async () => {
+        await render(<Seat name="anna" opponent={{ ...anna, active: false, away: true }} position="top" layout="portrait" />);
+        expect(screen.getByText('📴 Not here', { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.getByLabelText('anna, Not here: 4 in hand, 2 face-up, 3 face-down')).toBeTruthy();
+        await render(<Seat name="anna" opponent={{ ...anna, active: false }} position="top" layout="portrait" />);
+        expect(screen.queryByText('📴 Not here', { includeHiddenElements: true })).toBeNull();
+    });
+
     it('no danger glow with more cards left', async () => {
         await render(<Seat name="anna" opponent={anna} position="top" layout="portrait" />);
         expect(screen.getByTestId('turn-glow')).toBeTruthy();

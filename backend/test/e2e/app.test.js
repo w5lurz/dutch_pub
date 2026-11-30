@@ -968,7 +968,10 @@ describe('a table that skips absent players', () => {
         const started = Promise.all([waitFor(a, 'game-started'), waitFor(b, 'game-started')]);
         a.emit('start-game', roomId);
         await started;
+        // Gone: the owner's view shows the guest away (a faded seat).
+        const faded = waitFor(a, 'game-updated', 2000);
         b.close();
+        assert.equal((await faded)[0].opponents[guestName].away, true);
         a.emit('player-ready', { roomId, username: user.username });
         // The guest is made ready by the server: the play phase starts.
         let view;
@@ -976,6 +979,22 @@ describe('a table that skips absent players', () => {
         while (view.phase !== 'play');
         // Their turn is skipped (at once if they start, else after the owner's timed-out turn).
         assert.equal((await waitFor(a, 'turn-skipped-away', 2000))[0], guestName);
+    });
+
+    test('back again: no longer away', async () => {
+        // The first view with the guest back (turns time out meanwhile: other views come too).
+        const back = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('still away')), 2000);
+            const onView = view => {
+                if (view.opponents[guestName].away) return;
+                clearTimeout(timer);
+                a.off('game-updated', onView);
+                resolve(view);
+            };
+            a.on('game-updated', onView);
+        });
+        b = await connectAway(guestToken);
+        assert.equal((await back).opponents[guestName].away, undefined);
     });
 });
 

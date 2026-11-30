@@ -176,6 +176,23 @@ function CalledTag() {
     );
 }
 
+/** Under the name of a player whose app isn't connected (`Opponent.away`): not at the table now. */
+function AwayTag() {
+    return (
+        <Text
+            testID="away-tag"
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+            style={{ backgroundColor: '#4b5563', color: '#ffffff', fontSize: 11, fontWeight: '800', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 1 }}
+        >
+            {`📴 ${i18n.t('game.seat.away')}`}
+        </Text>
+    );
+}
+
+/** An away player's avatar, name and cards: faded. */
+const AWAY_OPACITY = 0.4;
+
 /** Cards of a seat, by where it is. */
 const SIZES: Record<'top' | 'side' | 'sidePortrait', { stacks: CardSize; fit: number }> = {
     top: { stacks: 'xs', fit: 10 },
@@ -187,7 +204,8 @@ const SIZES: Record<'top' | 'side' | 'sidePortrait', { stacks: CardSize; fit: nu
  * An opponent's seat at the table: avatar (green glow while on turn), name, their hand as
  * a fan of card backs ("×N" only when it is too long to fit), and their table stacks.
  * Left and right seats turn their cards toward the centre, as if the player sat there;
- * text stays upright. Seats have no background: they sit directly on the table.
+ * text stays upright. Seats have no background: they sit directly on the table. A player whose
+ * app isn't connected (`away`) is faded, with a "Not here" tag.
  */
 export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false }: SeatProps) {
     const { labelStyle, nameColors } = useTableTheme();
@@ -200,6 +218,8 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
     const rotate = position === 'left' ? 90 : position === 'right' ? -90 : 0;
     const active = !!opponent.active;
     const called = active && calledProp;
+    const away = !!opponent.away;
+    const dim = away ? { opacity: AWAY_OPACITY } : undefined;
     const danger = isCloseToWinning(opponent.hand + opponent.tableFlipped.length + opponent.table);
     const avatarSize = Math.max(24, Math.round(cardWidth * 0.8));
     // Side seats get a fixed width. Portrait: the turned cards plus a margin (they share the column).
@@ -215,6 +235,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                 name,
                 ...(active ? [i18n.t('game.seat.onTurn')] : []),
                 ...(called ? [i18n.t('game.seat.called')] : []),
+                ...(away ? [i18n.t('game.seat.away')] : []),
                 ...(ready ? [i18n.t('game.seat.ready')] : []),
                 ...(danger ? [i18n.t('game.seat.closeToWinning')] : []),
             ].join(', '),
@@ -227,21 +248,31 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
             accessibilityLabel={summary}
             numberOfLines={side ? 2 : 1}
             className="text-xs font-semibold"
-            style={[{ maxWidth: side ? sideWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }]}
+            style={[{ maxWidth: side ? sideWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }, dim]}
         >
             {ready ? <Text style={{ color: '#16a34a', fontWeight: '800' }}>✓ </Text> : null}
             {name}
         </Text>
     );
     const countdown = active && secondsLeft != null ? <TurnCountdown seconds={secondsLeft} /> : null;
-    const tag = called ? <CalledTag /> : null;
-    const avatarView = <SeatAvatar name={name} active={active} size={avatarSize} avatarId={avatarId} avatar={avatar} danger={danger} called={called} />;
-    const fan = <HandFan count={opponent.hand} fit={sizes.fit} rotate={rotate} />;
+    const tag = called ? <CalledTag /> : away ? <AwayTag /> : null;
+    const avatarView = (
+        <View style={dim}>
+            <SeatAvatar name={name} active={active} size={avatarSize} avatarId={avatarId} avatar={avatar} danger={danger} called={called} />
+        </View>
+    );
+    const fan = (
+        <View style={dim}>
+            <HandFan count={opponent.hand} fit={sizes.fit} rotate={rotate} />
+        </View>
+    );
     const stacks =
         spots.length > 0 ? (
-            <Rotated degrees={rotate} width={stacksWidth} height={stacksHeight}>
-                <TableStacks faceUp={opponent.tableFlipped} faceDownCount={opponent.table} spots={spots} size={sizes.stacks} />
-            </Rotated>
+            <View style={dim}>
+                <Rotated degrees={rotate} width={stacksWidth} height={stacksHeight}>
+                    <TableStacks faceUp={opponent.tableFlipped} faceDownCount={opponent.table} spots={spots} size={sizes.stacks} />
+                </Rotated>
+            </View>
         ) : null;
 
     if (!side && compact) {

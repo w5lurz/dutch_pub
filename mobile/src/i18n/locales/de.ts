@@ -74,6 +74,7 @@ const de: Translation = {
         about: {
             title: 'Über',
             text: 'Holland Pub ist ein Mehrspieler-Kartenspiel für 2 bis 4 Spieler. Erstelle einen Tisch oder setz dich an einen und spiel los – als Gast oder mit Konto. Die Bestenliste zeigt die erfolgreichsten Spieler und mit wem sie am meisten spielen. Während des Spiels kannst du mit den anderen chatten.',
+            flicker: 'Nachts flackert die Lampe über dem Tisch ab und zu. Wenn dich flackerndes Licht stört (z. B. bei fotosensitiver Epilepsie), schalte es im Tab „Konto“ aus: Flackernde Lampe.',
         },
         how: {
             title: 'So funktioniert das Spiel',
@@ -159,6 +160,8 @@ const de: Translation = {
         deleteAccount: 'Konto löschen',
         sounds: 'Töne',
         soundsDescription: 'Töne beim Ablegen, Aufnehmen, Verbrennen und Gewinnen',
+        lampFlicker: 'Flackernde Lampe',
+        lampFlickerDescription: 'Nachts flackert die Lampe über dem Tisch ab und zu. Schalte es aus, wenn dich flackerndes Licht stört (z. B. bei fotosensitiver Epilepsie).',
         notifications: 'Benachrichtigungen',
         notificationsDescription: '„Du bist dran“, wenn Holland Pub im Hintergrund läuft',
         guestUser: 'Gastbenutzer',
@@ -510,6 +513,7 @@ const de: Translation = {
             ready: 'bereit',
             closeToWinning: 'kurz vor dem Sieg',
             called: 'Aufgerufen',
+            away: 'Nicht da',
         },
         you: 'Du, {{name}}',
         yourHand_one: 'Deine Hand, {{count}} Karte',

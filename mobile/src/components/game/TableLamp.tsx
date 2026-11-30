@@ -13,6 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { useLampFlickerOn } from '@/lib/lampFlicker';
+
 import { useTableTheme } from './tableTheme';
 
 /** The lamp's width (the shade's rim) and its glow around it. */
@@ -172,13 +174,15 @@ function LitLamp({ insetTop, flicker }: { insetTop: number; flicker: boolean }) 
 /**
  * The outdoor lamp above the table at night (UI-PLAN U5): only the lower rim of its dark shade
  * and the bright underside peek in at the top edge's middle, with a soft warm glow. Now and
- * then the light flickers briefly (not when the system's "reduce motion" is on). Put it last
+ * then the light flickers briefly (not when the system's "reduce motion" is on, nor with the
+ * Account tab's "Flickering lamp" switch off: `lampFlicker`). Put it last
  * (above the cards, `TableLighting layer="cards"` included). Only decoration: no touches,
  * hidden from screen readers; shows by night only.
  */
 export function TableLamp({ insetTop }: { insetTop: number }) {
     const night = useTableTheme().mode === 'night';
     const still = useReducedMotion();
+    const flickerOn = useLampFlickerOn();
     if (!night) return null;
     return (
         <Animated.View
@@ -190,7 +194,7 @@ export function TableLamp({ insetTop }: { insetTop: number }) {
             testID="table-lamp"
             style={StyleSheet.absoluteFill}
         >
-            <LitLamp insetTop={insetTop} flicker={!still} />
+            <LitLamp insetTop={insetTop} flicker={!still && flickerOn} />
         </Animated.View>
     );
 }

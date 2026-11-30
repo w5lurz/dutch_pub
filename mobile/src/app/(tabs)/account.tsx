@@ -13,6 +13,7 @@ import { Button, Screen, SettingRow, TextLink } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { PRIVACY_URL } from '@/lib/config';
 import { setNotificationsOn, useNotificationsOn } from '@/lib/notifications';
+import { setLampFlickerOn, useLampFlickerOn } from '@/lib/lampFlicker';
 import { setSoundsOn, useSoundsOn } from '@/lib/sounds';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -50,6 +51,7 @@ export default function AccountScreen() {
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const soundsOn = useSoundsOn();
+	const lampFlickerOn = useLampFlickerOn();
 	const notificationsOn = useNotificationsOn();
 	const { stats, loaded: statsLoaded } = useMyStats(user && !user.isGuest ? user.username : undefined);
 
@@ -125,6 +127,12 @@ export default function AccountScreen() {
 					description={t('account.soundsDescription')}
 					value={soundsOn}
 					onValueChange={setSoundsOn}
+				/>
+				<SettingRow
+					label={t('account.lampFlicker')}
+					description={t('account.lampFlickerDescription')}
+					value={lampFlickerOn}
+					onValueChange={setLampFlickerOn}
 				/>
 				<SettingRow
 					label={t('account.notifications')}

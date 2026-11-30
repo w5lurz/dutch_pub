@@ -7,7 +7,7 @@ import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, type DirectMessage }
 import { ChatRulesSheet } from '@/components/chat';
 import { FriendMenu } from '@/components/friends/FriendMenu';
 import Toast from '@/components/Toast';
-import { Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
+import { Avatar, Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
 import i18n, { serverMessage } from '@/i18n';
 import { chatRulesAccepted } from '@/lib/chatRules';
 import { useSocket } from '@/providers/SocketProvider';
@@ -25,16 +25,22 @@ function when(at: string): string {
     return `${date.toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' })} ${time}`;
 }
 
-function Bubble({ message, own }: { message: DirectMessage; own: boolean }) {
+/** The sender's avatar beside the bubble (as in the table's chat): on the left for the friend, on the right for you. */
+const CHAT_AVATAR = 28;
+
+function Bubble({ message, own, avatar }: { message: DirectMessage; own: boolean; avatar: string | null | undefined }) {
     const time = when(message.at);
     return (
         <View
             accessible
             accessibilityLabel={i18n.t('chat.messageLabel', { name: message.from, time, message: message.text })}
-            className={`mb-2 max-w-[85%] rounded-2xl px-3 py-2 ${own ? 'self-end rounded-br-sm bg-blue-100' : 'self-start rounded-bl-sm bg-gray-200'}`}
+            className={`mb-2 max-w-[85%] flex-row items-end gap-2 ${own ? 'flex-row-reverse self-end' : 'self-start'}`}
         >
-            <Text className="text-base text-gray-900">{message.text}</Text>
-            <Text className={`mt-0.5 text-xs text-gray-500 ${own ? 'text-right' : ''}`}>{time}</Text>
+            <Avatar username={message.from} avatar={avatar} size={CHAT_AVATAR} />
+            <View className={`shrink rounded-2xl px-3 py-2 ${own ? 'rounded-br-sm bg-blue-100' : 'rounded-bl-sm bg-gray-200'}`}>
+                <Text className="text-base text-gray-900">{message.text}</Text>
+                <Text className={`mt-0.5 text-xs text-gray-500 ${own ? 'text-right' : ''}`}>{time}</Text>
+            </View>
         </View>
     );
 }
@@ -57,6 +63,7 @@ export default function ChatScreen() {
     const { socket, connected } = useSocket();
     const dispatch = useAppDispatch();
     const me = useAppSelector(state => state.user?.username);
+    const myAvatar = useAppSelector(state => state.user?.avatar);
     const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
     const friend = useAppSelector(state => state.friends.friends.find(each => each.username === name));
     const isFriend = !!friend;
@@ -132,7 +139,7 @@ export default function ChatScreen() {
                             inverted
                             data={newestFirst}
                             keyExtractor={message => String(message.id)}
-                            renderItem={({ item }) => <Bubble message={item} own={item.from === me} />}
+                            renderItem={({ item }) => <Bubble message={item} own={item.from === me} avatar={item.from === me ? myAvatar : friend?.avatar} />}
                             className="flex-1"
                             contentContainerClassName="grow px-4 py-3"
                             keyboardShouldPersistTaps="handled"

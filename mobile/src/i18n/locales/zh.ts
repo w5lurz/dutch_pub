@@ -74,6 +74,7 @@ const zh: Translation = {
         about: {
             title: '关于',
             text: 'Holland Pub 是一款适合 2 到 4 人的多人纸牌游戏。创建或加入牌桌即可开玩——游客或注册用户都可以。排行榜显示最成功的玩家以及他们最常和谁一起玩。游戏中还可以和其他玩家聊天。',
+            flicker: '夜间桌子上方的灯会不时闪烁。如果闪光让你不适（例如光敏性癫痫），可以在“账户”标签页关闭：闪烁的灯。',
         },
         how: {
             title: '游戏玩法',
@@ -159,6 +160,8 @@ const zh: Translation = {
         deleteAccount: '删除账户',
         sounds: '音效',
         soundsDescription: '游戏中出牌、收牌、烧牌和获胜的音效',
+        lampFlicker: '闪烁的灯',
+        lampFlickerDescription: '夜间桌子上方的灯会不时闪烁。如果闪光让你不适（例如光敏性癫痫），请关闭。',
         notifications: '通知',
         notificationsDescription: 'Holland Pub 在后台时提示“轮到你了”',
         guestUser: '游客用户',
@@ -509,6 +512,7 @@ const zh: Translation = {
             ready: '已准备',
             closeToWinning: '即将获胜',
             called: '被点名',
+            away: '不在',
         },
         you: '你，{{name}}',
         yourHand_one: '你的手牌，{{count}} 张',
