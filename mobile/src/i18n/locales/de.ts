@@ -158,7 +158,7 @@ const de: Translation = {
         logOut: 'Abmelden',
         deleteAccount: 'Konto löschen',
         sounds: 'Töne',
-        soundsDescription: 'Töne beim Ablegen, Aufnehmen, Verbrennen und Gewinnen (stumm, wenn das Telefon stumm ist)',
+        soundsDescription: 'Töne beim Ablegen, Aufnehmen, Verbrennen und Gewinnen',
         notifications: 'Benachrichtigungen',
         notificationsDescription: '„Du bist dran“, wenn Holland Pub im Hintergrund läuft',
         guestUser: 'Gastbenutzer',

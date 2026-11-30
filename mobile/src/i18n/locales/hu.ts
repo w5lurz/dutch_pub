@@ -158,7 +158,7 @@ const hu: Translation = {
         logOut: 'Kijelentkezés',
         deleteAccount: 'Fiók törlése',
         sounds: 'Hangok',
-        soundsDescription: 'Lerakás, felvétel, égetés és győzelem hangjai a játékban (néma, ha a telefon is az)',
+        soundsDescription: 'Lerakás, felvétel, égetés és győzelem hangjai a játékban',
         notifications: 'Értesítések',
         notificationsDescription: '„Te jössz”, amikor a Holland Kocsma a háttérben van',
         guestUser: 'Vendég felhasználó',

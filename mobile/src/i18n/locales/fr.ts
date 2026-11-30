@@ -158,7 +158,7 @@ const fr: Translation = {
         logOut: 'Se déconnecter',
         deleteAccount: 'Supprimer le compte',
         sounds: 'Sons',
-        soundsDescription: 'Sons de pose, de ramassage, de brûlage et de victoire (muets si le téléphone l’est)',
+        soundsDescription: 'Sons de pose, de ramassage, de brûlage et de victoire',
         notifications: 'Notifications',
         notificationsDescription: '« À toi de jouer » quand Holland Pub est en arrière-plan',
         guestUser: 'Utilisateur invité',

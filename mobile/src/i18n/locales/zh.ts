@@ -158,7 +158,7 @@ const zh: Translation = {
         logOut: '退出登录',
         deleteAccount: '删除账户',
         sounds: '音效',
-        soundsDescription: '游戏中出牌、收牌、烧牌和获胜的音效（手机静音时也静音）',
+        soundsDescription: '游戏中出牌、收牌、烧牌和获胜的音效',
         notifications: '通知',
         notificationsDescription: 'Holland Pub 在后台时提示“轮到你了”',
         guestUser: '游客用户',

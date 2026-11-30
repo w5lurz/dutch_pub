@@ -159,7 +159,7 @@ const uk: Translation = {
         logOut: 'Вийти',
         deleteAccount: 'Видалити профіль',
         sounds: 'Звуки',
-        soundsDescription: 'Звуки викладання, взяття, спалювання й перемоги у грі (без звуку, коли телефон на беззвучному)',
+        soundsDescription: 'Звуки викладання, взяття, спалювання й перемоги у грі',
         notifications: 'Сповіщення',
         notificationsDescription: '«Твій хід», коли Holland Pub у фоні',
         guestUser: 'Гість',

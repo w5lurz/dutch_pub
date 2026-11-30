@@ -160,7 +160,7 @@ const en = {
         logOut: 'Log out',
         deleteAccount: 'Delete account',
         sounds: 'Sounds',
-        soundsDescription: 'Card, pick-up, burn and win sounds in a game (silent when the phone is)',
+        soundsDescription: 'Card, pick-up, burn and win sounds in a game',
         notifications: 'Notifications',
         notificationsDescription: '“Your turn” when Holland Pub is in the background',
         guestUser: 'Guest user',
