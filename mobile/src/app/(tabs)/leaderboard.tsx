@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { PlayerSheet } from '@/components/friends';
 import { LeaderBoardHeader, LeaderBoardRow, Podium, useLeaderBoard, type LeaderBoardEntry } from '@/components/leaderboard';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -16,6 +17,10 @@ export default function LeaderboardScreen() {
     const { status, data, refresh, reload } = useLeaderBoard();
     const username = useAppSelector(state => state.user?.username);
     const onList = !!username && data.some(entry => entry.winner === username);
+    // Registered players tap someone to add them as a friend (PlayerSheet).
+    const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
+    const [player, setPlayer] = useState<LeaderBoardEntry | null>(null);
+    const open = registered ? (entry: LeaderBoardEntry) => setPlayer(entry) : undefined;
 
     // Refetch whenever the tab gains focus (also the first load), so a just-finished game shows up.
     useFocusEffect(
@@ -49,11 +54,11 @@ export default function LeaderboardScreen() {
                 keyExtractor={keyExtractor}
                 className="flex-1"
                 contentContainerClassName="grow p-4"
-                renderItem={({ item }) => <LeaderBoardRow entry={item} isYou={item.winner === username} />}
+                renderItem={({ item }) => <LeaderBoardRow entry={item} isYou={item.winner === username} onPress={open && (() => open(item))} />}
                 ListHeaderComponent={
                     data.length > 0 ? (
                         <>
-                            <Podium top={data.slice(0, 3)} username={username} />
+                            <Podium top={data.slice(0, 3)} username={username} onPress={open} />
                             {data.length > 3 ? <LeaderBoardHeader /> : null}
                         </>
                     ) : undefined
@@ -76,6 +81,7 @@ export default function LeaderboardScreen() {
                 }
                 refreshControl={<RefreshControl refreshing={status === 'refreshing'} onRefresh={refresh} colors={[colors.accent]} tintColor={colors.accent} />}
             />
+            <PlayerSheet username={player?.winner ?? null} avatar={player?.winnerAvatar} onClose={() => setPlayer(null)} />
         </Screen>
     );
 }

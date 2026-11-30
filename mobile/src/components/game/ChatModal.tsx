@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import i18n, { serverMessage } from '@/i18n';
 import { containsLink, NO_LINKS, type ChatMessage, type ReportReason } from '@dutch-pub/shared';
 
-import { ChatRulesSheet, ReportSheet } from '@/components/chat';
+import { ChatRulesSheet, EmojiRow, ReportSheet } from '@/components/chat';
 import { CloseIcon } from '@/components/icons';
 import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField, useBottomBarPadding } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
@@ -26,6 +26,8 @@ type ChatModalProps = {
 	onReport?: (username: string, reason: ReportReason, note?: string) => void;
 	/** A guest reads the chat but doesn't write in it (only accounts can be suspended for abuse). */
 	guest?: boolean;
+	/** More for a player whose message was tapped, above Block (e.g. "Add as friend": the game screen's). */
+	playerActions?: (username: string) => ReactNode;
 };
 
 /** The sender's avatar beside the bubble: on the left for others, on the right for you. */
@@ -68,7 +70,7 @@ const MODAL_ORIENTATIONS = ['portrait', 'landscape', 'landscape-left', 'landscap
  * header then lists the blocked players, to unblock them. It also offers to report them
  * (ReportSheet). The chat rules are accepted once before the first message (ChatRulesSheet).
  */
-export function ChatModal({ visible, onClose, messages, username, onSend, canSend, avatars, onReport, guest = false }: ChatModalProps) {
+export function ChatModal({ visible, onClose, messages, username, onSend, canSend, avatars, onReport, guest = false, playerActions }: ChatModalProps) {
 	const colors = useTheme();
 	const [text, setText] = useState('');
 	const blocked = useBlockedPlayers();
@@ -163,6 +165,7 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 									{serverMessage(NO_LINKS)}
 								</Text>
 							) : null}
+							<EmojiRow onPick={emoji => setText(current => (current.length + emoji.length <= 256 ? current + emoji : current))} />
 							<View className="flex-row items-center gap-2">
 								<TextField
 									accessibilityLabel={i18n.t('game.chat.sendAMessage')}
@@ -190,6 +193,7 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 			</Screen>
 
 			<BottomSheet visible={blocking !== null} title={i18n.t('game.chat.blockTitle', { name: blocking ?? '' })} onClose={() => setBlocking(null)}>
+				{blocking && playerActions ? playerActions(blocking) : null}
 				<Text className="text-base text-gray-700">{i18n.t('game.chat.blockText', { name: blocking ?? '' })}</Text>
 				<Button
 					label={i18n.t('game.chat.block')}

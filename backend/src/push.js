@@ -132,6 +132,12 @@ export const pushToPlayer = async (username, messageFor, data = {}) => {
 };
 
 /** The notification (in `language`) for a player whom `from` invited to room `room`. */
+/** A friend request from `from` (in `language`). */
+export const friendRequestMessage = (from, language = 'en') => ({
+    title: text(language, 'pushFriendRequestTitle', { name: from }),
+    body: text(language, 'pushFriendRequestBody'),
+});
+
 export const inviteMessage = (from, room, language = 'en') => ({
     title: text(language, 'pushInviteTitle', { name: from }),
     body: text(language, 'pushInviteBody', { room: room.name }),

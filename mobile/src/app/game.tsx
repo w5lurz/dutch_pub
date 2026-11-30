@@ -3,6 +3,7 @@ import { BackHandler, Pressable, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import i18n from '@/i18n';
 
+import { AddFriendButton } from '@/components/friends';
 import { GameTable, TableThemeProvider, useAnyOrientationWhileFocused } from '@/components/game';
 import { useGameActions } from '@/hooks/useGameActions';
 import { useRoomSettings } from '@/hooks/useRoomSettings';
@@ -82,6 +83,8 @@ export default function GameScreen() {
                 messages={messages}
                 onSendMessage={sendMessage}
                 onReportPlayer={reportPlayer}
+                // Met at the table: add them as a friend from their chat message.
+                chatPlayerActions={name => <AddFriendButton username={name} />}
                 guestChat={isGuest}
                 onSendEmote={sendEmote}
                 canSendMessage={canSend}

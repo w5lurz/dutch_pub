@@ -1311,6 +1311,38 @@ describe('push notifications', () => {
         assert.equal(sentTo(tokenB).length, count, 'back in the app: no more notifications');
     });
 
+    test('a friend request while the app is away: a notification (once, not again for the same pair soon)', async () => {
+        const asker = { username: `e2e_pr_${stamp}`, email: `e2e_pr_${stamp}@example.test`, password: 'e2e-password-pr' };
+        await pushRequest('/api/auth/signup', { method: 'POST', body: { ...asker, ageConfirmed: true } });
+        const askerToken = (await (await pushRequest('/api/auth/login', { method: 'POST', body: asker })).json()).token;
+        const c = await connectPush(askerToken);
+        try {
+            a.emit('app-state', 'background');
+            await sleep(100);
+            const requests = () => sentTo(tokenA).filter(message => message.data?.friendRequest === asker.username);
+            c.emit('add-friend', user.username);
+            const end = Date.now() + 3000;
+            while (requests().length === 0 && Date.now() < end) await sleep(25);
+            const [message] = requests();
+            assert.equal(message.title, `${asker.username} jelölt barátnak`, "in the phone's language");
+            // Taken back and asked again at once: no second notification.
+            c.emit('remove-friend', user.username);
+            await sleep(100);
+            c.emit('add-friend', user.username);
+            await sleep(300);
+            assert.equal(requests().length, 1);
+        } finally {
+            c.close();
+            a.emit('app-state', 'active');
+            await sleep(100);
+            received = received.filter(message => message.to !== tokenA);
+            const ids = (await db.user.findAll({ where: { username: asker.username }, attributes: ['id'], raw: true })).map(row => row.id);
+            await db.friendship.destroy({ where: { [db.Sequelize.Op.or]: [{ user_id: ids }, { friend_id: ids }] } });
+            await db.refresh_token.destroy({ where: { user_id: ids } });
+            await db.user.destroy({ where: { id: ids } });
+        }
+    });
+
     test('a phone that dropped the app is forgotten; logging out stops the notifications', async () => {
         goneTokens.add(tokenA);
         a.emit('app-state', 'background');

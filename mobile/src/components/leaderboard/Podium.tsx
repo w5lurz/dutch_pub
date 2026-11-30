@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/components/ui';
@@ -16,15 +16,20 @@ const STEPS: Record<1 | 2 | 3, { medal: string; extra: number; fill: string; edg
     3: { medal: '🥉', extra: 0, fill: '#fdba74', edge: '#ea580c' },
 };
 
-function Place({ entry, place, isYou }: { entry: LeaderBoardEntry; place: 1 | 2 | 3; isYou: boolean }) {
+function Place({ entry, place, isYou, onPress }: { entry: LeaderBoardEntry; place: 1 | 2 | 3; isYou: boolean; onPress?: (entry: LeaderBoardEntry) => void }) {
     const { t } = useTranslation();
     const step = STEPS[place];
     const size = place === 1 ? 64 : 52;
+    const tappable = !!onPress && !isYou;
     return (
-        <View
+        <Pressable
             accessible
+            disabled={!tappable}
+            onPress={() => onPress?.(entry)}
+            accessibilityRole={tappable ? 'button' : undefined}
+            accessibilityHint={tappable ? t('leaderboard.rowHint') : undefined}
             accessibilityLabel={t('leaderboard.rowLabel', { rank: place, name: entry.winner, count: entry.wins, friend: entry.favouriteFriend || '-', latest: '' })}
-            className="flex-1 items-center justify-end"
+            className="flex-1 items-center justify-end active:opacity-70"
         >
             <Text className="text-2xl">{step.medal}</Text>
             <View className={`rounded-full border-4 ${isYou ? 'border-green-500' : 'border-transparent'}`}>
@@ -45,22 +50,22 @@ function Place({ entry, place, isYou }: { entry: LeaderBoardEntry; place: 1 | 2 
                 <Text style={{ color: '#111827', fontSize: 18, fontWeight: '700' }}>{entry.wins}</Text>
                 <Text style={{ color: '#1f2937', fontSize: 12 }}>{t('leaderboard.wins')}</Text>
             </View>
-        </View>
+        </Pressable>
     );
 }
 
 /**
  * The top three on a podium above the list: first in the middle on the tallest step, second
- * on the left, third on the right (fewer steps with fewer players).
+ * on the left, third on the right (fewer steps with fewer players). Tapping someone else: `onPress`.
  */
-export function Podium({ top, username }: { top: readonly LeaderBoardEntry[]; username?: string }) {
+export function Podium({ top, username, onPress }: { top: readonly LeaderBoardEntry[]; username?: string; onPress?: (entry: LeaderBoardEntry) => void }) {
     const [first, second, third] = top;
     if (!first) return null;
     return (
         <View testID="podium" className="mb-4 flex-row items-end gap-2 px-2 pt-2">
-            {second ? <Place entry={second} place={2} isYou={second.winner === username} /> : <View className="flex-1" />}
-            <Place entry={first} place={1} isYou={first.winner === username} />
-            {third ? <Place entry={third} place={3} isYou={third.winner === username} /> : <View className="flex-1" />}
+            {second ? <Place entry={second} place={2} isYou={second.winner === username} onPress={onPress} /> : <View className="flex-1" />}
+            <Place entry={first} place={1} isYou={first.winner === username} onPress={onPress} />
+            {third ? <Place entry={third} place={3} isYou={third.winner === username} onPress={onPress} /> : <View className="flex-1" />}
         </View>
     );
 }

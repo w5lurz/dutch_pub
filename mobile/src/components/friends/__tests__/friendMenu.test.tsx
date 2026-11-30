@@ -53,6 +53,16 @@ describe('links in the chat', () => {
     });
 });
 
+describe('emojis in the chat', () => {
+    it('a tap adds the emoji to the message', async () => {
+        const onSend = jest.fn(() => true);
+        await render(<ChatModal visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
+        await fireEvent.changeText(screen.getByLabelText('Send a message'), 'Egészségedre');
+        await fireEvent.press(screen.getByRole('button', { name: 'Add 🍻' }));
+        expect(screen.getByLabelText('Send a message').props.value).toBe('Egészségedre🍻');
+    });
+});
+
 describe('muted friends and the friends sheet', () => {
     it("muted friends' messages don't count in the badges", () => {
         const { unreadCount } = jest.requireActual('@/hooks/useFriends');

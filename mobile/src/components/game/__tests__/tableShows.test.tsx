@@ -1,7 +1,7 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
 import type { Game } from '@dutch-pub/shared';
 
-import { bigPickUp, handCounts } from '../bigPickUp';
+import { bigPickUp, useBigPickUp } from '../bigPickUp';
 import { glassPath } from '../GameTable';
 import { Librarian, LIBRARIAN_MS } from '../Librarian';
 import { ShotGlass } from '../ShotGlass';
@@ -15,15 +15,26 @@ const game = (hand: number, opponentHand: number, laid: number): Game => ({
 });
 
 describe('bigPickUp', () => {
-    it('finds whoever picked up more than six cards, you or an opponent', () => {
-        expect(bigPickUp(handCounts(game(3, 3, 7), 'me'), handCounts(game(10, 3, 0), 'me'))).toEqual({ name: 'me', count: 7 });
-        expect(bigPickUp(handCounts(game(3, 2, 9), 'me'), handCounts(game(3, 11, 0), 'me'))).toEqual({ name: 'Julcsi', count: 9 });
+    it("the server's pick-up of more than six cards, you or an opponent", () => {
+        expect(bigPickUp({ username: 'me', count: 7 })).toEqual({ name: 'me', count: 7 });
+        expect(bigPickUp({ username: 'Julcsi', count: 22 })).toEqual({ name: 'Julcsi', count: 22 });
+        expect(bigPickUp({ username: 'me', count: 6 })).toBeNull();
+        expect(bigPickUp(null)).toBeNull();
     });
 
-    it('ignores small pick-ups, played cards and a pile that is still there', () => {
-        expect(bigPickUp(handCounts(game(3, 3, 6), 'me'), handCounts(game(9, 3, 0), 'me'))).toBeNull();
-        expect(bigPickUp(handCounts(game(3, 3, 7), 'me'), handCounts(game(3, 3, 8), 'me'))).toBeNull();
-        expect(bigPickUp(handCounts(game(0, 3, 0), 'me'), handCounts(game(9, 3, 1), 'me'))).toBeNull();
+    it("an empty view in between (a reconnect) doesn't make your whole hand look picked up", async () => {
+        const seen: (string | null)[] = [];
+        const { rerender } = await renderHook(({ view }: { view: Game }) => {
+            const [shown] = useBigPickUp(view);
+            seen.push(shown ? `${shown.name} ${shown.count}` : null);
+        }, { initialProps: { view: game(3, 3, 4) } });
+        // Empty for a moment, then a 22-card hand and an empty pile (no pick-up from the server).
+        await rerender({ view: game(0, 3, 0) });
+        await rerender({ view: game(22, 3, 0) });
+        expect(seen.filter(Boolean)).toEqual([]);
+        // A real big pick-up: the librarian, with the pile's size.
+        await rerender({ view: { ...game(15, 3, 0), pickedUp: { username: 'me', count: 8 } } });
+        expect(seen.at(-1)).toBe('me 8');
     });
 });
 

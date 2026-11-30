@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import i18n from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -70,6 +70,8 @@ export type GameTableProps = {
 	onSendMessage: (message: string) => boolean;
 	/** Reports a player from the table's chat. */
 	onReportPlayer?: (username: string, reason: ReportReason, note?: string) => void;
+	/** The chat's extra actions for a player whose message was tapped (e.g. "Add as friend"). */
+	chatPlayerActions?: (username: string) => ReactNode;
 	/** Shows an emotion to everyone at the table (tap your avatar or name). Missing: no emotions. */
 	onSendEmote?: (emote: Emote) => void;
 	canSendMessage: boolean;
@@ -136,6 +138,7 @@ export function GameTable({
 	messages: allMessages,
 	onSendMessage,
 	onReportPlayer,
+	chatPlayerActions,
 	onSendEmote,
 	canSendMessage,
 	guestChat = false,
@@ -191,7 +194,7 @@ export function GameTable({
 	);
 
 	// A big pick-up (more than six cards) calls the librarian, on every device.
-	const [bigPickUp, hideLibrarian] = useBigPickUp(game, username);
+	const [bigPickUp, hideLibrarian] = useBigPickUp(game);
 
 	// The winner's shot glass: from the table's middle to beside the winner's seat (or your
 	// avatar and name), measured once a winner is known.
@@ -429,6 +432,7 @@ export function GameTable({
 					avatars={avatars}
 					onReport={onReportPlayer}
 					guest={guestChat}
+					playerActions={chatPlayerActions}
 				/>
 			</Screen>
 			{/* The winner's shot, sliding over the table (lit by the lamp at night, like the cards). */}

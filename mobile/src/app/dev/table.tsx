@@ -211,14 +211,15 @@ export default function TablePreview() {
     const toggleTimer = () =>
         setGame(game.turnTimeLeft != null ? { ...game, turnTimeLeft: null, turnTime: null } : { ...game, turnTimeLeft: 15000, turnTime: 15000 });
 
-    // A big pick-up (8 cards, as if the pile had them): the librarian comes, for you or for Julcsi.
+    // A big pick-up (8 cards, as if the pile had them): the librarian comes, for you or for Julcsi
+    // (the server's pickedUp says so; "Pick-up banner" clears it again).
     const bigPickUp = (who: 'you' | 'Julcsi') => {
         const cards = deal(8, 3);
         if (who === 'you') {
-            setGame({ ...game, userCards: { ...game.userCards, hand: [...game.userCards.hand, ...cards].sort((a, b) => a.value - b.value) }, laidCards: null });
+            setGame({ ...game, userCards: { ...game.userCards, hand: [...game.userCards.hand, ...cards].sort((a, b) => a.value - b.value) }, laidCards: null, pickedUp: { username: 'test', count: cards.length } });
         } else {
             const julcsi = game.opponents.Julcsi;
-            setGame({ ...game, opponents: { ...game.opponents, Julcsi: { ...julcsi, hand: julcsi.hand + cards.length } }, laidCards: null });
+            setGame({ ...game, opponents: { ...game.opponents, Julcsi: { ...julcsi, hand: julcsi.hand + cards.length } }, laidCards: null, pickedUp: { username: 'Julcsi', count: cards.length } });
         }
     };
 

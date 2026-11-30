@@ -24,7 +24,7 @@ import { fn, col, Op, UniqueConstraintError } from 'sequelize';
 
 import { getAvatarsByUsername } from './avatars.js';
 import db from './models/index.js';
-import { inviteMessage, isAway, pushToPlayer } from './push.js';
+import { friendRequestMessage, inviteMessage, isAway, pushToPlayer } from './push.js';
 import { broadcastRooms, modifyRooms, roomById, roomsList } from './rooms.js';
 import { identityError } from './socketAuth.js';
 
@@ -41,6 +41,11 @@ const DirectMessage = db.direct_message;
 export const MAX_FRIENDS = 100;
 /** Names on a room's invitation list. */
 export const MAX_INVITED = 12;
+/** A friend request between the same two players gives a notification at most this often (asking, taking it back, asking again). */
+const REQUEST_PUSH_AGAIN_MS = Number(process.env.REQUEST_PUSH_AGAIN_MS ?? 10 * 60 * 1000);
+/** When each pair last got a request notification: `from:to` (user ids) -> time. */
+const lastRequestPushes = new Map();
+
 /** The same friend can be invited to the same room again (another notification) after this long. */
 const INVITE_AGAIN_MS = Number(process.env.INVITE_AGAIN_MS ?? 30000);
 
@@ -336,6 +341,16 @@ export const friends = io => {
             if (rejected(socket, error)) return;
             await Promise.all([sendList(io, me.id), sendList(io, other.id)]);
             socketsOf(io, other.id).forEach(other => other.emit(accepted ? 'friend-accepted' : 'friend-requested', { username: me.username }));
+            // A new request while their app is away: a notification (tapping it opens the Friends sheet).
+            if (!accepted && isAway(io, other.username)) {
+                const key = `${me.id}:${other.id}`;
+                const now = Date.now();
+                lastRequestPushes.forEach((time, pair) => now - time >= REQUEST_PUSH_AGAIN_MS && lastRequestPushes.delete(pair));
+                if (!lastRequestPushes.has(key)) {
+                    lastRequestPushes.set(key, now);
+                    await pushToPlayer(other.username, language => friendRequestMessage(me.username, language), { friendRequest: me.username });
+                }
+            }
         });
 
         socket.on('accept-friend', async username => {

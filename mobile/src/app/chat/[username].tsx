@@ -4,7 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, type DirectMessage } from '@dutch-pub/shared';
 
-import { ChatRulesSheet } from '@/components/chat';
+import { ChatRulesSheet, EmojiRow } from '@/components/chat';
 import { FriendMenu } from '@/components/friends/FriendMenu';
 import Toast from '@/components/Toast';
 import { Avatar, Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
@@ -159,6 +159,7 @@ export default function ChatScreen() {
                                     {serverMessage(NO_LINKS)}
                                 </Text>
                             ) : null}
+                            <EmojiRow onPick={emoji => setText(current => (current.length + emoji.length <= DIRECT_MESSAGE_MAX_LENGTH ? current + emoji : current))} disabled={!canWrite} />
                             <View className="flex-row items-end gap-2">
                                 <TextField
                                     accessibilityLabel={t('chat.inputLabel', { name })}

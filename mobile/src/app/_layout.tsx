@@ -25,7 +25,8 @@ import { initNotifications, onNotificationTap } from '@/lib/notifications';
 import { initLampFlicker } from '@/lib/lampFlicker';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
-import { store, useAppSelector } from '@/store';
+import { store, useAppDispatch, useAppSelector } from '@/store';
+import { openFriends } from '@/store/friendsSlice';
 
 // The app is portrait; only the game screen unlocks the orientation while focused
 // (`useAnyOrientationWhileFocused`). app.json allows both (`"orientation": "default"`), so this
@@ -74,19 +75,25 @@ function InGameRedirect() {
 }
 
 /**
- * Tapping a notification: a chat message opens that chat, an invitation the Play tab (a "your
- * turn" one opens the app, which goes to the game by itself). Waits for the navigator.
+ * Tapping a notification: a chat message opens that chat, an invitation the Play tab, a friend
+ * request the Friends sheet (a "your turn" one opens the app, which goes to the game by itself).
+ * Waits for the navigator.
  */
 function NotificationTaps() {
     const router = useRouter();
+    const dispatch = useAppDispatch();
     const navigationReady = !!useRootNavigationState()?.key;
     useEffect(() => {
         if (!navigationReady) return;
         return onNotificationTap(data => {
             if (typeof data.chatWith === 'string') router.push({ pathname: '/chat/[username]', params: { username: data.chatWith } });
             else if (data.roomId !== undefined) router.navigate('/play');
+            else if (typeof data.friendRequest === 'string') {
+                router.navigate('/play');
+                dispatch(openFriends());
+            }
         });
-    }, [navigationReady, router]);
+    }, [navigationReady, router, dispatch]);
     return null;
 }
 

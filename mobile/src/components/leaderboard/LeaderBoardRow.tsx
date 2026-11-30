@@ -1,5 +1,5 @@
 import type { TLeaderBoard } from '@dutch-pub/shared';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import i18n from '@/i18n';
@@ -12,6 +12,8 @@ export type LeaderBoardRowProps = {
     entry: LeaderBoardEntry;
     /** The signed-in player's own row: marked "You". */
     isYou?: boolean;
+    /** Tapping the row (not your own): opens the player (e.g. to add them as a friend). */
+    onPress?: () => void;
 };
 
 // Gold / silver / bronze badges for the podium; plain badge for everyone else.
@@ -66,16 +68,21 @@ export function LeaderBoardHeader() {
     );
 }
 
-export function LeaderBoardRow({ entry, isYou = false }: LeaderBoardRowProps) {
+export function LeaderBoardRow({ entry, isYou = false, onPress }: LeaderBoardRowProps) {
     const { t } = useTranslation();
     const { rank, winner, wins, favouriteFriend, latestWin, winnerAvatar, favouriteFriendAvatar } = entry;
     const isPodium = rank <= 3;
     const latest = formatLatestWin(latestWin);
     const friend = favouriteFriend || '-';
 
+    const tappable = !!onPress && !isYou;
     return (
-        <View
-            className={`flex-row items-center border-b border-l-4 border-b-gray-200 px-2 py-3 ${isYou ? 'border-l-green-500' : 'border-l-transparent'} ${isPodium ? 'bg-blue-50' : 'bg-white'}`}
+        <Pressable
+            disabled={!tappable}
+            onPress={onPress}
+            accessibilityRole={tappable ? 'button' : undefined}
+            accessibilityHint={tappable ? t('leaderboard.rowHint') : undefined}
+            className={`flex-row items-center border-b border-l-4 active:opacity-70 border-b-gray-200 px-2 py-3 ${isYou ? 'border-l-green-500' : 'border-l-transparent'} ${isPodium ? 'bg-blue-50' : 'bg-white'}`}
             accessible
             accessibilityLabel={t('leaderboard.rowLabel', { rank, name: winner, count: wins, friend, latest })}
         >
@@ -114,7 +121,7 @@ export function LeaderBoardRow({ entry, isYou = false }: LeaderBoardRowProps) {
                     </Text>
                 ) : null}
             </View>
-        </View>
+        </Pressable>
     );
 }
 
