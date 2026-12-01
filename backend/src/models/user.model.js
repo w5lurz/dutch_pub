@@ -8,6 +8,8 @@ export default function (sequelize, Sequelize) {
         username: {
             type: DataTypes.STRING,
             allowNull: false,
+            // New databases only: sync() doesn't change an existing table (see the security notes).
+            unique: true,
         },
         email: {
             type: DataTypes.STRING,
@@ -17,6 +19,22 @@ export default function (sequelize, Sequelize) {
         password: {
             type: DataTypes.STRING,
             allowNull: false,
+        },
+        // Set by the moderator (scripts/moderate.mjs) for breaking the chat rules: no logging in.
+        // Added after the table: older databases get it from models/upgrade.js.
+        banned_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        // When the user confirmed at signup that they are at least MIN_AGE (16) years old.
+        age_confirmed_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        // Suspended for a while (scripts/moderate.mjs suspend): no logging in until then.
+        suspended_until: {
+            type: DataTypes.DATE,
+            allowNull: true,
         },
     });
 
