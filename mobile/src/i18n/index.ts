@@ -8,6 +8,7 @@ import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
 import de from './locales/de';
 import en from './locales/en';
+import es from './locales/es';
 import fr from './locales/fr';
 import hu from './locales/hu';
 import uk from './locales/uk';
@@ -23,6 +24,7 @@ export const LANGUAGES = [
     { code: 'en', name: 'English' },
     { code: 'hu', name: 'Magyar' },
     { code: 'de', name: 'Deutsch' },
+    { code: 'es', name: 'Español' },
     { code: 'fr', name: 'Français' },
     { code: 'uk', name: 'Українська' },
     { code: 'zh', name: '中文' },
@@ -47,7 +49,7 @@ export function phoneLanguage(): Language {
 }
 
 addPlugin(initReactI18next).init({
-    resources: { en: { translation: en }, hu: { translation: hu }, de: { translation: de }, fr: { translation: fr }, uk: { translation: uk }, zh: { translation: zh } },
+    resources: { en: { translation: en }, hu: { translation: hu }, de: { translation: de }, es: { translation: es }, fr: { translation: fr }, uk: { translation: uk }, zh: { translation: zh } },
     lng: phoneLanguage(),
     fallbackLng: 'en',
     // React escapes already.

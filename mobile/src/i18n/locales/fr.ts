@@ -314,7 +314,7 @@ const fr: Translation = {
     },
     roomSettings: {
         awayPlayers: 'Joueur absent',
-        awayPlayersDescription: "Si l'appli d'un joueur se déconnecte : l'attendre (le minuteur décide) ou passer ses tours après 5 secondes",
+        awayPlayersDescription: "Si l'appli d'un joueur se déconnecte : l'attendre (le minuteur décide) ou passer ses tours tout de suite",
         awayWait: 'Attendre',
         awaySkip: 'Passer',
         summaryAwaySkip: 'Absents passés',

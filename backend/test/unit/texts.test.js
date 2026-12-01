@@ -12,13 +12,14 @@ describe("the server's texts", () => {
     test('languages: known codes, else English', () => {
         assert.equal(languageOf('hu'), 'hu');
         assert.equal(languageOf('de-AT'), 'de');
-        assert.equal(languageOf('es'), 'en');
+        assert.equal(languageOf('pt'), 'en');
         assert.equal(languageOf(undefined), 'en');
         assert.equal(languageOf({ toString: () => 'hu' }), 'en');
     });
 
     test("a browser's Accept-Language picks the best known language", () => {
-        assert.equal(languageOfHeader('es-ES,es;q=0.9,fr;q=0.8,en;q=0.7'), 'fr');
+        assert.equal(languageOfHeader('pt-BR,pt;q=0.9,fr;q=0.8,en;q=0.7'), 'fr');
+        assert.equal(languageOfHeader('es-ES,es;q=0.9,en;q=0.7'), 'es');
         assert.equal(languageOfHeader('zh-CN,zh;q=0.9'), 'zh');
         assert.equal(languageOfHeader('en;q=0.5, uk'), 'uk');
         assert.equal(languageOfHeader('ja'), 'en');

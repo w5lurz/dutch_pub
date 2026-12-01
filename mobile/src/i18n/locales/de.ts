@@ -314,7 +314,7 @@ const de: Translation = {
     },
     roomSettings: {
         awayPlayers: 'Wenn jemand weg ist',
-        awayPlayersDescription: 'Wenn die App eines Spielers die Verbindung verliert: auf ihn warten (der Zugtimer entscheidet) oder seine Züge nach 5 Sekunden überspringen',
+        awayPlayersDescription: 'Wenn die App eines Spielers die Verbindung verliert: auf ihn warten (der Zugtimer entscheidet) oder seine Züge sofort überspringen',
         awayWait: 'Warten',
         awaySkip: 'Überspringen',
         summaryAwaySkip: 'Abwesende übersprungen',

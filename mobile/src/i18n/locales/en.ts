@@ -316,7 +316,7 @@ const en = {
     },
     roomSettings: {
         awayPlayers: 'When a player is away',
-        awayPlayersDescription: "If a player's app disconnects: wait for them (the turn timer decides), or skip their turns after 5 seconds",
+        awayPlayersDescription: "If a player's app disconnects: wait for them (the turn timer decides), or skip their turns at once",
         awayWait: 'Wait',
         awaySkip: 'Skip',
         summaryAwaySkip: 'Away players skipped',

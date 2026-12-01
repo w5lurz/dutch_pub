@@ -3,7 +3,7 @@
 // English too: the app translates them, see mobile/src/i18n/serverMessages.ts.)
 // {name}-style parts are filled in by `text`.
 
-export const LANGUAGES = ['en', 'hu', 'de', 'fr', 'uk', 'zh'];
+export const LANGUAGES = ['en', 'hu', 'de', 'es', 'fr', 'uk', 'zh'];
 
 const TEXTS = {
     en: {
@@ -125,6 +125,46 @@ const TEXTS = {
         tooMany: 'Zu viele Versuche. Bitte warte ein paar Minuten und versuch es erneut.',
         somethingWrong: 'Etwas ist schiefgelaufen. Bitte versuch es später erneut.',
         privacy: 'Datenschutzerklärung (Englisch)',
+    },
+    es: {
+        pushYourTurn: 'Tu turno',
+        pushCalledYou: '¡{name} te ha desafiado!',
+        pushLayCard: 'Juega una carta en {room}.',
+        pushLayMagic: 'Juega una carta mágica o recoge el montón ({room}).',
+        pushInviteTitle: '{name} te invita',
+        pushInviteBody: 'Ven a jugar a {room}.',
+        pushFriendRequestTitle: '{name} quiere ser tu amigo',
+        pushFriendRequestBody: 'Abre Holland Pub para aceptar.',
+        mailSubject: 'Crea una contraseña nueva para Holland Pub',
+        mailGreeting: 'Hola, {name}:',
+        mailIntro: 'Alguien (esperamos que tú) ha pedido una contraseña nueva para tu cuenta de Holland Pub. Abre este enlace en los próximos {minutes} minutos:',
+        mailButton: 'Crear una contraseña nueva',
+        mailIgnore: 'Si no has sido tú, ignora este correo: tu contraseña sigue igual.',
+        resetTitle: 'Crea una contraseña nueva para Holland Pub',
+        resetHeading: 'Crear una contraseña nueva',
+        resetPassword: 'Contraseña nueva',
+        resetAgain: 'Repite la contraseña nueva',
+        resetSave: 'Guardar la contraseña nueva',
+        resetExpired: 'Este enlace ha caducado o ya se ha usado. Pide otro en la app: Iniciar sesión → ¿Olvidaste tu contraseña?',
+        resetDone: 'Tu contraseña ha cambiado. Abre Holland Pub e inicia sesión con ella.',
+        passwordsDiffer: 'Las dos contraseñas no coinciden.',
+        passwordShort: 'La contraseña necesita al menos {min} caracteres.',
+        passwordLong: 'La contraseña es demasiado larga.',
+        deleteTitle: 'Eliminar tu cuenta de Holland Pub',
+        deleteText:
+            'Se eliminan tu cuenta, tu avatar y tus tokens de inicio de sesión y de notificaciones. En las partidas pasadas tu nombre pasa a ser «[deleted]», para que los demás conserven sus resultados. No se puede deshacer.',
+        deleteHint:
+            'También puedes hacerlo en la app: pestaña Cuenta → Eliminar cuenta. Los invitados no tienen cuenta: su nombre queda libre al cerrar sesión o cuando caduca su sesión.',
+        username: 'Nombre de usuario',
+        password: 'Contraseña',
+        deleteButton: 'Eliminar mi cuenta',
+        deleted: 'Tu cuenta ha sido eliminada.',
+        wrongLogin: 'Nombre de usuario o contraseña incorrectos.',
+        deleteInGame: 'Estás en una partida en curso. Podrás eliminar tu cuenta cuando termine.',
+        deleteLeaveRoom: 'Sal primero de la mesa «{room}» y luego elimina tu cuenta.',
+        tooMany: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+        somethingWrong: 'Algo ha salido mal. Inténtalo más tarde.',
+        privacy: 'Política de privacidad (en inglés)',
     },
     fr: {
         pushYourTurn: 'À toi de jouer',

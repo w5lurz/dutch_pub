@@ -2,6 +2,7 @@ import i18n, { LANGUAGES, serverMessage, setLanguageChoice } from '@/i18n';
 import { cardName } from '@/i18n/cards';
 import de from '@/i18n/locales/de';
 import en from '@/i18n/locales/en';
+import es from '@/i18n/locales/es';
 import fr from '@/i18n/locales/fr';
 import hu from '@/i18n/locales/hu';
 import uk from '@/i18n/locales/uk';
@@ -20,11 +21,11 @@ const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
 const markers = (text: string) => [...text.matchAll(/\{\{\w+\}\}|<\/?(?:b|n|url)>/g)].map(match => match[0]).sort();
 
 const english = flatten(en);
-const others = { hu, de, fr, uk, zh };
+const others = { hu, de, es, fr, uk, zh };
 
 describe('translations', () => {
     it('cover every language in the picker', () => {
-        expect(LANGUAGES.map(language => language.code).sort()).toEqual(['de', 'en', 'fr', 'hu', 'uk', 'zh']);
+        expect(LANGUAGES.map(language => language.code).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'uk', 'zh']);
     });
 
     it.each(Object.entries(others))('%s has exactly the English keys, with the same placeholders', (_, texts) => {

@@ -313,7 +313,7 @@ const zh: Translation = {
     },
     roomSettings: {
         awayPlayers: '玩家离开时',
-        awayPlayersDescription: '如果某位玩家的应用断开连接：等待他（由回合计时器决定），或在 5 秒后跳过他的回合',
+        awayPlayersDescription: '如果某位玩家的应用断开连接：等待他（由回合计时器决定），或立即跳过他的回合',
         awayWait: '等待',
         awaySkip: '跳过',
         summaryAwaySkip: '跳过离开的玩家',

@@ -314,7 +314,7 @@ const hu: Translation = {
     },
     roomSettings: {
         awayPlayers: 'Ha valaki nincs itt',
-        awayPlayersDescription: 'Ha egy játékos alkalmazása megszakad: várunk rá (a lépésidő dönt), vagy 5 másodperc után kihagyjuk a köreit',
+        awayPlayersDescription: 'Ha egy játékos alkalmazása megszakad: várunk rá (a lépésidő dönt), vagy azonnal kihagyjuk a köreit',
         awayWait: 'Várunk',
         awaySkip: 'Kihagyjuk',
         summaryAwaySkip: 'Távollévők kihagyva',
