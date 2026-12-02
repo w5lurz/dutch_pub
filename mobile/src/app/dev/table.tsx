@@ -89,7 +89,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -106,6 +106,8 @@ export default function TablePreview() {
     const [winner, setWinner] = useState<string | null>(null);
     // The ashtray's cigarettes (by night): another seed, other cigarettes.
     const [tableSeed, setTableSeed] = useState(1);
+    // A table picking up by tap: the laid pile glows on your turn and a tap picks it up.
+    const [tapToPickUp, setTapToPickUp] = useState(params.tap === '1');
 
     if (!__DEV__) return <Redirect href="/" />;
 
@@ -245,6 +247,7 @@ export default function TablePreview() {
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={ready}
+                onPickUp={tapToPickUp && game.active && game.laidCards?.length ? pickUp : undefined}
             />
             <View className="absolute right-2 top-2 items-end gap-1" pointerEvents="box-none">
                 <Chip
@@ -264,6 +267,7 @@ export default function TablePreview() {
                         <Chip label={showCardPowers ? 'Powers: shown' : 'Powers: hidden'} onPress={() => setShowCardPowers(!showCardPowers)} />
                         <Chip label={`Backs: ${cardBack}`} onPress={() => setCardBack(cardBack === 'red' ? 'blue' : 'red')} />
                         <Chip label="Pick up pile" onPress={pickUp} />
+                        <Chip label={tapToPickUp ? 'Pick-up: tap' : 'Pick-up: auto'} onPress={() => setTapToPickUp(on => !on)} />
                         <Chip label="Swap phase" onPress={startSwap} />
                         <Chip label="Blind miss" onPress={blindMiss} />
                         <Chip label={game.turnTimeLeft != null ? 'Timer: on' : 'Timer: off'} onPress={toggleTimer} />

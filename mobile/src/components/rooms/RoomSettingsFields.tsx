@@ -72,12 +72,19 @@ const AWAY_OPTIONS: ChoiceField<'awayPlayers'>['options'] = [
     { value: 'skip', label: 'awaySkip' },
 ];
 
+/** With no card that fits: pick up the pile at once, or by tapping it. */
+const PICK_UP_OPTIONS: ChoiceField<'pickUp'>['options'] = [
+    { value: 'auto', label: 'pickUpAuto' },
+    { value: 'manual', label: 'pickUpManual' },
+];
+
 /** Every room setting with its copy. A new setting is one line here (a switch, or a choice of a few options). */
 export const ROOM_SETTING_FIELDS: readonly RoomSettingField[] = [
     { kind: 'switch', group: 'look', key: 'showCardPowers', label: 'showCardPowers', description: 'showCardPowersDescription' },
     { kind: 'choice', group: 'look', key: 'cardBack', label: 'cardBacks', description: 'cardBacksDescription', options: CARD_BACK_OPTIONS },
     { kind: 'choice', group: 'rules', key: 'turnTimer', label: 'turnTimer', description: 'turnTimerDescription', options: TURN_TIMER_OPTIONS },
     { kind: 'choice', group: 'rules', key: 'awayPlayers', label: 'awayPlayers', description: 'awayPlayersDescription', options: AWAY_OPTIONS },
+    { kind: 'choice', group: 'rules', key: 'pickUp', label: 'pickUp', description: 'pickUpDescription', options: PICK_UP_OPTIONS },
     { kind: 'switch', group: 'rules', key: 'nineOnMagic', label: 'nineOnMagic', description: 'nineOnMagicDescription' },
     { kind: 'switch', group: 'rules', key: 'sixReverses', label: 'sixReverses', description: 'sixReversesDescription' },
     { kind: 'choice', group: 'rules', key: 'decks', label: 'decks', description: 'decksDescription', options: DECK_OPTIONS },
@@ -186,6 +193,7 @@ export const describeRoomSettings = (settings: RoomSettings) =>
         ...(settings.sixReverses ? [text('sixReverses')] : []),
         ...(settings.decks ? [i18n.t('roomSettings.summaryDecks', { count: settings.decks })] : []),
         ...(settings.awayPlayers === 'skip' ? [text('summaryAwaySkip')] : []),
+        ...(settings.pickUp === 'auto' ? [text('summaryPickUpAuto')] : []),
     ].join(' · ');
 
 export default RoomSettingsFields;

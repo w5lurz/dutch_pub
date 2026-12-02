@@ -1,8 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { normalizeRoomSettings, type TRoom } from '@dutch-pub/shared';
+import type { TRoom } from '@dutch-pub/shared';
 
 import { Avatar, Button, ChevronIcon } from '@/components/ui';
+import { roomSettingsOf } from '@/hooks/useRoomSettings';
 import { isPrivate, type RoomPermissions } from '@/hooks/useRooms';
 import { describeRoomSettings } from './RoomSettingsFields';
 
@@ -68,7 +69,7 @@ export function RoomCard({
     // Invited but not here yet (the ones who joined are among the players).
     const invitedNames = (room.invited ?? []).filter(username => !players.some(player => player.username === username));
     const isOwner = canDelete;
-    const settingsSummary = describeRoomSettings(normalizeRoomSettings(room.settings));
+    const settingsSummary = describeRoomSettings(roomSettingsOf(room.settings));
     const privateRoom = isPrivate(visibility);
     const freeSeats = Math.max(0, slots - players.length);
     // Bots: the owner's choice, before the game, on free seats.

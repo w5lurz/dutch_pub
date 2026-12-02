@@ -1,7 +1,7 @@
 import { normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
 
 import { modifyRoomMessages, roomMessages } from './chat.js';
-import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, watchAwayPlayers } from './game.js';
+import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, startSwapClock, watchAwayPlayers } from './game.js';
 import { identityError } from './socketAuth.js';
 import { isBot, MAX_BOTS, newBot, readyBots } from './bots.js';
 import { endStreaks, startStreaks } from './streaks.js';
@@ -133,19 +133,25 @@ export const startGameError = (socket, roomId) => {
 
 /**
  * Checks an `update-room-settings` request: the socket's user must own room `roomId` and
- * the game must not have started. Returns `{ error }` or `{ settings, visibility }` (the
+ * the game must not have started. Returns `{ error }` or `{ settings, visibility, slots }` (the
  * room's current settings with the valid values of `settings` applied, unknown keys dropped;
- * `visibility` if it is 'public' or 'private', else the room's current one).
+ * `visibility` if it is 'public' or 'private', else the room's current one; `slots`, the number of
+ * seats, when given: 2-8 and not fewer than the players seated, bots included).
  */
 export const validateRoomSettingsUpdate = (socket, payload) => {
-    const { roomId, settings, visibility } = payload ?? {};
+    const { roomId, settings, visibility, slots } = payload ?? {};
     const error = identityError(socket) ?? roomError(socket, roomId, { ownerOnly: true });
     if (error) return { error };
     const room = roomsList[roomId];
     if (room.inGame) return { error: 'Settings cannot be changed after the game has started.' };
+    if (slots !== undefined) {
+        if (!Number.isInteger(slots) || slots < MIN_SEATS || slots > MAX_SEATS) return { error: 'A room has 2 to 8 seats.' };
+        if (slots < room.players.length) return { error: 'More players sit at this table already.' };
+    }
     return {
         settings: normalizeRoomSettings(settings, normalizeRoomSettings(room.settings)),
         visibility: ROOM_VISIBILITIES.includes(visibility) ? visibility : room.visibility,
+        slots: slots ?? room.slots,
     };
 };
 
@@ -432,10 +438,10 @@ export const rooms = io => {
         });
 
         socket.on('update-room-settings', payload => {
-            const { error, settings, visibility } = validateRoomSettingsUpdate(socket, payload);
+            const { error, settings, visibility, slots } = validateRoomSettingsUpdate(socket, payload);
             if (rejected(socket, error)) return;
             const { roomId } = payload;
-            roomsList = { ...roomsList, [roomId]: { ...roomsList[roomId], settings, visibility } };
+            roomsList = { ...roomsList, [roomId]: { ...roomsList[roomId], settings, visibility, slots } };
             broadcastRooms(io);
         });
 
@@ -549,6 +555,8 @@ export const rooms = io => {
             readyBots(io, roomId, newGame);
             // A player whose app is away already: ready in a moment, if the table skips absent players.
             watchAwayPlayers(io, roomId, newGame);
+            // With a turn timer, the swap phase is timed too: then whoever isn't ready is, and play starts.
+            startSwapClock(io, roomId, newGame);
         });
     });
 };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import i18n from '@/i18n';
 import { cardName } from '@/i18n/cards';
@@ -104,6 +104,21 @@ function CallPill({ text }: { text: string }) {
     );
 }
 
+/** Nothing fits and the table picks up by tap: an orange pill that may wrap onto two lines. */
+function PickUpPill({ text }: { text: string }) {
+    const window = useWindowDimensions();
+    return (
+        <View
+            testID="pick-up-pill"
+            style={{ backgroundColor: '#fed7aa', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 2, maxWidth: Math.min(window.width - 48, 420) }}
+        >
+            <Text accessibilityLiveRegion="polite" style={{ color: '#7c2d12', fontSize: 14, lineHeight: 19, fontWeight: '600', textAlign: 'center' }}>
+                {text}
+            </Text>
+        </View>
+    );
+}
+
 type PileAreaProps = {
     deck: number;
     laidCards: Cards | null;
@@ -128,6 +143,11 @@ type PileAreaProps = {
     call?: { by: string; target: string } | null;
     /** The turn order is reversed (a 6, with the "6 reverses" house rule). */
     reversed?: boolean;
+    /**
+     * Set while you must pick up the pile by hand (nothing fits, a table set to pick up by tap): the
+     * laid pile glows and a tap on it calls this; the turn text says so.
+     */
+    onPickUp?: () => void;
 };
 
 /** The drop zone's border + padding, added around the other piles too so all three line up. */
@@ -278,7 +298,7 @@ function BurntHeap({ count, size }: { count: number; size: CardSize }) {
  * a heap of burnt backs.
  * The laid pile is where you drop a card to play it (`CardDropZone`).
  */
-export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tight = false, column = false, blindMiss, pickedUp, username, call, addOn, reversed = false }: PileAreaProps) {
+export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tight = false, column = false, blindMiss, pickedUp, username, call, addOn, reversed = false, onPickUp }: PileAreaProps) {
     const burnt = burntCards?.length ?? 0;
     const { deckRef, dropZoneRef } = useCardDrag();
     const still = useReducedMotion();
@@ -339,13 +359,15 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
               : call.target === username
                 ? i18n.t('game.turn.calledYou', { by: call.by })
                 : i18n.t('game.turn.called', { by: call.by, target: call.target })
+          : onPickUp
+          ? i18n.t('game.turn.tapToPickUp')
           : turnOf === null
           ? i18n.t('game.turn.yours')
           : turnOf
             ? i18n.t('game.turn.player', { name: turnOf })
             : i18n.t('game.turn.waiting');
     const calledYou = !!(calling && call && call.target === username && call.by !== username);
-    const turnColours = blindMiss || pickedUp ? 'bg-red-200 text-red-900' : addOn ? 'bg-green-200 text-green-900' : calling ? 'bg-amber-200 text-amber-900' : turnOf === null ? 'bg-green-200 text-green-900' : 'bg-gray-200 text-gray-800';
+    const turnColours = blindMiss || pickedUp ? 'bg-red-200 text-red-900' : addOn ? 'bg-green-200 text-green-900' : calling ? 'bg-orange-200 text-orange-900' : turnOf === null ? 'bg-green-200 text-green-900' : 'bg-gray-200 text-gray-800';
 
     return (
         <View ref={areaRef} collapsable={false} className="items-center gap-1.5">
@@ -354,6 +376,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                     <CalledBanner text={turnText} />
                 ) : calling ? (
                     <CallPill text={turnText} />
+                ) : onPickUp && !pickedUp && !blindMiss && !addOn ? (
+                    <PickUpPill text={turnText} />
                 ) : (
                     <Text
                         accessibilityLiveRegion="polite"
@@ -384,7 +408,23 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                 </Pile>
                 <Pile title={i18n.t('game.pile.laid', { count: laidCards?.length ?? 0 })}>
                     <CardDropZone>
-                        {laidCards?.length ? (
+                        {laidCards?.length && onPickUp ? (
+                            // Picking up by hand: the pile glows amber, a tap picks it up.
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={i18n.t('game.pile.pickUp')}
+                                accessibilityHint={i18n.t('game.turn.tapToPickUp')}
+                                testID="pick-up-pile"
+                                onPress={onPickUp}
+                                className="active:opacity-70"
+                            >
+                                <View
+                                    pointerEvents="none"
+                                    style={{ position: 'absolute', top: -4, bottom: -4, left: -4, right: -4, borderRadius: 10, borderWidth: 3, borderColor: '#f59e0b', boxShadow: '0 0 12px 4px rgba(245, 158, 11, 0.7)' }}
+                                />
+                                <LaidPile cards={laidCards} size={size} />
+                            </Pressable>
+                        ) : laidCards?.length ? (
                             <LaidPile cards={laidCards} size={size} />
                         ) : (
                             <EmptyCardSlot size={size} label={i18n.t('game.pile.laidEmpty')} />

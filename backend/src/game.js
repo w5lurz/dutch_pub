@@ -1,4 +1,4 @@
-import { canLayCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
+import { canLayCard, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
 import { emptySocketRoom, games, modifyRooms, roomById, roomsList } from './rooms.js';
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { identityError } from './socketAuth.js';
@@ -82,6 +82,11 @@ export const watchAwayPlayers = (io, roomId, game) => {
                     if (markReady(game, username)) startTurnClock(io, roomId, game);
                 } else {
                     if (activeName(game) !== username) return;
+                    // Nothing of theirs fits: they pick up the pile (as the app would do for them).
+                    if (mustPickUp(game, username)) {
+                        performDraw(io, roomId, username);
+                        return;
+                    }
                     timeOutTurn(game);
                     io.to(`game-${roomId}`).emit('turn-skipped-away', username);
                     startTurnClock(io, roomId, game);
@@ -100,6 +105,50 @@ export const clearTurnClock = game => {
     turnClocks.delete(game);
     game.turnEndsAt = null;
     game.turnTime = null;
+};
+
+/**
+ * Whether `username` must pick up the pile in `game`: there is a pile and none of their cards fits
+ * it (a face-down card always may be tried). A timed-out or skipped turn picks it up then, so a
+ * table where the pile is picked up by hand can't be dodged by waiting.
+ */
+export const mustPickUp = (game, username) => {
+    const cards = game.players[username]?.userCards;
+    if (!cards || !game.laidCards?.length) return false;
+    const view = { hand: cards.hand ?? [], tableFlipped: present(cards.tableFlipped), table: present(cards.table).length };
+    if (view.hand.length === 0 && view.tableFlipped.length === 0 && view.table === 0) return false;
+    return !hasAnyPlayableCard(view, game.laidCards, game.rules ?? {});
+};
+
+/**
+ * The swap phase of game `game` in room `roomId`, with the room's turn timer on: everyone has the
+ * turn time to swap; then whoever isn't ready yet is (their cards as they are), and play starts. The
+ * views carry the time left (`turnTimeLeft`), so the apps count down. Replaced by the turn clock once
+ * play starts (`startTurnClock`); stopped with the game (`clearTurnClock`).
+ */
+export const startSwapClock = (io, roomId, game) => {
+    clearTimeout(turnClocks.get(game));
+    turnClocks.delete(game);
+    const room = roomsList[roomId];
+    const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    if (!room || games[roomId] !== game || game.phase !== 'swap' || limit <= 0) return;
+    game.turnEndsAt = Date.now() + limit;
+    game.turnTime = limit;
+    turnClocks.set(
+        game,
+        setTimeout(() => {
+            turnClocks.delete(game);
+            if (games[roomId] !== game || game.phase !== 'swap') return;
+            let started = false;
+            Object.keys(game.players)
+                .filter(username => !game.players[username].ready)
+                .forEach(username => {
+                    if (markReady(game, username)) started = true;
+                });
+            if (started) startTurnClock(io, roomId, game);
+            sendUiDataToSocket(io, roomsList[roomId] ?? room, game, 'game-updated');
+        }, limit),
+    );
 };
 
 /**
@@ -140,6 +189,12 @@ export const startTurnClock = (io, roomId, game) => {
         setTimeout(() => {
             turnClocks.delete(game);
             if (games[roomId] !== game || game.blindMiss || game.pickedUp) return;
+            // Nothing of theirs fits (a table where the pile is picked up by hand): time picks it up.
+            const onTurn = activeName(game);
+            if (onTurn && mustPickUp(game, onTurn)) {
+                performDraw(io, roomId, onTurn);
+                return;
+            }
             const skipped = timeOutTurn(game);
             if (!skipped) return;
             io.to(`game-${roomId}`).emit('turn-timed-out', skipped);

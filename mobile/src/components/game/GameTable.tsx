@@ -87,6 +87,8 @@ export type GameTableProps = {
     onSwapCards?: (hand: TCard, faceUp: TCard) => void;
     /** Swap phase: you are done swapping. */
     onReady?: () => void;
+    /** Set while you must pick up the pile by hand (nothing fits, a table set so): a tap on the pile calls it. */
+    onPickUp?: () => void;
 };
 
 /** Below this window height your hand covers half of your table stacks (a phone turned sideways). */
@@ -162,6 +164,7 @@ export function GameTable({
     winner,
     onSwapCards,
     onReady,
+    onPickUp,
     cardRules,
     tableSeed = 0,
 }: GameTableProps) {
@@ -344,6 +347,8 @@ export function GameTable({
             readyCount={readyCount}
             playerCount={opponentList.length + 1}
             onReady={() => onReady?.()}
+            // The swap phase is timed with the room's turn timer.
+            secondsLeft={secondsLeft}
             compact={layout === 'wide' && short}
             // Between the side seats, never over them (or pushing one off the screen).
             maxWidth={hasSides ? betweenSides : undefined}
@@ -363,6 +368,7 @@ export function GameTable({
             call={game.call}
             addOn={addOn !== null ? game.laidCards?.[0] : null}
             reversed={game.direction === -1}
+            onPickUp={active ? onPickUp : undefined}
         />
     );
 

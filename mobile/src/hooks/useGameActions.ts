@@ -22,7 +22,9 @@ export const EMOTE_COOLDOWN_MS = 2000;
  *   of the same value (laid together), or the index of a face-down card. Checked locally first (turn, `touchable`, `canLayCard`); the server
  *   validates again and answers `lay-card-rejected` (toasted by GameSync). Returns whether
  *   the card was sent (false: refused locally, with a toast).
- * - Auto pick-up: on your turn with no playable card it emits `draw-cards` once per state.
+ * - Auto pick-up: on your turn with no playable card it emits `draw-cards` once per state. A table
+ *   set to pick up by hand (`pickUp: 'manual'`) waits instead: `mustPickUp` is true and `pickUpPile()`
+ *   (a tap on the pile) emits it.
  * - `sendMessage(text)` with a 3 s cooldown (`canSend`).
  * - `sendEmote(emote)`: an emotion above your name for everyone (one per 2 s).
  * - `stopGame()`: the room owner ends the game for everyone (`canStop`: you own the room).
@@ -43,7 +45,8 @@ export function useGameActions() {
     // Out of turn: more of the card you just laid (until the next player moves).
     const addOn = addOnValue(game, username);
     // The room's house rules that change which cards fit.
-    const { nineOnMagic } = useRoomSettings();
+    const { nineOnMagic, pickUp } = useRoomSettings();
+    const manualPickUp = pickUp === 'manual';
     const cardRules = useMemo(() => ({ nineOnMagic }), [nineOnMagic]);
 
     const layCard = useCallback(
@@ -117,18 +120,24 @@ export function useGameActions() {
     // for; it is cleared once a draw is no longer needed, and while offline (an emit lost to
     // a disconnect is re-sent after reconnecting, if the re-synced state still needs it).
     const drawnFor = useRef<string | null>(null);
-    useEffect(() => {
-        const signature = connected ? pileDrawSignature(roomId, game, cardRules) : null;
-        if (signature === null) {
-            drawnFor.current = null;
-            return;
-        }
-        if (drawnFor.current === signature || roomId === undefined) return;
-        drawnFor.current = signature;
+    const drawSignature = connected ? pileDrawSignature(roomId, game, cardRules) : null;
+    const drawPile = useCallback(() => {
+        if (drawSignature === null || drawnFor.current === drawSignature || roomId === undefined) return;
+        drawnFor.current = drawSignature;
         socket.emit('draw-cards', { roomId, username });
         // Everyone, you too, then sees who picked up the pile (the banner during the pause after it).
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-    }, [connected, roomId, game, username, socket, cardRules]);
+    }, [drawSignature, roomId, username, socket]);
+    useEffect(() => {
+        if (drawSignature === null) {
+            drawnFor.current = null;
+            return;
+        }
+        // Picking up by hand: a tap on the pile does it (`pickUpPile`), or the turn timer.
+        if (!manualPickUp) drawPile();
+    }, [drawSignature, manualPickUp, drawPile]);
+    // Picking up by hand: nothing fits now (a second tap before the server answers is ignored by `drawPile`).
+    const mustPickUp = manualPickUp && drawSignature !== null;
 
     // Chat cooldown.
     const [canSend, setCanSend] = useState(true);
@@ -173,7 +182,7 @@ export function useGameActions() {
         if (canStop && roomId !== undefined) socket.emit('stop-game', roomId);
     }, [canStop, roomId, socket]);
 
-    return { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, roomId, canStop, stopGame, swapCards, setReady };
+    return { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, roomId, canStop, stopGame, swapCards, setReady, mustPickUp, pickUpPile: drawPile };
 }
 
 export default useGameActions;

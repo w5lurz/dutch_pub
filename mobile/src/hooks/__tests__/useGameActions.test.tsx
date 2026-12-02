@@ -20,11 +20,12 @@ const card = (value: number, color = 'hearts'): TCard => ({ name: String(value),
 
 const ROOM = 7;
 
-async function setup(game: Partial<Game>) {
+async function setup(game: Partial<Game>, rooms?: Parameters<typeof setRooms>[0]) {
     const store = configureStore({
         reducer: { user: userReducer, rooms: roomsReducer, game: gameReducer, general: generalReducer, chat: chatReducer },
     });
     store.dispatch(setUser({ id: 1, username: 'me', inGame: ROOM }));
+    if (rooms) store.dispatch(setRooms(rooms));
     store.dispatch(
         updateGame({
             userCards: { hand: [card(5), card(12)], tableFlipped: [], table: 3 },
@@ -122,9 +123,25 @@ describe('useGameActions add-ons', () => {
     });
 });
 
-describe('useGameActions auto pick-up', () => {
+/** The room you play in, with the given way of picking up (a table picks up by tap by default). */
+const roomPickingUp = (pickUp: 'auto' | 'manual') =>
+    ({
+        [ROOM]: {
+            name: 'r',
+            owner: 'me',
+            players: [{ username: 'me' }, { username: 'other' }],
+            slots: 2,
+            socketRoomId: 'game-' + ROOM,
+            visibility: 'public',
+            inGame: true,
+            settings: { pickUp },
+        },
+    }) as never;
+
+describe('useGameActions auto pick-up (a table set to Automatic)', () => {
+    const autoRoom = roomPickingUp('auto');
     it('picks up the pile once when no card can be laid, also across re-renders', async () => {
-        const { hook } = await setup({ userCards: { hand: [card(5)], tableFlipped: [], table: 3 }, laidCards: [card(13)] });
+        const { hook } = await setup({ userCards: { hand: [card(5)], tableFlipped: [], table: 3 }, laidCards: [card(13)] }, autoRoom);
         await hook.rerender({});
         await hook.rerender({});
         const draws = mockSocket.emit.mock.calls.filter(([event]) => event === 'draw-cards');
@@ -132,23 +149,48 @@ describe('useGameActions auto pick-up', () => {
     });
 
     it('does not pick up when a card can be laid', async () => {
-        await setup({ laidCards: [card(4)] });
+        await setup({ laidCards: [card(4)] }, autoRoom);
         expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
     });
 
     it('does not pick up when it is not your turn', async () => {
-        await setup({ active: false, laidCards: [card(13)] });
+        await setup({ active: false, laidCards: [card(13)] }, autoRoom);
         expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
     });
 
     it('picks up again for a new stuck state', async () => {
-        const { store } = await setup({ userCards: { hand: [card(5)], tableFlipped: [], table: 3 }, laidCards: [card(13)] });
+        const { store } = await setup({ userCards: { hand: [card(5)], tableFlipped: [], table: 3 }, laidCards: [card(13)] }, autoRoom);
         await act(async () => {
             store.dispatch(
                 updateGame({ ...store.getState().game, userCards: { hand: [card(3)], tableFlipped: [], table: 3 }, laidCards: [card(12)] }),
             );
         });
         expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'draw-cards')).toHaveLength(2);
+    });
+});
+
+describe('useGameActions picking up by tap', () => {
+    const manualRoom = roomPickingUp('manual');
+    const stuck = { userCards: { hand: [card(5)], tableFlipped: [], table: 3 }, laidCards: [card(13)] };
+
+    it('waits for a tap on the pile instead of picking up at once', async () => {
+        const { hook } = await setup(stuck, manualRoom);
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
+        expect(hook.result.current.mustPickUp).toBe(true);
+        await act(async () => {
+            hook.result.current.pickUpPile();
+            hook.result.current.pickUpPile();
+        });
+        expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'draw-cards')).toEqual([['draw-cards', { roomId: ROOM, username: 'me' }]]);
+    });
+
+    it('does not ask for a pick-up when a card fits, or out of turn', async () => {
+        const fits = await setup({ laidCards: [card(4)] }, manualRoom);
+        expect(fits.hook.result.current.mustPickUp).toBe(false);
+        const notMyTurn = await setup({ ...stuck, active: false }, manualRoom);
+        expect(notMyTurn.hook.result.current.mustPickUp).toBe(false);
+        await act(async () => notMyTurn.hook.result.current.pickUpPile());
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
     });
 });
 

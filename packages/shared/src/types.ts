@@ -28,7 +28,7 @@ export type RoomSettings = {
     showCardPowers: boolean;
     /** Colour of the card backs (deck, face-down cards, hands). */
     cardBack: CardBackColor;
-    /** Seconds each player has for a turn before it is skipped; 0 = no timer. */
+    /** Seconds each player has for a turn before it is skipped (and for the swap phase); 0 = no timer. */
     turnTimer: TurnTimer;
     /** House rule: a 9 ("You lose") may be laid on a magic card (true: the base game). */
     nineOnMagic: boolean;
@@ -38,7 +38,16 @@ export type RoomSettings = {
     decks: DeckCount;
     /** A player whose app is gone: 'wait' (the turn timer decides) or 'skip' them after a few seconds. */
     awayPlayers: AwayPlayers;
+    /**
+     * With no card that fits: 'auto' picks up the pile at once; 'manual' waits for a tap on the pile
+     * (the turn timer, when on, picks it up when time runs out). The default is 'manual'; missing from an
+     * older server's room: that server picks up automatically ('auto').
+     */
+    pickUp: PickUpMode;
 };
+
+/** How a player with no card that fits picks up the pile. */
+export type PickUpMode = 'auto' | 'manual';
 
 /** What a table does with a player whose app is gone (disconnected). */
 export type AwayPlayers = 'wait' | 'skip';

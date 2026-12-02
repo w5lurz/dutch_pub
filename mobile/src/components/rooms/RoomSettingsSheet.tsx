@@ -25,7 +25,16 @@ export type RoomSettingsSheetProps = {
     visibility?: RoomVisibility;
     /** Sends the new visibility to the server (`update-room-settings`). */
     onVisibilityChange?: (visibility: RoomVisibility) => void;
+    /** The number of seats; with `onSlotsChange` the owner can change it (not below `minSlots`, the players seated). */
+    slots?: number;
+    minSlots?: number;
+    /** Sends the new number of seats to the server (`update-room-settings`). */
+    onSlotsChange?: (slots: number) => void;
 };
+
+/** A table seats 2 to 8 players (the server checks the same). */
+const MIN_SEATS = 2;
+const MAX_SEATS = 8;
 
 /** Waiting-room sheet with the room's settings: switches for the owner, read-only for the others. */
 export function RoomSettingsSheet({
@@ -38,6 +47,9 @@ export function RoomSettingsSheet({
     disabled = false,
     visibility,
     onVisibilityChange,
+    slots,
+    minSlots = MIN_SEATS,
+    onSlotsChange,
 }: RoomSettingsSheetProps) {
     const { t } = useTranslation();
     const visibilityOptions = useVisibilityOptions();
@@ -49,6 +61,13 @@ export function RoomSettingsSheet({
     // The same for the visibility (`base`: the room's visibility when it was switched).
     const [pendingVisibility, setPendingVisibility] = useState<{ base?: RoomVisibility; value: RoomVisibility } | null>(null);
     const shownVisibility = pendingVisibility && pendingVisibility.base === visibility ? pendingVisibility.value : visibility;
+    // The same for the number of seats.
+    const [pendingSlots, setPendingSlots] = useState<{ base?: number; value: number } | null>(null);
+    const shownSlots = pendingSlots && pendingSlots.base === slots ? pendingSlots.value : slots;
+    // Not fewer seats than players seated (bots included).
+    const slotOptions = Array.from({ length: MAX_SEATS - MIN_SEATS + 1 }, (_, i) => MIN_SEATS + i)
+        .filter(value => value >= minSlots || value === shownSlots)
+        .map(value => ({ label: String(value), value }));
 
     useEffect(() => {
         if (!pending) return;
@@ -60,6 +79,11 @@ export function RoomSettingsSheet({
         const timer = setTimeout(() => setPendingVisibility(null), PENDING_TIMEOUT_MS);
         return () => clearTimeout(timer);
     }, [pendingVisibility]);
+    useEffect(() => {
+        if (!pendingSlots) return;
+        const timer = setTimeout(() => setPendingSlots(null), PENDING_TIMEOUT_MS);
+        return () => clearTimeout(timer);
+    }, [pendingSlots]);
 
     const changeVisibility = (next: RoomVisibility) => {
         setPendingVisibility({ base: visibility, value: next });
@@ -71,9 +95,15 @@ export function RoomSettingsSheet({
         onChange(next);
     };
 
+    const changeSlots = (next: number) => {
+        setPendingSlots({ base: slots, value: next });
+        onSlotsChange?.(next);
+    };
+
     const close = () => {
         setPending(null);
         setPendingVisibility(null);
+        setPendingSlots(null);
         onClose();
     };
 
@@ -96,6 +126,18 @@ export function RoomSettingsSheet({
                         options={visibilityOptions}
                         value={shownVisibility}
                         onChange={changeVisibility}
+                        disabled={!canEdit || disabled}
+                    />
+                ) : null}
+                {shownSlots !== undefined && !canEdit ? (
+                    <ReadOnlySetting label={t('rooms.slots')} value={String(shownSlots)} />
+                ) : shownSlots !== undefined && onSlotsChange ? (
+                    <ChoiceRow
+                        label={t('rooms.slots')}
+                        description={t('rooms.slotsDescription')}
+                        options={slotOptions}
+                        value={shownSlots}
+                        onChange={changeSlots}
                         disabled={!canEdit || disabled}
                     />
                 ) : null}

@@ -30,6 +30,9 @@ Run before a release, with the backend reachable from all devices. Mix platforms
 ### Rooms
 
 - [ ] Create a public and a private room (2 to 8 slots; 5–8 players: the seats around the table, portrait and sideways); guests can't join private rooms.
+- [ ] Table settings → Players: the owner changes the seats before the start (counts below the players seated aren't offered); the others see it read-only.
+- [ ] House rules → Picking up: Tap. With nothing that fits, the laid pile glows and a tap picks it up; with a turn timer, waiting picks it up when time runs out.
+- [ ] With a turn timer, the swap phase counts down too; when it runs out, everyone not ready is, and play starts.
 - [ ] Join, leave, delete (owner only), start (owner, 2+ players): every device updates without a refresh.
 - [ ] The server refuses what the app hides (e.g. two phones racing for the last seat): a full room, a started game, a second room, a guest in a private room each show a message.
 - [ ] Room settings: set "Show card powers" off when creating a room; the owner changes it in the room's Settings sheet and every player's room card shows it right away; other players see it read-only; after the start it can't be changed.

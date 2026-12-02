@@ -62,6 +62,18 @@ describe('PileArea messages', () => {
             </GestureHandlerRootView>,
         );
 
+    it('picking up by tap: the pile is a button, and the pill says to tap it', async () => {
+        const onPickUp = jest.fn();
+        await piles({ turnOf: null, onPickUp });
+        expect(screen.getByText('Nothing fits – tap to pick up the pile')).toBeTruthy();
+        await fireEvent.press(screen.getByRole('button', { name: 'Pick up the pile' }));
+        expect(onPickUp).toHaveBeenCalledTimes(1);
+        // Otherwise the pile is no button.
+        await piles({ turnOf: null });
+        expect(screen.queryByTestId('pick-up-pile')).toBeNull();
+        expect(screen.getByText('Your turn')).toBeTruthy();
+    });
+
     it("says who was called while it is the called player's turn: the stronger amber pill", async () => {
         await piles({ call: { by: 'Julcsi', target: 'Lacika' } });
         expect(screen.getByTestId('call-pill')).toBeTruthy();

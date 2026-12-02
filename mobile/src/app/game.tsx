@@ -27,7 +27,8 @@ export default function GameScreen() {
     // Turn order for the seats: the room's player list (the server takes turns in that order).
     const roomPlayers = useAppSelector(state => (inGame !== undefined ? state.rooms[inGame]?.players : undefined));
     const playerOrder = useMemo(() => roomPlayers?.map(player => player.username), [roomPlayers]);
-    const { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, canStop, stopGame, swapCards, setReady } = useGameActions();
+    const { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, canStop, stopGame, swapCards, setReady, mustPickUp, pickUpPile } =
+        useGameActions();
     const lastGameEnd = useAppSelector(state => state.general.lastGameEnd);
     const winner = useAppSelector(state => state.general.winner);
     // Chosen avatars from the room (kept current by the server); yours from your account, so a
@@ -92,6 +93,8 @@ export default function GameScreen() {
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={setReady}
+                // A table picking up by hand, with nothing that fits: a tap on the pile picks it up.
+                onPickUp={mustPickUp ? pickUpPile : undefined}
                 cardRules={cardRules}
                 tableSeed={inGame}
             />

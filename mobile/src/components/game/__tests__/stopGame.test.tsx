@@ -49,4 +49,11 @@ describe('SwapPanel', () => {
         expect(screen.queryByTestId('swap-ready')).toBeNull();
         expect(screen.getByText('2 / 3 ready')).toBeTruthy();
     });
+
+    it('shows the swap time left when the table has a turn timer', async () => {
+        const { rerender } = await render(<SwapPanel ready={false} readyCount={1} playerCount={3} onReady={jest.fn()} secondsLeft={12} />);
+        expect(screen.getByText('12s')).toBeTruthy();
+        await rerender(<SwapPanel ready={false} readyCount={1} playerCount={3} onReady={jest.fn()} />);
+        expect(screen.queryByTestId('turn-countdown')).toBeNull();
+    });
 });

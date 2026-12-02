@@ -111,10 +111,11 @@ export interface ClientToServerEvents {
     /** `settings` is optional; missing or invalid values get the defaults (`DEFAULT_ROOM_SETTINGS`). */
     'create-room': (room: { name: string; owner: string; slots: number; visibility: string; settings?: Partial<RoomSettings> }) => void;
     /**
-     * Owner only, before the game starts. Keys left out keep their current value. On success
-     * the server broadcasts `rooms-listed`; otherwise the sender gets `action-rejected`.
+     * Owner only, before the game starts. Keys left out keep their current value; `slots` (2-8)
+     * not below the players seated. On success the server broadcasts `rooms-listed`; otherwise
+     * the sender gets `action-rejected`.
      */
-    'update-room-settings': (payload: { roomId: number; settings?: Partial<RoomSettings>; visibility?: 'public' | 'private' }) => void;
+    'update-room-settings': (payload: { roomId: number; settings?: Partial<RoomSettings>; visibility?: 'public' | 'private'; slots?: number }) => void;
     'delete-room': (roomId: number) => void;
     'join-room': (payload: { username: string; roomId: number }) => void;
     'leave-room': (payload: { username: string; roomId: number }) => void;
