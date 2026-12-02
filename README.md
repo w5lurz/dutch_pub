@@ -119,3 +119,7 @@ I built Holland Pub working closely with an AI coding assistant ([Claude Code](h
 The project started as a React web app and was rebuilt as a React Native / Expo app. The web version is now built from the same codebase.
 
 The card artwork has its own license, described in [`mobile/assets/cards/LICENSE.md`](mobile/assets/cards/LICENSE.md). The animal avatars are original drawings made for this project.
+
+## License
+
+© 2026. All rights reserved. The code is shared for viewing only.
