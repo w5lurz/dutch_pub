@@ -36,6 +36,10 @@ const roomIdOf = username =>
 
 export const ROOM_NAME_MAX = 40;
 
+/** A table seats this many players (the owner included). */
+export const MIN_SEATS = 2;
+export const MAX_SEATS = 8;
+
 /** Checks a `create-room` request (as the app's Create room form): returns the error message, or null. */
 export const createRoomError = (socket, { name, owner, slots, visibility } = {}) => {
     const error = identityError(socket, owner);
@@ -47,7 +51,7 @@ export const createRoomError = (socket, { name, owner, slots, visibility } = {})
     }
     // Table names are seen by everyone: no links in them either.
     if (containsLink(name)) return 'A room name cannot be a web address.';
-    if (![2, 3, 4].includes(slots)) return 'A room has 2, 3 or 4 seats.';
+    if (!Number.isInteger(slots) || slots < MIN_SEATS || slots > MAX_SEATS) return 'A room has 2 to 8 seats.';
     if (!ROOM_VISIBILITIES.includes(visibility)) return 'A room is public or private.';
     if (Object.keys(roomsList).length >= maxRooms()) return 'The server is full right now. Please try again in a few minutes.';
     return null;
@@ -309,8 +313,15 @@ const rebindPlayer = socket => {
     });
 };
 
-/** Decks for a game: the room's choice, or auto (2 with 4 players, else 1). */
-export const deckCount = (settings, playerCount) => settings.decks || (playerCount > 3 ? 2 : 1);
+/** One deck deals 9 cards each to at most this many players (52 cards: 5 players leave 7 in the deck). */
+const ONE_DECK_MAX_PLAYERS = 5;
+
+/**
+ * Decks for a game: the room's choice, or auto (2 with 4 or more players, else 1). One deck can't
+ * deal to 6 or more, so they always get 2, whatever the room chose.
+ */
+export const deckCount = (settings, playerCount) =>
+    playerCount > ONE_DECK_MAX_PLAYERS ? 2 : settings.decks || (playerCount > 3 ? 2 : 1);
 
 /** How long a running game waits for its disconnected owner before it is stopped (env for tests). */
 const OWNER_GONE_MS = Number(process.env.OWNER_GONE_MS ?? 120000);

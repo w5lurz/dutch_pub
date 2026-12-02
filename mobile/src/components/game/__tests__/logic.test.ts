@@ -128,10 +128,20 @@ describe('seatPositions', () => {
         expect(seats(['a', 'b'], 'me', 'wide')).toEqual(['a:left', 'b:right']);
     });
 
-    it('handles no opponents, duplicates and more than 3 opponents', () => {
+    it('seats 5-8 players around the table: several down each side, clockwise', () => {
+        const others = (count: number) => ['me', ...'abcdefg'.slice(0, count)];
+        expect(seats(others(4), 'me', 'portrait')).toEqual(['a:left', 'b:top-left', 'c:top-right', 'd:right']);
+        expect(seats(others(4), 'me', 'wide')).toEqual(['a:left', 'b:top-left', 'c:top-right', 'd:right']);
+        expect(seats(others(5), 'me', 'portrait')).toEqual(['a:left', 'b:left', 'c:top', 'd:right', 'e:right']);
+        expect(seats(others(6), 'me', 'wide')).toEqual(['a:left', 'b:left', 'c:top-left', 'd:top-right', 'e:right', 'f:right']);
+        expect(seats(others(7), 'me', 'portrait')).toEqual(['a:left', 'b:left', 'c:left', 'd:top', 'e:right', 'f:right', 'g:right']);
+        expect(seats(others(7), 'me', 'wide')).toEqual(['a:left', 'b:left', 'c:top-left', 'd:top', 'e:top-right', 'f:right', 'g:right']);
+    });
+
+    it('handles no opponents, duplicates and more than 7 opponents', () => {
         expect(seats(['me'], 'me', 'portrait')).toEqual([]);
         expect(seats(['me', 'a', 'a'], 'me', 'portrait')).toEqual(['a:top']);
-        expect(seats(['me', 'a', 'b', 'c', 'd'], 'me', 'wide')).toEqual(['a:left', 'b:top', 'c:top', 'd:right']);
+        expect(seats(['me', ...'abcdefgh'], 'me', 'wide')).toEqual(['a:left', 'b:top', 'c:top', 'd:top', 'e:top', 'f:top', 'g:top', 'h:right']);
     });
 });
 

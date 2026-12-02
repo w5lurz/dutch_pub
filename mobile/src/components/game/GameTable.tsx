@@ -26,11 +26,11 @@ import { WinBanner } from './WinBanner';
 import { PileArea } from './PileArea';
 import { addOnValue } from './addOn';
 import { PlayerBoard } from './PlayerBoard';
-import { Seat } from './Seat';
+import { Seat, useSmallSeatWidth } from './Seat';
 import { ShotGlass, type Point } from './ShotGlass';
 import { StopGameButton } from './StopGameButton';
 import { SwapPanel } from './SwapPanel';
-import { seatPositions, type SeatPosition } from './seats';
+import { CROWDED_OPPONENTS, seatPositions, type SeatPosition } from './seats';
 import { LampButton } from './LampButton';
 import { Moth } from './Moth';
 import { DayVisitors } from './DayVisitors';
@@ -93,6 +93,16 @@ export type GameTableProps = {
 const SHORT_HEIGHT = 600;
 /** Below this window height the portrait pile column uses smaller cards (it stacks three cards). */
 const COLUMN_SHORT_HEIGHT = 800;
+/** Portrait side seats' distance from the screen's edges (share of its width); 5+ players: nearer. */
+const SIDE_PADDING = 0.1;
+const CROWDED_SIDE_PADDING = 0.025;
+/** 5+ players sideways: the side seats' distance from the screen's edges (dp). */
+const WIDE_CROWDED_EDGE = 12;
+/** 5+ players: the gap between the seats down a side (portrait, sideways). */
+const CROWDED_SEAT_GAP = 10;
+const WIDE_CROWDED_SEAT_GAP = 6;
+/** Sideways with two seats down each side: where they start (share of the screen's height). */
+const WIDE_STACK_TOP = 0.15;
 /** The shot glass's diameter, and its gap to the winner's seat. */
 const GLASS_SIZE = 52;
 const GLASS_GAP = 10;
@@ -244,8 +254,15 @@ export function GameTable({
 		setAceCall({ card: card as TCard | Cards, cardIndex });
 		return false;
 	};
+	// 5+ players: small seats, several down each side.
+	const crowded = seats.length >= CROWDED_OPPONENTS;
+	// More than one seat down each side (7-8 players).
+	const sideStacks = seats.filter((seat) => seat.position === 'left').length > 1;
+	const smallSeatWidth = useSmallSeatWidth();
+	// Play goes up the left side: the first left seat is the lowest (drawn last).
+	const leftUpward = [...seats].reverse();
 	const seatAt = (position: SeatPosition) =>
-		seats
+		(position === 'left' ? leftUpward : seats)
 			.filter((seat) => seat.position === position)
 			.map((seat) => (
 				// Measured for the winner's shot glass.
@@ -270,10 +287,20 @@ export function GameTable({
 						avatarId={avatars?.[seat.name]}
 						// A phone turned sideways: the top seat in one row, close to the table's edge.
 						compact={layout === 'wide' && short}
+						small={crowded}
 					/>
 				</View>
 			));
 	const hasSides = seats.some((seat) => seat.position === 'left' || seat.position === 'right');
+	// Portrait side columns: in from the screen's edges, onto the table (its rim is a few percent
+	// in). Small seats (5+ players) stay nearer the edges: the piles need the middle.
+	const sidePadding = Math.round(window.width * (crowded ? CROWDED_SIDE_PADDING : SIDE_PADDING));
+	// The room between the side seats (the swap panel must not cover them).
+	const betweenSides = crowded
+		? layout === 'portrait'
+			? window.width - 2 * (sidePadding + smallSeatWidth) - 8
+			: window.width - 2 * (smallSeatWidth + WIDE_CROWDED_EDGE) - insets.left - insets.right - 16
+		: Math.round(window.width * (layout === 'wide' ? 0.42 : 0.56));
 	// Portrait with seats beside the piles (4 players): the piles stand in a column between the
 	// side seats (at the table's edges), so they need little width.
 	const pilesColumn = layout === 'portrait' && hasSides;
@@ -294,7 +321,7 @@ export function GameTable({
 			onReady={() => onReady?.()}
 			compact={layout === 'wide' && short}
 			// Between the side seats, never over them (or pushing one off the screen).
-			maxWidth={hasSides ? Math.round(window.width * (layout === 'wide' ? 0.42 : 0.56)) : undefined}
+			maxWidth={hasSides ? betweenSides : undefined}
 		/>
 	) : (
 		<PileArea
@@ -334,6 +361,8 @@ export function GameTable({
 					<CardDragProvider>
 						<View
 							className={`flex-row items-start justify-around px-2 ${layout === 'wide' && short ? 'pt-2' : 'pt-1'}`}
+							// Sideways with 5+ players: the top seats between the side columns (they reach up high).
+							style={crowded && layout === 'wide' && hasSides ? { paddingHorizontal: smallSeatWidth + WIDE_CROWDED_EDGE } : undefined}
 							accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
 						>
 							{seatAt('top-left')}
@@ -346,12 +375,12 @@ export function GameTable({
 						{layout === 'portrait' && hasSides ? (
 							// The side seats at the table's edges, the pile column in the middle.
 							// In from the screen's edges, onto the table (its rim is a few percent in), the same on both sides.
-							<View className="flex-1 flex-row items-center justify-between" style={{ minHeight: 0, paddingHorizontal: Math.round(window.width * 0.1) }}>
-								{seatAt('left')}
+							<View className="flex-1 flex-row items-center justify-between" style={{ minHeight: 0, paddingHorizontal: sidePadding }}>
+								<View style={crowded ? { gap: CROWDED_SEAT_GAP } : undefined}>{seatAt('left')}</View>
 								<View className="flex-1 items-center" style={{ minWidth: 0 }}>
 									{piles}
 								</View>
-								{seatAt('right')}
+								<View style={crowded ? { gap: CROWDED_SEAT_GAP } : undefined}>{seatAt('right')}</View>
 							</View>
 						) : (
 							// While swapping, drawn above your board: on a short window the panel may reach over
@@ -396,17 +425,24 @@ export function GameTable({
 							// same margin left and right: a camera cut-out on one side made the seats lopsided.
 							<View
 								pointerEvents="box-none"
-								className="absolute flex-row items-center justify-between"
+								className={`absolute flex-row justify-between ${sideStacks ? 'items-start' : 'items-center'}`}
 								style={{
 									top: -insets.top,
 									bottom: -insets.bottom,
 									left: -insets.left,
 									right: -insets.right,
-									paddingHorizontal: Math.max(insets.left, insets.right) + Math.round(window.width * 0.012),
+									paddingHorizontal: Math.max(insets.left, insets.right) + (crowded ? WIDE_CROWDED_EDGE : Math.round(window.width * 0.012)),
+									// Two seats down each side (7-8 players): from near the top, clear of the
+									// buttons in the bottom corners (chat, stop game, lamp).
+									...(sideStacks ? { paddingTop: insets.top + Math.round(window.height * WIDE_STACK_TOP) } : null),
 								}}
 							>
-								<View pointerEvents="box-none">{seatAt('left')}</View>
-								<View pointerEvents="box-none">{seatAt('right')}</View>
+								<View pointerEvents="box-none" style={crowded ? { gap: WIDE_CROWDED_SEAT_GAP } : undefined}>
+									{seatAt('left')}
+								</View>
+								<View pointerEvents="box-none" style={crowded ? { gap: WIDE_CROWDED_SEAT_GAP } : undefined}>
+									{seatAt('right')}
+								</View>
 							</View>
 						) : null}
 					</CardDragProvider>
