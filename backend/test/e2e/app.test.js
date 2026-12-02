@@ -882,7 +882,7 @@ describe('a pause after picking up the pile', () => {
         await paused?.stop();
     });
 
-    test('everyone sees who picked up the pile; the next turn waits for the pause', async () => {
+    test('everyone sees who picks up the pile, the pile still on the table; then it goes to their hand and the next turn starts', async () => {
         // One card on the pile (not a 10: that would clear it).
         const { on, next } = seats();
         const hand = views[on.name].userCards.hand;
@@ -896,19 +896,24 @@ describe('a pause after picking up the pile', () => {
         const drawn = Promise.all([waitFor(on.socket, 'cards-drawn'), waitFor(next.socket, 'cards-drawn')]);
         next.socket.emit('draw-cards', { roomId, username: next.name });
         const [[onView], [nextView]] = await drawn;
+        const handBefore = views[next.name].userCards.hand.length;
         for (const view of [onView, nextView]) {
             assert.deepEqual(view.pickedUp, { username: next.name, count: 1 });
             assert.equal(view.turnTimeLeft, null, 'no clock during the pause');
+            assert.equal(view.laidCards?.length, 1, 'the pile stays on the table during the pause');
         }
-        assert.equal(onView.active, true, 'the turn passed to the first player');
+        assert.equal(nextView.userCards.hand.length, handBefore, 'not in the hand yet');
+        assert.equal(onView.active, false, 'the turn passes after the pause');
 
         // No moves during the pause.
         on.socket.emit('draw-cards', { roomId, username: on.name });
         assert.equal((await waitFor(on.socket, 'action-rejected'))[0], 'Wait a moment, the pile is being picked up.');
 
-        // Then the turn starts, with its clock.
-        const [after] = await waitFor(on.socket, 'game-updated', 2000);
+        // Then the pile goes to the hand, and the next turn starts, with its clock.
+        const [[after], [afterNext]] = await Promise.all([waitFor(on.socket, 'game-updated', 2000), waitFor(next.socket, 'game-updated', 2000)]);
         assert.equal(after.pickedUp, null);
+        assert.equal(after.laidCards, null);
+        assert.equal(afterNext.userCards.hand.length, handBefore + 1);
         assert.equal(after.active, true);
         assert.ok(after.turnTimeLeft > 0, 'the clock runs');
     });

@@ -167,15 +167,23 @@ export default function TablePreview() {
     };
 
     // Picks up the laid pile into your hand (as when you cannot play).
-    const pickUp = () =>
-        setGame({
-            ...game,
-            userCards: {
-                ...game.userCards,
-                hand: [...game.userCards.hand, ...(game.laidCards ?? [])].sort((a, b) => a.value - b.value),
-            },
-            laidCards: null,
-        });
+    // Like the server: the pile stays on the table during the banner, then goes to your hand.
+    const pickUp = () => {
+        setGame({ ...game, pickedUp: { username: 'test', count: game.laidCards?.length ?? 0 } });
+        setTimeout(
+            () =>
+                setGame(current => ({
+                    ...current,
+                    userCards: {
+                        ...current.userCards,
+                        hand: [...current.userCards.hand, ...(current.laidCards ?? [])].sort((a, b) => a.value - b.value),
+                    },
+                    laidCards: null,
+                    pickedUp: null,
+                })),
+            5000,
+        );
+    };
 
     // Swap phase: as right after the deal (opponents get ready one by one when you are).
     const startSwap = () => setGame({ ...game, phase: 'swap', ready: false, laidCards: null, burntCards: null });

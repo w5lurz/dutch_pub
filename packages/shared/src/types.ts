@@ -165,7 +165,10 @@ export type Game = {
     ready?: boolean;
     /** Set while a missed blind card lies on top of the pile (no moves meanwhile). */
     blindMiss?: BlindMiss | null;
-    /** Set during the pause after a pick-up (no moves, no clock meanwhile; the next player is already marked active). */
+    /**
+     * Set during the pause of a pick-up (no moves, no clock meanwhile): the pile is still on the table
+     * and its player still marked active; when it ends, the pile goes to their hand and the next player is on.
+     */
     pickedUp?: PickedUp | null;
     /** Games in a row at this table, this one included (the most of any player here): empty cans on the table from 2. Missing (older servers): 1. */
     streak?: number;

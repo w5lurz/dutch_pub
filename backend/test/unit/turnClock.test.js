@@ -131,11 +131,17 @@ describe('turn timer', () => {
         const io = fakeIo();
         startTurnClock(io, ROOM_ID, game);
         mock.timers.tick(15000);
+        assert.ok(io.sent.some(([, event]) => event === 'cards-drawn'), 'everyone sees the pick-up');
+        assert.ok(!io.sent.some(([, event]) => event === 'turn-timed-out'), 'not a skipped turn');
+        // During the pause the pile stays on the table, for everyone to see what didn't fit.
+        assert.deepEqual(game.pickedUp, { username: 'a', count: 2 });
+        assert.equal(game.laidCards.length, 2);
+        assert.equal(activeName(game), 'a');
+        mock.timers.tick(5000);
+        assert.equal(game.pickedUp, null);
         assert.equal(game.laidCards, null);
         assert.deepEqual(game.players.a.userCards.hand.map(c => c.value), [3, 5, 13]);
         assert.equal(activeName(game), 'b');
-        assert.ok(io.sent.some(([, event]) => event === 'cards-drawn'), 'everyone sees the pick-up');
-        assert.ok(!io.sent.some(([, event]) => event === 'turn-timed-out'), 'not a skipped turn');
     });
 
     test('mustPickUp: only with a pile, cards in hand or face up and none that fits; a face-down card may be tried', () => {
