@@ -105,6 +105,15 @@ cd mobile && npm install && npm start    # Expo dev server
 
 Secrets come only from environment variables. `.env` files are never committed and never copied into the Docker image.
 
+## How it was built
+
+I built Holland Pub working closely with an AI coding assistant ([Claude Code](https://claude.com/claude-code)), which is why many commits carry a `Co-Authored-By: Claude` line. The workflow:
+
+- **Design first.** I designed the app myself: the game and its rules, the features, the screens and how they should feel. Before each larger piece of work, I talked the plan through with the assistant until it was concrete.
+- **Planning the execution together.** For each feature we decided how to carry it out: as independent tasks for parallel sub-agents, or as a chain of tasks that build on each other. Large changes, like the port from the web app to React Native, were planned in written phases before any code was written.
+- **Clear pillars.** We fixed early what must never be compromised: the server is the single source of truth for the game, secrets stay out of the code and the repository, every change comes with tests, and all user-facing text is translated. These rules guided every task.
+- **I stay the one who decides.** I review the changes, test them on real devices and with a group of closed-beta testers, give feedback, and decide what ships. Deployment, the production server and the store releases are mine to run.
+
 ## Background
 
 The project started as a React web app and was rebuilt as a React Native / Expo app. The web version is now built from the same codebase.
