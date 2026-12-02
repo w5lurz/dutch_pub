@@ -1,4 +1,4 @@
-import { canLayCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
+import { canLayCard, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
 import { emptySocketRoom, games, modifyRooms, roomById, roomsList } from './rooms.js';
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { identityError } from './socketAuth.js';
@@ -82,6 +82,11 @@ export const watchAwayPlayers = (io, roomId, game) => {
                     if (markReady(game, username)) startTurnClock(io, roomId, game);
                 } else {
                     if (activeName(game) !== username) return;
+                    // Nothing of theirs fits: they pick up the pile (as the app would do for them).
+                    if (mustPickUp(game, username)) {
+                        performDraw(io, roomId, username);
+                        return;
+                    }
                     timeOutTurn(game);
                     io.to(`game-${roomId}`).emit('turn-skipped-away', username);
                     startTurnClock(io, roomId, game);
@@ -100,6 +105,50 @@ export const clearTurnClock = game => {
     turnClocks.delete(game);
     game.turnEndsAt = null;
     game.turnTime = null;
+};
+
+/**
+ * Whether `username` must pick up the pile in `game`: there is a pile and none of their cards fits
+ * it (a face-down card always may be tried). A timed-out or skipped turn picks it up then, so a
+ * table where the pile is picked up by hand can't be dodged by waiting.
+ */
+export const mustPickUp = (game, username) => {
+    const cards = game.players[username]?.userCards;
+    if (!cards || !game.laidCards?.length) return false;
+    const view = { hand: cards.hand ?? [], tableFlipped: present(cards.tableFlipped), table: present(cards.table).length };
+    if (view.hand.length === 0 && view.tableFlipped.length === 0 && view.table === 0) return false;
+    return !hasAnyPlayableCard(view, game.laidCards, game.rules ?? {});
+};
+
+/**
+ * The swap phase of game `game` in room `roomId`, with the room's turn timer on: everyone has the
+ * turn time to swap; then whoever isn't ready yet is (their cards as they are), and play starts. The
+ * views carry the time left (`turnTimeLeft`), so the apps count down. Replaced by the turn clock once
+ * play starts (`startTurnClock`); stopped with the game (`clearTurnClock`).
+ */
+export const startSwapClock = (io, roomId, game) => {
+    clearTimeout(turnClocks.get(game));
+    turnClocks.delete(game);
+    const room = roomsList[roomId];
+    const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    if (!room || games[roomId] !== game || game.phase !== 'swap' || limit <= 0) return;
+    game.turnEndsAt = Date.now() + limit;
+    game.turnTime = limit;
+    turnClocks.set(
+        game,
+        setTimeout(() => {
+            turnClocks.delete(game);
+            if (games[roomId] !== game || game.phase !== 'swap') return;
+            let started = false;
+            Object.keys(game.players)
+                .filter(username => !game.players[username].ready)
+                .forEach(username => {
+                    if (markReady(game, username)) started = true;
+                });
+            if (started) startTurnClock(io, roomId, game);
+            sendUiDataToSocket(io, roomsList[roomId] ?? room, game, 'game-updated');
+        }, limit),
+    );
 };
 
 /**
@@ -140,6 +189,12 @@ export const startTurnClock = (io, roomId, game) => {
         setTimeout(() => {
             turnClocks.delete(game);
             if (games[roomId] !== game || game.blindMiss || game.pickedUp) return;
+            // Nothing of theirs fits (a table where the pile is picked up by hand): time picks it up.
+            const onTurn = activeName(game);
+            if (onTurn && mustPickUp(game, onTurn)) {
+                performDraw(io, roomId, onTurn);
+                return;
+            }
             const skipped = timeOutTurn(game);
             if (!skipped) return;
             io.to(`game-${roomId}`).emit('turn-timed-out', skipped);
@@ -149,25 +204,43 @@ export const startTurnClock = (io, roomId, game) => {
     );
 };
 
+/** `username` takes the laid pile into their hand, and the next player is on (after a called player: the one after them). */
+const takePile = (game, username) => {
+    const userCards = game.players[username].userCards;
+    userCards.hand = [...(userCards.hand ?? []), ...(game.laidCards ?? [])].sort((a, b) => a.value - b.value);
+    game.laidCards = null;
+    game.call = null;
+    game.addOnBy = null;
+    setActivePlayerNext(game);
+};
+
 /**
- * Someone just picked up the pile (`count` cards) in game `game` of room `roomId`, and the next
- * player is set: everyone sees who it was (`game.pickedUp`) for `PICK_UP_PAUSE_MS` before that turn
- * starts (no moves, no clock, no bot meanwhile). Nothing to see (an empty pile) or no pause: the turn starts at once.
+ * `username` (on turn) picks up the pile in game `game` of room `roomId`. First everyone sees the
+ * pile still on the table and who picks it up (`game.pickedUp`) for `PICK_UP_PAUSE_MS` (no moves,
+ * no clock, no bot meanwhile); then the cards go to their hand and the next turn starts
+ * (`finishPickUpPause`). Nothing to see (an empty pile) or no pause: all at once.
  */
-const pauseAfterPickUp = (io, roomId, game, username, count) => {
+const pickUpPile = (io, roomId, game, username) => {
+    const count = game.laidCards?.length ?? 0;
     if (PICK_UP_PAUSE_MS <= 0 || count === 0) {
+        takePile(game, username);
         startTurnClock(io, roomId, game);
         return;
     }
     clearTurnClock(game);
+    // An Ace's call or an add-on is over: the pick-up is all that's shown now.
+    game.call = null;
+    game.addOnBy = null;
     game.pickedUp = { username, count };
     setTimeout(() => finishPickUpPause(io, roomId, game), PICK_UP_PAUSE_MS).unref?.();
 };
 
-/** Ends the pause after a pick-up (`pauseAfterPickUp`): the next turn starts. Nothing when the game is gone. */
+/** Ends the pause of a pick-up (`pickUpPile`): the pile goes to its player's hand, the next turn starts. Nothing when the game is gone. */
 export const finishPickUpPause = (io, roomId, game) => {
     if (games[roomId] !== game || !game.pickedUp) return;
+    const { username } = game.pickedUp;
     game.pickedUp = null;
+    takePile(game, username);
     startTurnClock(io, roomId, game);
     if (roomsList[roomId]) sendUiDataToSocket(io, roomsList[roomId], game, 'game-updated');
 };
@@ -180,13 +253,7 @@ export const finishBlindMiss = (io, roomId, game) => {
     if (games[roomId] !== game || !game.blindMiss) return;
     const { username } = game.blindMiss;
     game.blindMiss = null;
-    const count = game.laidCards.length;
-    game.players[username].userCards.hand = [...game.laidCards].sort((a, b) => a.value - b.value);
-    game.laidCards = null;
-    game.call = null;
-    game.addOnBy = null;
-    setActivePlayerNext(game);
-    pauseAfterPickUp(io, roomId, game, username, count);
+    pickUpPile(io, roomId, game, username);
     if (roomsList[roomId]) sendUiDataToSocket(io, roomsList[roomId], game, 'cards-drawn');
 };
 
@@ -435,20 +502,15 @@ export const performLay = async (io, roomId, username, validation, { cardIndex, 
     }
 };
 
-/** `username` (on turn) picks up the pile; the next player is on. Players' `draw-cards` and bots both come here. */
+/**
+ * `username` (on turn) picks up the pile: everyone sees it on the table during the pause, then it
+ * goes to their hand and the next player is on (`pickUpPile`). Players' `draw-cards`, the turn
+ * timer and bots all come here.
+ */
 export const performDraw = (io, roomId, username) => {
-    const currentRoom = roomsList[roomId];
     const currentGame = games[roomId];
-    const userCards = currentGame.players[username].userCards;
-    const count = currentGame.laidCards?.length ?? 0;
-    userCards.hand = [...(userCards.hand ?? []), ...(currentGame.laidCards ?? [])].sort((a, b) => a.value - b.value);
-    currentGame.laidCards = null;
-    // The next player is on (after a called player: the one after them), once everyone saw the pick-up.
-    currentGame.call = null;
-    currentGame.addOnBy = null;
-    setActivePlayerNext(currentGame);
-    pauseAfterPickUp(io, roomId, currentGame, username, count);
-    sendUiDataToSocket(io, currentRoom, currentGame, 'cards-drawn');
+    pickUpPile(io, roomId, currentGame, username);
+    sendUiDataToSocket(io, roomsList[roomId], currentGame, 'cards-drawn');
 };
 
 export const game = io => {

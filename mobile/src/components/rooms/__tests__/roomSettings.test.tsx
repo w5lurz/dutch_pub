@@ -8,7 +8,7 @@ import { ChoiceRow, SettingRow } from '@/components/ui';
 import { CreateRoomModal } from '../CreateRoomModal';
 import { RoomCard } from '../RoomCard';
 import { RoomSettingsSheet } from '../RoomSettingsSheet';
-import { useRoomSettings } from '@/hooks/useRoomSettings';
+import { roomSettingsOf, useRoomSettings } from '@/hooks/useRoomSettings';
 import type { RoomPermissions } from '@/hooks/useRooms';
 import roomsReducer, { setRooms } from '@/store/roomsSlice';
 import userReducer, { setUser } from '@/store/userSlice';
@@ -108,6 +108,20 @@ describe('RoomSettingsSheet', () => {
         expect(screen.getByLabelText('Card backs: Red')).toBeTruthy();
         expect(screen.getByText('House rules')).toBeTruthy();
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('lets the owner change the number of seats, not below the players seated', async () => {
+        const onSlotsChange = jest.fn();
+        const view = await render(<RoomSettingsSheet {...props} canEdit onChange={jest.fn()} slots={4} minSlots={3} onSlotsChange={onSlotsChange} />);
+        expect(screen.getByRole('radio', { name: '4' })).toBeSelected();
+        expect(screen.queryByRole('radio', { name: '2' })).toBeNull();
+        expect(screen.getByRole('radio', { name: '8' })).toBeTruthy();
+        await fireEvent.press(screen.getByRole('radio', { name: '6' }));
+        expect(onSlotsChange).toHaveBeenCalledWith(6);
+        // Shown at once, before the server's broadcast.
+        expect(screen.getByRole('radio', { name: '6' })).toBeSelected();
+        await view.rerender(<RoomSettingsSheet {...props} canEdit={false} onChange={jest.fn()} slots={6} minSlots={3} onSlotsChange={onSlotsChange} />);
+        expect(screen.getByLabelText('Players: 6')).toBeTruthy();
     });
 
     it('lets the owner switch the room between private and public', async () => {
@@ -273,6 +287,16 @@ describe('RoomCard', () => {
         );
         expect(screen.getByRole('button', { name: 'View settings of table Pub' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    });
+});
+
+describe('roomSettingsOf', () => {
+    it('picks up by tap by default, but automatically on a room from an older server (no pickUp)', () => {
+        expect(roomSettingsOf(undefined).pickUp).toBe('manual');
+        expect(roomSettingsOf({ ...DEFAULT_ROOM_SETTINGS }).pickUp).toBe('manual');
+        expect(roomSettingsOf({ ...DEFAULT_ROOM_SETTINGS, pickUp: 'auto' }).pickUp).toBe('auto');
+        const { pickUp: _left, ...older } = DEFAULT_ROOM_SETTINGS;
+        expect(roomSettingsOf(older).pickUp).toBe('auto');
     });
 });
 

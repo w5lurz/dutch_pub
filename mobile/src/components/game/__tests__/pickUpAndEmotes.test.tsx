@@ -11,16 +11,16 @@ import { WinBanner } from '../WinBanner';
 import { cansFor, MAX_CANS } from '../TableCans';
 
 describe('PickUpBanner', () => {
-    it("says who picked up the pile and how many cards", async () => {
+    it("says who picks up the pile and how many cards", async () => {
         await render(<PickUpBanner pickedUp={{ username: 'Julcsi', count: 3 }} username="me" />);
         expect(screen.getByText('Julcsi', { includeHiddenElements: true })).toBeTruthy();
-        expect(screen.getByText(/picked up the pile!/, { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.getByText(/picks up the pile!/, { includeHiddenElements: true })).toBeTruthy();
         expect(screen.getByText('3 cards', { includeHiddenElements: true })).toBeTruthy();
     });
 
     it('says "You" for your own pick-up', async () => {
         await render(<PickUpBanner pickedUp={{ username: 'me', count: 1 }} username="me" />);
-        expect(screen.getByText('You picked up the pile!', { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.getByText('You pick up the pile!', { includeHiddenElements: true })).toBeTruthy();
         expect(screen.getByText('1 card', { includeHiddenElements: true })).toBeTruthy();
     });
 });

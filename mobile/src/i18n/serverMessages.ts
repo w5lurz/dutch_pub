@@ -11,6 +11,9 @@ type ServerKey = keyof (typeof en)['server'];
 const loose = i18n as unknown as { t: (key: string, options?: Record<string, string>) => string };
 
 const EXACT: Record<string, ServerKey> = {
+    'A room has 2 to 8 seats.': 'roomSeats',
+    'More players sit at this table already.': 'roomTooSmall',
+    // Older servers.
     'A room has 2, 3 or 4 seats.': 'roomSeats',
     'A room is public or private.': 'roomVisibility',
     'At least 2 players are needed to start.': 'twoPlayersNeeded',

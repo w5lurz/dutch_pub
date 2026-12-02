@@ -17,6 +17,7 @@ import { useEmotes } from '@/lib/emotes';
 import { useCardSize, type CardSize, type TableLayout } from './cardSize';
 import { AvatarAnchors } from './emoteAnchors';
 import { HandFan } from './HandFan';
+import { PlayingCard } from './PlayingCard';
 import { Rotated } from './Rotated';
 import type { SeatPosition } from './seats';
 import { stackOffset, TableStacks, tableSpots, useTableStacksWidth } from './TableStacks';
@@ -156,6 +157,11 @@ type SeatProps = {
     secondsLeft?: number | null;
     /** Called by an Ace (and on turn now): an amber glow and a "Called" tag under the name. */
     called?: boolean;
+    /**
+     * A table of 5+ (`CROWDED_OPPONENTS`): a small upright seat wherever it sits, so several fit
+     * down each side. The avatar with the hand as one numbered card back, the name, the stacks.
+     */
+    small?: boolean;
 };
 
 /**
@@ -193,12 +199,45 @@ function AwayTag() {
 /** An away player's avatar, name and cards: faded. */
 const AWAY_OPACITY = 0.4;
 
-/** Cards of a seat, by where it is. */
-const SIZES: Record<'top' | 'side' | 'sidePortrait', { stacks: CardSize; fit: number }> = {
+/** Cards of a seat, by where it is (`small`: every seat at a table of 5+). */
+const SIZES: Record<'top' | 'side' | 'sidePortrait' | 'small', { stacks: CardSize; fit: number }> = {
     top: { stacks: 'xs', fit: 10 },
     side: { stacks: 'xs', fit: 8 },
     sidePortrait: { stacks: 'xxs', fit: 8 },
+    small: { stacks: 'xxs', fit: 8 },
 };
+
+/** Width of a small seat (5+ players): its three table stacks side by side. */
+export function useSmallSeatWidth(): number {
+    return useTableStacksWidth(SIZES.small.stacks, 3);
+}
+
+/**
+ * A small seat's hand (5+ players): one card back with the number of cards on it, instead of a
+ * fan (there is no room for one). Faded with no cards.
+ */
+function HandCount({ count, size }: { count: number; size: CardSize }) {
+    const { height } = useCardSize(size);
+    return (
+        <View accessible accessibilityLabel={i18n.t('game.cardsInHand', { count })} style={{ opacity: count === 0 ? 0.45 : 1 }}>
+            <PlayingCard faceDown size={size} decorative />
+            <View pointerEvents="none" style={StyleSheet.absoluteFill} className="items-center justify-center">
+                <Text
+                    testID="hand-count"
+                    style={{
+                        color: '#ffffff',
+                        fontWeight: '800',
+                        fontSize: Math.max(11, Math.round(height * 0.38)),
+                        textShadowColor: 'rgba(0, 0, 0, 0.8)',
+                        textShadowRadius: 3,
+                    }}
+                >
+                    {count}
+                </Text>
+            </View>
+        </View>
+    );
+}
 
 /**
  * An opponent's seat at the table: avatar (green glow while on turn), name, their hand as
@@ -207,21 +246,25 @@ const SIZES: Record<'top' | 'side' | 'sidePortrait', { stacks: CardSize; fit: nu
  * text stays upright. Seats have no background: they sit directly on the table. A player whose
  * app isn't connected (`away`) is faded, with a "Not here" tag.
  */
-export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false }: SeatProps) {
+export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false, small = false }: SeatProps) {
     const { labelStyle, nameColors } = useTableTheme();
-    const side = position === 'left' || position === 'right';
-    const sizes = SIZES[side ? (layout === 'portrait' ? 'sidePortrait' : 'side') : 'top'];
+    // Small seats are upright wherever they sit: laid out like a top seat.
+    const side = !small && (position === 'left' || position === 'right');
+    const sizes = SIZES[small ? 'small' : side ? (layout === 'portrait' ? 'sidePortrait' : 'side') : 'top'];
     const spots = tableSpots(opponent.tableFlipped, opponent.table, opponent.spots);
     const { width: cardWidth, height: cardHeight } = useCardSize(sizes.stacks);
+    const { width: xsWidth } = useCardSize('xs');
     const stacksWidth = useTableStacksWidth(sizes.stacks, spots.length);
+    const smallWidth = useSmallSeatWidth();
     const stacksHeight = cardHeight + stackOffset(cardWidth);
-    const rotate = position === 'left' ? 90 : position === 'right' ? -90 : 0;
+    const rotate = side ? (position === 'left' ? 90 : -90) : 0;
     const active = !!opponent.active;
     const called = active && calledProp;
     const away = !!opponent.away;
     const dim = away ? { opacity: AWAY_OPACITY } : undefined;
     const danger = isCloseToWinning(opponent.hand + opponent.tableFlipped.length + opponent.table);
-    const avatarSize = Math.max(24, Math.round(cardWidth * 0.8));
+    // Small seats keep the avatar of a normal top seat (their cards are smaller).
+    const avatarSize = Math.max(24, Math.round((small ? xsWidth : cardWidth) * 0.8));
     // Side seats get a fixed width. Portrait: the turned cards plus a margin (they share the column).
     // Wide: just the avatar and name (the cards sit beside them), scaled with the cards: ~74dp on a
     // phone turned sideways (a wider column pushed the cards toward the piles), 104dp on tablets.
@@ -248,7 +291,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
             accessibilityLabel={summary}
             numberOfLines={side ? 2 : 1}
             className="text-xs font-semibold"
-            style={[{ maxWidth: side ? sideWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }, dim]}
+            style={[{ maxWidth: side ? sideWidth : small ? smallWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }, dim]}
         >
             {ready ? <Text style={{ color: '#16a34a', fontWeight: '800' }}>✓ </Text> : null}
             {name}
@@ -275,6 +318,23 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
             </View>
         ) : null;
 
+    if (small) {
+        // Upright and narrow (the stacks' width): avatar and hand count, the name, the stacks.
+        return (
+            <View className="items-center gap-1" style={{ width: smallWidth }}>
+                <View className="flex-row items-center gap-1.5">
+                    {avatarView}
+                    <View style={dim}>
+                        <HandCount count={opponent.hand} size={sizes.stacks} />
+                    </View>
+                </View>
+                {nameText}
+                {countdown}
+                {tag}
+                {stacks}
+            </View>
+        );
+    }
     if (!side && compact) {
         // One row: avatar over the name, then the hand and the stacks.
         return (

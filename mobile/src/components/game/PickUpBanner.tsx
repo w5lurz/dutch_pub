@@ -11,9 +11,9 @@ type PickUpBannerProps = {
 };
 
 /**
- * Shown to everyone during the pause after a pick-up (`game.pickedUp`, a few seconds): who picked
- * up the pile and how many cards, big over the upper part of the table. Big pick-ups get the
- * librarian instead (`Librarian`).
+ * Shown to everyone during the pause of a pick-up (`game.pickedUp`, a few seconds; the pile is still
+ * on the table, it goes to the hand when the banner goes): who picks up the pile and how many cards,
+ * big over the upper part of the table. Big pick-ups get the librarian instead (`Librarian`).
  */
 export function PickUpBanner({ pickedUp, username }: PickUpBannerProps) {
     const you = pickedUp.username === username;

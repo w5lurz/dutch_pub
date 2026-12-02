@@ -21,8 +21,8 @@ export const BOT_NAMES = [
     '🤖 Queen Bee',
 ];
 
-/** At most this many bots in a room (with 4 seats there is always one human). */
-export const MAX_BOTS = 3;
+/** At most this many bots in a room (with 8 seats there is always one human). */
+export const MAX_BOTS = 7;
 
 /** How long a bot "thinks" before a move (ms), so the game feels played, not instant. Env for tests. */
 const THINK_MIN_MS = Number(process.env.BOT_THINK_MIN_MS ?? 900);

@@ -7,11 +7,8 @@ import { BottomSheet, Button, SegmentedControl, TextField } from '@/components/u
 import type { NewRoom, RoomVisibility } from '@/hooks/useRooms';
 import { RoomSettingsFields, useVisibilityOptions } from './RoomSettingsFields';
 
-const SLOT_OPTIONS = [
-	{ label: '2', value: 2 },
-	{ label: '3', value: 3 },
-	{ label: '4', value: 4 },
-] as const;
+/** A table seats 2 to 8 players (the server checks the same). */
+const SLOT_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ label: String(value), value }));
 
 export type CreateRoomModalProps = {
 	visible: boolean;

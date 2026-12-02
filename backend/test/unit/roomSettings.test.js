@@ -37,6 +37,7 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { showCardPowers: false } }), {
             settings: settings({ showCardPowers: false, cardBack: 'red', turnTimer: 30 }),
             visibility: 'public',
+            slots: 2,
         });
     });
 
@@ -44,7 +45,7 @@ describe('validateRoomSettingsUpdate', () => {
         setUpRoom({ settings: settings({ showCardPowers: false, cardBack: 'blue', turnTimer: 60 }) });
         assert.deepEqual(
             validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { showCardPowers: 'yes', cardBack: 'green', turnTimer: 45, mirror: true } }),
-            { settings: settings({ showCardPowers: false, cardBack: 'blue', turnTimer: 60 }), visibility: 'public' },
+            { settings: settings({ showCardPowers: false, cardBack: 'blue', turnTimer: 60 }), visibility: 'public', slots: 2 },
         );
     });
 
@@ -52,6 +53,7 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { cardBack: 'blue' } }), {
             settings: settings({ showCardPowers: true, cardBack: 'blue', turnTimer: 30 }),
             visibility: 'public',
+            slots: 2,
         });
     });
 
@@ -59,6 +61,7 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { cardBack: 'green' } }), {
             settings: settings({ showCardPowers: true, cardBack: 'red', turnTimer: 30 }),
             visibility: 'public',
+            slots: 2,
         });
     });
 
@@ -67,6 +70,7 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: {} }), {
             settings: settings({ showCardPowers: true, cardBack: 'red', turnTimer: 30 }),
             visibility: 'public',
+            slots: 2,
         });
     });
 
@@ -80,6 +84,7 @@ describe('validateRoomSettingsUpdate', () => {
             assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { turnTimer } }), {
                 settings: settings({ showCardPowers: true, cardBack: 'red', turnTimer }),
                 visibility: 'public',
+                slots: 2,
             });
         }
     });
@@ -88,6 +93,7 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, visibility: 'private' }), {
             settings: settings({ showCardPowers: true, cardBack: 'red', turnTimer: 30 }),
             visibility: 'private',
+            slots: 2,
         });
         setUpRoom({ visibility: 'private' });
         assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, visibility: 'public' }).visibility, 'public');
@@ -102,6 +108,21 @@ describe('validateRoomSettingsUpdate', () => {
         assert.deepEqual(validateRoomSettingsUpdate(otherSocket, { roomId: ROOM_ID, visibility: 'private' }), {
             error: 'Only the room owner can do that.',
         });
+    });
+
+    test('lets the owner change the number of seats before the game: 2-8, not below the players seated', () => {
+        assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots: 8 }).slots, 8);
+        assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots: 2 }).slots, 2);
+        assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { turnTimer: 15 } }).slots, 2, 'kept when missing');
+        for (const slots of [1, 9, 4.5, '5', null]) {
+            assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots }), { error: 'A room has 2 to 8 seats.' });
+        }
+        setUpRoom({ slots: 4, players: [{ username: 'a', socketId: ownerSocket.id }, { username: 'b', socketId: otherSocket.id }, { username: '🤖 Lady Luck', socketId: null, bot: true }] });
+        assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots: 2 }), { error: 'More players sit at this table already.' });
+        assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots: 3 }).slots, 3);
+        assert.deepEqual(validateRoomSettingsUpdate(otherSocket, { roomId: ROOM_ID, slots: 5 }), { error: 'Only the room owner can do that.' });
+        setUpRoom({ inGame: true });
+        assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, slots: 5 }), { error: 'Settings cannot be changed after the game has started.' });
     });
 
     test('rejects anyone but the owner', () => {

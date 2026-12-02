@@ -40,10 +40,14 @@ describe('room rules (the server checks what the app only hides)', () => {
             assert.equal(createRoomError(owner, { ...valid, owner: 'owner' }), 'You are in a room already.');
             assert.equal(createRoomError(player, { ...valid, owner: 'player' }), 'You are in a room already.');
         });
-        test('needs a name, 2-4 seats and a visibility', () => {
+        test('needs a name, 2-8 seats and a visibility', () => {
             assert.match(createRoomError(outsider, { ...valid, name: '  ' }), /name/);
             assert.match(createRoomError(outsider, { ...valid, name: 'x'.repeat(41) }), /name/);
-            assert.equal(createRoomError(outsider, { ...valid, slots: 5 }), 'A room has 2, 3 or 4 seats.');
+            assert.equal(createRoomError(outsider, { ...valid, slots: 9 }), 'A room has 2 to 8 seats.');
+            assert.equal(createRoomError(outsider, { ...valid, slots: 1 }), 'A room has 2 to 8 seats.');
+            assert.equal(createRoomError(outsider, { ...valid, slots: 4.5 }), 'A room has 2 to 8 seats.');
+            assert.equal(createRoomError(outsider, { ...valid, slots: '5' }), 'A room has 2 to 8 seats.');
+            assert.equal(createRoomError(outsider, { ...valid, slots: 8 }), null);
             assert.equal(createRoomError(outsider, { ...valid, visibility: 'secret' }), 'A room is public or private.');
         });
         test('not when the server is full (MAX_ROOMS, default 300)', () => {

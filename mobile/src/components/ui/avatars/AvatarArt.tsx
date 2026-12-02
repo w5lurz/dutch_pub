@@ -68,6 +68,23 @@ function Smile({ y, w = 7, cx = 50, color = INK }: { y: number; w?: number; cx?:
     return <Path d={d} stroke={color} strokeWidth={2.4} strokeLinecap="round" fill="none" />;
 }
 
+/** The rabbit's mouth over its teeth: a small smile, turned down when angry (gritted teeth). */
+function RabbitMouth() {
+    const angry = useContext(MoodContext) === 'angry';
+    return (
+        <G>
+            <Rect x={46.5} y={angry ? 71.5 : 72} width={7} height={angry ? 5 : 6} rx={1.5} fill={WHITE} stroke={INK} strokeWidth={1} />
+            <Path d={angry ? 'M43 74 Q50 68 57 74' : 'M44 70 Q50 74 56 70'} stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />
+        </G>
+    );
+}
+
+/** The frog's wide mouth: a smile, turned down when angry. */
+function FrogMouth() {
+    const angry = useContext(MoodContext) === 'angry';
+    return <Path d={angry ? 'M32 70 Q50 56 68 70' : 'M30 62 Q50 78 70 62'} stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />;
+}
+
 /** Drawn over the whole face for some moods: red cheeks of anger, a drop of relief. */
 export function MoodOverlay() {
     const mood = useContext(MoodContext);
@@ -181,8 +198,7 @@ const Rabbit = () => (
         <Circle cx={50} cy={60} r={27} fill="#e8e4ef" />
         <Eyes y={57} dx={11} />
         <Ellipse cx={50} cy={66} rx={3.5} ry={2.6} fill="#e0707f" />
-        <Rect x={46.5} y={72} width={7} height={6} rx={1.5} fill={WHITE} stroke={INK} strokeWidth={1} />
-        <Path d="M44 70 Q50 74 56 70" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />
+        <RabbitMouth />
         <Cheeks y={69} dx={17} />
     </G>
 );
@@ -222,7 +238,7 @@ const Frog = () => (
         <Circle cx={32} cy={33} r={7.5} fill={WHITE} />
         <Circle cx={68} cy={33} r={7.5} fill={WHITE} />
         <Eyes y={34} dx={18} r={4.2} />
-        <Path d="M30 62 Q50 78 70 62" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+        <FrogMouth />
         <Cheeks y={64} dx={26} />
         <Circle cx={46} cy={52} r={1.3} fill={INK} />
         <Circle cx={54} cy={52} r={1.3} fill={INK} />

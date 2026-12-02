@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions } from 'react-native';
 import i18n from '@/i18n';
 
 import { Avatar, BottomSheet, Button } from '@/components/ui';
@@ -15,15 +15,24 @@ export type AceCallSheetProps = {
     onCancel: () => void;
 };
 
+/** From this many other players (5+ at the table) the names stand in two columns. */
+const TWO_COLUMNS_FROM = 4;
+
 /**
  * After an Ace ("Call Next") is dropped on the pile: pick the player who must lay a magic card
- * (or pick up the pile). Play then goes on from them.
+ * (or pick up the pile). Play then goes on from them. With many players the names stand in two
+ * columns and scroll when the window is short (a phone turned sideways).
  */
 export function AceCallSheet({ visible, players, avatars, onCall, onCancel }: AceCallSheetProps) {
+    const { height } = useWindowDimensions();
+    const twoColumns = players.length >= TWO_COLUMNS_FROM;
     return (
         <BottomSheet visible={visible} title={i18n.t('game.ace.title')} onClose={onCancel} closeLabel={i18n.t('game.ace.keep')}>
             <Text className="text-sm text-gray-700">{i18n.t('game.ace.text')}</Text>
-            <View className="gap-2">
+            <ScrollView
+                style={{ maxHeight: Math.round(height * 0.45), flexGrow: 0 }}
+                contentContainerClassName={twoColumns ? 'flex-row flex-wrap justify-between gap-y-2' : 'gap-2'}
+            >
                 {players.map(player => (
                     <Pressable
                         key={player}
@@ -32,12 +41,15 @@ export function AceCallSheet({ visible, players, avatars, onCall, onCancel }: Ac
                         testID={`call-${player}`}
                         onPress={() => onCall(player)}
                         className="min-h-12 flex-row items-center gap-3 rounded-md border border-gray-300 bg-gray-50 px-3 py-2 active:bg-gray-200"
+                        style={twoColumns ? { width: '48.5%' } : undefined}
                     >
                         <Avatar username={player} avatar={avatars?.[player]} size={32} />
-                        <Text className="flex-1 text-base font-semibold text-gray-900">{player}</Text>
+                        <Text numberOfLines={1} className="flex-1 text-base font-semibold text-gray-900">
+                            {player}
+                        </Text>
                     </Pressable>
                 ))}
-            </View>
+            </ScrollView>
             <Button label={i18n.t('game.ace.keep')} variant="gray" onPress={onCancel} />
         </BottomSheet>
     );

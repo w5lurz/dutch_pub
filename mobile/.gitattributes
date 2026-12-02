@@ -1,0 +1,4 @@
+# Config plugins are part of the native fingerprint (runtime of the OTA updates): keep them
+# byte-for-byte as built (LF), or a checkout with core.autocrlf=true changes the runtime and
+# updates stop reaching the installed apps (happened 2026-12-02 after a merge).
+plugins/** text eol=lf

@@ -41,11 +41,12 @@ const VALUES = [3, 4, 5, 6, 7, 0, 9, 10, 11, 12, 13, 14, 2];
 const deal = (count: number, offset = 0): Cards =>
     Array.from({ length: count }, (_, i) => card(VALUES[(i + offset) % VALUES.length], SUITS[(i + offset) % SUITS.length]));
 
-const OPPONENT_NAMES = ['Julcsi', 'lacika', 'Bence'];
+/** Up to 7 opponents (a table seats 8). */
+const OPPONENT_NAMES = ['Julcsi', 'lacika', 'Bence', 'Csilla', 'Dani', 'Emese', 'Feri'];
 const HAND_SIZES = [0, 3, 8, 15];
 /** Opponents' hand sizes: a few cards, or so many that the fans compress ("×N"). */
-const OPPONENT_HANDS = { few: [3, 7, 5], many: [9, 14, 20] };
-/** Turn order for the seats: you first, so Julcsi sits next (left with 4 players). */
+const OPPONENT_HANDS = { few: [3, 7, 5, 2, 4, 6, 1], many: [9, 14, 20, 11, 16, 12, 18] };
+/** Turn order for the seats: you first, so Julcsi sits next (left, at the bottom, with 4+ players). */
 const PLAYER_ORDER = ['test', ...OPPONENT_NAMES];
 /** Chosen avatars of the mock players (UI-PLAN.md U6); the others get the one generated from their name. */
 const AVATARS = { lacika: 'owl' };
@@ -58,6 +59,8 @@ function mockGame(opponents: number, handSize: number, piles: boolean, yourTurn:
             table: 3,
             tableFlipped: i === 1 ? deal(2, 7) : deal(3, 4 + i),
             active: !yourTurn && i === 0,
+            // With 6+ opponents one of them isn't connected (the "Not here" tag).
+            ...(i === 5 ? { away: true } : {}),
         };
     });
     return {
@@ -86,8 +89,8 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string }>();
-    const [opponents, setOpponents] = useState(() => Math.min(3, Math.max(1, Number(params.opponents) || 2)));
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string }>();
+    const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
     const [yourTurn, setYourTurn] = useState(params.turn !== 'other');
@@ -103,6 +106,8 @@ export default function TablePreview() {
     const [winner, setWinner] = useState<string | null>(null);
     // The ashtray's cigarettes (by night): another seed, other cigarettes.
     const [tableSeed, setTableSeed] = useState(1);
+    // A table picking up by tap: the laid pile glows on your turn and a tap picks it up.
+    const [tapToPickUp, setTapToPickUp] = useState(params.tap === '1');
 
     if (!__DEV__) return <Redirect href="/" />;
 
@@ -162,15 +167,23 @@ export default function TablePreview() {
     };
 
     // Picks up the laid pile into your hand (as when you cannot play).
-    const pickUp = () =>
-        setGame({
-            ...game,
-            userCards: {
-                ...game.userCards,
-                hand: [...game.userCards.hand, ...(game.laidCards ?? [])].sort((a, b) => a.value - b.value),
-            },
-            laidCards: null,
-        });
+    // Like the server: the pile stays on the table during the banner, then goes to your hand.
+    const pickUp = () => {
+        setGame({ ...game, pickedUp: { username: 'test', count: game.laidCards?.length ?? 0 } });
+        setTimeout(
+            () =>
+                setGame(current => ({
+                    ...current,
+                    userCards: {
+                        ...current.userCards,
+                        hand: [...current.userCards.hand, ...(current.laidCards ?? [])].sort((a, b) => a.value - b.value),
+                    },
+                    laidCards: null,
+                    pickedUp: null,
+                })),
+            5000,
+        );
+    };
 
     // Swap phase: as right after the deal (opponents get ready one by one when you are).
     const startSwap = () => setGame({ ...game, phase: 'swap', ready: false, laidCards: null, burntCards: null });
@@ -242,6 +255,7 @@ export default function TablePreview() {
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={ready}
+                onPickUp={tapToPickUp && game.active && game.laidCards?.length ? pickUp : undefined}
             />
             <View className="absolute right-2 top-2 items-end gap-1" pointerEvents="box-none">
                 <Chip
@@ -250,7 +264,7 @@ export default function TablePreview() {
                 />
                 {panelOpen ? (
                     <View className="items-end gap-1">
-                        <Chip label={`Opponents: ${opponents}`} onPress={() => rebuild({ opponents: (opponents % 3) + 1 })} />
+                        <Chip label={`Opponents: ${opponents}`} onPress={() => rebuild({ opponents: (opponents % OPPONENT_NAMES.length) + 1 })} />
                         <Chip
                             label={`Hand: ${HAND_SIZES[handIndex]}`}
                             onPress={() => rebuild({ handIndex: (handIndex + 1) % HAND_SIZES.length })}
@@ -261,6 +275,7 @@ export default function TablePreview() {
                         <Chip label={showCardPowers ? 'Powers: shown' : 'Powers: hidden'} onPress={() => setShowCardPowers(!showCardPowers)} />
                         <Chip label={`Backs: ${cardBack}`} onPress={() => setCardBack(cardBack === 'red' ? 'blue' : 'red')} />
                         <Chip label="Pick up pile" onPress={pickUp} />
+                        <Chip label={tapToPickUp ? 'Pick-up: tap' : 'Pick-up: auto'} onPress={() => setTapToPickUp(on => !on)} />
                         <Chip label="Swap phase" onPress={startSwap} />
                         <Chip label="Blind miss" onPress={blindMiss} />
                         <Chip label={game.turnTimeLeft != null ? 'Timer: on' : 'Timer: off'} onPress={toggleTimer} />

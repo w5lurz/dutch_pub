@@ -77,6 +77,16 @@ describe('Seat', () => {
         expect(screen.getAllByLabelText('Face-down card')).toHaveLength(7);
     });
 
+    it('small (5+ players): upright on a side, the hand as one numbered card back instead of a fan', async () => {
+        await render(<Seat name="anna" opponent={anna} position="left" layout="portrait" small />);
+        expect(screen.getByLabelText('anna, on turn: 4 in hand, 2 face-up, 3 face-down')).toBeTruthy();
+        expect(screen.getByLabelText('4 cards in hand')).toBeTruthy();
+        expect(screen.getByTestId('hand-count').props.children).toBe(4);
+        expect(screen.getByLabelText('5 of hearts')).toBeTruthy();
+        // No fan: only the stacks' face-down cards are read out (the numbered back is decorative).
+        expect(screen.getAllByLabelText('Face-down card')).toHaveLength(3);
+    });
+
     it('glows red for a player close to winning: a halo, and a fast orange-red glow on turn', async () => {
         const close: Opponent = { hand: 2, table: 0, tableFlipped: [card(5)], active: false };
         await render(<Seat name="cili" opponent={close} position="top" layout="portrait" />);

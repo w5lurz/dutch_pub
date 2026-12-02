@@ -3,6 +3,8 @@ import i18n from '@/i18n';
 
 import { Button } from '@/components/ui';
 
+import { TurnCountdown } from './TurnCountdown';
+
 type SwapPanelProps = {
     /** You are done swapping. */
     ready: boolean;
@@ -14,6 +16,8 @@ type SwapPanelProps = {
     compact?: boolean;
     /** At most this wide (dp): the room between the side seats, so it never covers or pushes them. */
     maxWidth?: number;
+    /** The swap time left (the room's turn timer), by the ready count; null / missing: not timed. */
+    secondsLeft?: number | null;
 };
 
 /**
@@ -21,7 +25,15 @@ type SwapPanelProps = {
  * yet): how to swap a hand card with a face-up card, and the Ready button; once you are
  * ready, how many players are. Literal colours (the table has its own palette).
  */
-export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = false, maxWidth }: SwapPanelProps) {
+export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = false, maxWidth, secondsLeft }: SwapPanelProps) {
+    const count = (
+        <View className="flex-row items-center gap-1.5">
+            <Text style={{ color: '#d1d5db', fontSize: 12, fontWeight: '600' }}>
+                {i18n.t('game.swap.readyCount', { ready: readyCount, players: playerCount })}
+            </Text>
+            {secondsLeft != null ? <TurnCountdown seconds={secondsLeft} mine /> : null}
+        </View>
+    );
     if (compact) {
         return (
             <View
@@ -34,9 +46,7 @@ export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = f
                     <Text style={{ color: '#ffffff', fontSize: 12 }}>{ready ? i18n.t('game.swap.waiting') : i18n.t('game.swap.howTo')}</Text>
                 </View>
                 <View className="items-center gap-1">
-                    <Text style={{ color: '#d1d5db', fontSize: 12, fontWeight: '600' }}>
-                        {i18n.t('game.swap.readyCount', { ready: readyCount, players: playerCount })}
-                    </Text>
+                    {count}
                     {ready ? null : <Button label={i18n.t('game.swap.ready')} variant="green" size="sm" onPress={onReady} testID="swap-ready" />}
                 </View>
             </View>
@@ -54,9 +64,7 @@ export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = f
                     ? i18n.t('game.swap.waiting')
                     : i18n.t('game.swap.howTo')}
             </Text>
-            <Text style={{ color: '#d1d5db', fontSize: 12, fontWeight: '600' }}>
-                {i18n.t('game.swap.readyCount', { ready: readyCount, players: playerCount })}
-            </Text>
+            {count}
             {ready ? null : <Button label={i18n.t('game.swap.ready')} variant="green" size="sm" onPress={onReady} testID="swap-ready" />}
         </View>
     );

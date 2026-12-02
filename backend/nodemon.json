@@ -1,0 +1,4 @@
+{
+    "watch": ["src", "../packages/shared/dist"],
+    "ext": "js,mjs,cjs,json"
+}

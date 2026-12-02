@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { normalizeRoomSettings, type TRoom, type TRooms } from '@dutch-pub/shared';
+import type { TRoom, TRooms } from '@dutch-pub/shared';
 
 import { FriendsBar, InviteSheet } from '@/components/friends';
 import { CreateRoomModal } from '@/components/rooms/CreateRoomModal';
@@ -9,6 +9,7 @@ import { GuestJoinForm } from '@/components/rooms/GuestJoinForm';
 import { RoomCard } from '@/components/rooms/RoomCard';
 import { RoomSettingsSheet } from '@/components/rooms/RoomSettingsSheet';
 import { Button, Screen } from '@/components/ui';
+import { roomSettingsOf } from '@/hooks/useRoomSettings';
 import { isInvited, isRoomVisible, useRooms, type NewRoom } from '@/hooks/useRooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, createRequestHandled, openFriends } from '@/store/friendsSlice';
@@ -55,6 +56,7 @@ export default function PlayScreen() {
         startGame,
         updateRoomSettings,
         updateRoomVisibility,
+        updateRoomSlots,
         inviteToRoom,
         withdrawInvite,
         declineInvite,
@@ -186,12 +188,15 @@ export default function PlayScreen() {
                 <RoomSettingsSheet
                     visible
                     roomName={settingsRoom.name}
-                    settings={normalizeRoomSettings(settingsRoom.settings)}
+                    settings={roomSettingsOf(settingsRoom.settings)}
                     canEdit={permissionsFor(settingsRoomId, settingsRoom).canEditSettings}
                     disabled={!connected}
                     onChange={change => updateRoomSettings(settingsRoomId, change)}
                     visibility={settingsRoom.visibility === 'public' ? 'public' : 'private'}
                     onVisibilityChange={visibility => updateRoomVisibility(settingsRoomId, visibility)}
+                    slots={settingsRoom.slots}
+                    minSlots={settingsRoom.players.length}
+                    onSlotsChange={slots => updateRoomSlots(settingsRoomId, slots)}
                     onClose={() => setSettingsRoomId(null)}
                 />
             ) : null}

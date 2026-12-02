@@ -1,7 +1,7 @@
 import { normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
 
 import { modifyRoomMessages, roomMessages } from './chat.js';
-import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, watchAwayPlayers } from './game.js';
+import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, startSwapClock, watchAwayPlayers } from './game.js';
 import { identityError } from './socketAuth.js';
 import { isBot, MAX_BOTS, newBot, readyBots } from './bots.js';
 import { endStreaks, startStreaks } from './streaks.js';
@@ -36,6 +36,10 @@ const roomIdOf = username =>
 
 export const ROOM_NAME_MAX = 40;
 
+/** A table seats this many players (the owner included). */
+export const MIN_SEATS = 2;
+export const MAX_SEATS = 8;
+
 /** Checks a `create-room` request (as the app's Create room form): returns the error message, or null. */
 export const createRoomError = (socket, { name, owner, slots, visibility } = {}) => {
     const error = identityError(socket, owner);
@@ -47,7 +51,7 @@ export const createRoomError = (socket, { name, owner, slots, visibility } = {})
     }
     // Table names are seen by everyone: no links in them either.
     if (containsLink(name)) return 'A room name cannot be a web address.';
-    if (![2, 3, 4].includes(slots)) return 'A room has 2, 3 or 4 seats.';
+    if (!Number.isInteger(slots) || slots < MIN_SEATS || slots > MAX_SEATS) return 'A room has 2 to 8 seats.';
     if (!ROOM_VISIBILITIES.includes(visibility)) return 'A room is public or private.';
     if (Object.keys(roomsList).length >= maxRooms()) return 'The server is full right now. Please try again in a few minutes.';
     return null;
@@ -129,19 +133,25 @@ export const startGameError = (socket, roomId) => {
 
 /**
  * Checks an `update-room-settings` request: the socket's user must own room `roomId` and
- * the game must not have started. Returns `{ error }` or `{ settings, visibility }` (the
+ * the game must not have started. Returns `{ error }` or `{ settings, visibility, slots }` (the
  * room's current settings with the valid values of `settings` applied, unknown keys dropped;
- * `visibility` if it is 'public' or 'private', else the room's current one).
+ * `visibility` if it is 'public' or 'private', else the room's current one; `slots`, the number of
+ * seats, when given: 2-8 and not fewer than the players seated, bots included).
  */
 export const validateRoomSettingsUpdate = (socket, payload) => {
-    const { roomId, settings, visibility } = payload ?? {};
+    const { roomId, settings, visibility, slots } = payload ?? {};
     const error = identityError(socket) ?? roomError(socket, roomId, { ownerOnly: true });
     if (error) return { error };
     const room = roomsList[roomId];
     if (room.inGame) return { error: 'Settings cannot be changed after the game has started.' };
+    if (slots !== undefined) {
+        if (!Number.isInteger(slots) || slots < MIN_SEATS || slots > MAX_SEATS) return { error: 'A room has 2 to 8 seats.' };
+        if (slots < room.players.length) return { error: 'More players sit at this table already.' };
+    }
     return {
         settings: normalizeRoomSettings(settings, normalizeRoomSettings(room.settings)),
         visibility: ROOM_VISIBILITIES.includes(visibility) ? visibility : room.visibility,
+        slots: slots ?? room.slots,
     };
 };
 
@@ -309,8 +319,15 @@ const rebindPlayer = socket => {
     });
 };
 
-/** Decks for a game: the room's choice, or auto (2 with 4 players, else 1). */
-export const deckCount = (settings, playerCount) => settings.decks || (playerCount > 3 ? 2 : 1);
+/** One deck deals 9 cards each to at most this many players (52 cards: 5 players leave 7 in the deck). */
+const ONE_DECK_MAX_PLAYERS = 5;
+
+/**
+ * Decks for a game: the room's choice, or auto (2 with 4 or more players, else 1). One deck can't
+ * deal to 6 or more, so they always get 2, whatever the room chose.
+ */
+export const deckCount = (settings, playerCount) =>
+    playerCount > ONE_DECK_MAX_PLAYERS ? 2 : settings.decks || (playerCount > 3 ? 2 : 1);
 
 /** How long a running game waits for its disconnected owner before it is stopped (env for tests). */
 const OWNER_GONE_MS = Number(process.env.OWNER_GONE_MS ?? 120000);
@@ -421,10 +438,10 @@ export const rooms = io => {
         });
 
         socket.on('update-room-settings', payload => {
-            const { error, settings, visibility } = validateRoomSettingsUpdate(socket, payload);
+            const { error, settings, visibility, slots } = validateRoomSettingsUpdate(socket, payload);
             if (rejected(socket, error)) return;
             const { roomId } = payload;
-            roomsList = { ...roomsList, [roomId]: { ...roomsList[roomId], settings, visibility } };
+            roomsList = { ...roomsList, [roomId]: { ...roomsList[roomId], settings, visibility, slots } };
             broadcastRooms(io);
         });
 
@@ -538,6 +555,8 @@ export const rooms = io => {
             readyBots(io, roomId, newGame);
             // A player whose app is away already: ready in a moment, if the table skips absent players.
             watchAwayPlayers(io, roomId, newGame);
+            // With a turn timer, the swap phase is timed too: then whoever isn't ready is, and play starts.
+            startSwapClock(io, roomId, newGame);
         });
     });
 };

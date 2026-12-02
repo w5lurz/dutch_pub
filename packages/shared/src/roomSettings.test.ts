@@ -5,7 +5,7 @@ import type { RoomSettings } from './types';
 const settings = (changes: Partial<RoomSettings> = {}): RoomSettings => ({ ...DEFAULT_ROOM_SETTINGS, ...changes });
 
 describe('normalizeRoomSettings', () => {
-    it('defaults: card powers shown, red backs, 30 s turns, the base rules, auto decks', () => {
+    it('defaults: card powers shown, red backs, 30 s turns, the base rules, auto decks, picking up by tap', () => {
         expect(DEFAULT_ROOM_SETTINGS).toEqual({
             showCardPowers: true,
             cardBack: 'red',
@@ -14,6 +14,7 @@ describe('normalizeRoomSettings', () => {
             sixReverses: false,
             decks: 0,
             awayPlayers: 'wait',
+            pickUp: 'manual',
         });
     });
 
@@ -22,7 +23,7 @@ describe('normalizeRoomSettings', () => {
     });
 
     it('keeps valid values', () => {
-        const all = { showCardPowers: false, cardBack: 'blue', turnTimer: 0, nineOnMagic: false, sixReverses: true, decks: 2, awayPlayers: 'skip' } as const;
+        const all = { showCardPowers: false, cardBack: 'blue', turnTimer: 0, nineOnMagic: false, sixReverses: true, decks: 2, awayPlayers: 'skip', pickUp: 'auto' } as const;
         expect(normalizeRoomSettings(all)).toEqual(all);
         expect(normalizeRoomSettings({ turnTimer: 15 }).turnTimer).toBe(15);
         expect(normalizeRoomSettings({ turnTimer: 60 }).turnTimer).toBe(60);
@@ -46,6 +47,7 @@ describe('normalizeRoomSettings', () => {
             { decks: 3 },
             { decks: '2' },
             { awayPlayers: 'kick' },
+            { pickUp: 'later' },
         ]) {
             expect(normalizeRoomSettings(invalid)).toEqual(DEFAULT_ROOM_SETTINGS);
         }

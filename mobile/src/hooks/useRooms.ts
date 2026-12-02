@@ -174,6 +174,14 @@ export function useRooms() {
         [socket],
     );
 
+    /** Owner only, before the game starts: the number of seats (2-8, not below the players seated). */
+    const updateRoomSlots = useCallback(
+        (roomId: number, slots: number) => {
+            socket.emit('update-room-settings', { roomId, slots });
+        },
+        [socket],
+    );
+
     /** Owner only: invites friend `username` (they get a toast, or a notification when away). */
     const inviteToRoom = useCallback((roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username }), [socket]);
     const withdrawInvite = useCallback((roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username }), [socket]);
@@ -207,6 +215,7 @@ export function useRooms() {
         startGame,
         updateRoomSettings,
         updateRoomVisibility,
+        updateRoomSlots,
         inviteToRoom,
         withdrawInvite,
         declineInvite,

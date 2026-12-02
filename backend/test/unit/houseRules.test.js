@@ -176,5 +176,10 @@ describe('number of decks', () => {
         assert.equal(deckCount(auto, 4), 2);
         assert.equal(deckCount({ ...auto, decks: 2 }, 2), 2);
         assert.equal(deckCount({ ...auto, decks: 1 }, 4), 1);
+        assert.equal(deckCount(auto, 8), 2);
+        assert.equal(deckCount({ ...auto, decks: 1 }, 5), 1);
+        // One deck can't deal 9 cards each to 6 or more players.
+        assert.equal(deckCount({ ...auto, decks: 1 }, 6), 2);
+        assert.equal(deckCount({ ...auto, decks: 1 }, 8), 2);
     });
 });
