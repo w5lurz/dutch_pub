@@ -8,7 +8,7 @@ import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setMessages } from '@/store/chatSlice';
 import { addMessage, addPage, clearChats } from '@/store/dmSlice';
-import { addUnread, clearFriends, clearUnread, setFriendOnline, setFriends } from '@/store/friendsSlice';
+import { addUnread, clearFriends, clearUnread, promptInvite, setFriendOnline, setFriends } from '@/store/friendsSlice';
 import { initialState as emptyGame, updateGame } from '@/store/gameSlice';
 import { clearNotifications, registerForPush } from '@/lib/notifications';
 import { isBlocked } from '@/lib/blockedPlayers';
@@ -163,11 +163,12 @@ export function GameSync() {
             notify('friend-accepted', 'success', i18n.t('friends.toast.accepted', { name }));
         /** A friend whose notifications are off: no toasts for their messages and invitations either. */
         const isMuted = (name: string) => friendsRef.current.some(friend => friend.username === name && friend.muted);
-        const onRoomInvited = ({ name, from }: RoomInvite) => {
+        const onRoomInvited = ({ roomId, from }: RoomInvite) => {
             // The invitation still shows on the table's card.
             if (inGameRef.current || isMuted(from)) return;
             haptic(Haptics.NotificationFeedbackType.Success);
-            notify('room-invited', 'info', i18n.t('friends.toast.invited', { name: from, room: name }), 5000);
+            // A sheet that stays until answered (a toast was easy to miss).
+            dispatch(promptInvite(roomId));
         };
         const onInviteDeclined = ({ username: name }: { username: string }) => notify('invite-declined', 'info', i18n.t('friends.toast.declined', { name }));
         const onDirectMessage = (message: DirectMessage) => {

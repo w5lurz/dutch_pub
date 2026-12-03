@@ -12,6 +12,8 @@ export type FriendsState = FriendsList & {
     createRequested: boolean;
     /** A chat was opened from the friends sheet: closing the chat opens the sheet again. */
     returnToFriends: boolean;
+    /** The table whose invitation the invitation sheet asks about (InvitedSheet), or null. */
+    invitePrompt: number | null;
 };
 
 const initialState: FriendsState = {
@@ -24,6 +26,7 @@ const initialState: FriendsState = {
     inviteAfterCreate: null,
     createRequested: false,
     returnToFriends: false,
+    invitePrompt: null,
 };
 
 /** The signed-in user's friends and requests, as the server last sent them (GameSync), and the friends sheet. */
@@ -83,6 +86,14 @@ const friendsSlice = createSlice({
         clearInviteAfterCreate(state) {
             state.inviteAfterCreate = null;
         },
+        /** Ask about the invitation to table `roomId` (it came in, or its notification was tapped). */
+        promptInvite(state, action: PayloadAction<number>) {
+            state.invitePrompt = action.payload;
+        },
+        /** Answered or put off: the invitation stays on the table's card until then. */
+        invitePromptClosed(state) {
+            state.invitePrompt = null;
+        },
     },
 });
 
@@ -99,5 +110,7 @@ export const {
     createTableFor,
     createRequestHandled,
     clearInviteAfterCreate,
+    promptInvite,
+    invitePromptClosed,
 } = friendsSlice.actions;
 export default friendsSlice.reducer;

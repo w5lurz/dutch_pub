@@ -78,6 +78,9 @@ Run before a release, with the backend reachable from all devices. Mix platforms
 - [ ] Restart the backend mid-game (Ctrl+C, start again): the app reconnects and the game goes on: same cards, same turn (it starts again with full time), the chat is still there. Rooms in the lobby are back too. The owner has 2 minutes to come back, as after a disconnect.
 - [ ] Kill and reopen the app while in a game: it goes straight back into the game.
 - [ ] Notifications (needs the Firebase setup in the build): the first game start asks for the permission (Android 13+). Put the app in the background (or close it) mid-game: when your turn comes, a "Your turn — Lay a card in <room>." notification arrives about 2 s later (after an Ace call: "<name> called you!"). With the app open: none. Opening the app clears it. Account tab → "Notifications" off: none on this phone; logging out: none either. A burn that gives you another turn sends no second one.
+- [ ] Game start: sit at a friend's table, put the app in the background, the owner starts: "The game has started — At <table>: swap your cards, then tap Ready." arrives. The owner who started gets none, nor does anyone with the app open.
+- [ ] Invitation with the app open (not in a game): a sheet "<name> invites you — Come and play at <table>." with Join (takes you to the Play tab, seated), Decline (the owner is told) and Not now (the invitation stays on the table's card). With the app away: a notification; tapping it opens the Play tab with the same sheet. It doesn't show once you sit at that table or the game started.
+- [ ] No notifications at all on a phone: after a "your turn" while away, the server log (`docker compose -f docker-compose.prod.yml logs app | grep PUSH`) gives the reason within a minute (e.g. InvalidCredentials: the Expo project has no FCM V1 key).
 
 ### Look
 

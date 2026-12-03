@@ -12,6 +12,7 @@ import { Provider } from 'react-redux';
 
 import ConnectionBanner from '@/components/ConnectionBanner';
 import { WarningSheet } from '@/components/chat';
+import { InvitedSheet } from '@/components/friends';
 import { lockPortrait } from '@/components/game/orientation';
 import Toast from '@/components/Toast';
 import UpdateRequired from '@/components/UpdateRequired';
@@ -26,7 +27,7 @@ import { initLampFlicker } from '@/lib/lampFlicker';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
 import { store, useAppDispatch, useAppSelector } from '@/store';
-import { openFriends } from '@/store/friendsSlice';
+import { openFriends, promptInvite } from '@/store/friendsSlice';
 
 // The app is portrait; only the game screen unlocks the orientation while focused
 // (`useAnyOrientationWhileFocused`). app.json allows both (`"orientation": "default"`), so this
@@ -75,9 +76,10 @@ function InGameRedirect() {
 }
 
 /**
- * Tapping a notification: a chat message opens that chat, an invitation the Play tab, a friend
- * request the Friends sheet (a "your turn" one opens the app, which goes to the game by itself).
- * Waits for the navigator.
+ * Tapping a notification: a chat message opens that chat, an invitation the Play tab with the
+ * invitation sheet (InvitedSheet), a friend request the Friends sheet (a "your turn" or "game
+ * started" one opens the app, which goes to the game by itself; its table has no invitation for
+ * you, so no sheet shows). Waits for the navigator.
  */
 function NotificationTaps() {
     const router = useRouter();
@@ -87,7 +89,10 @@ function NotificationTaps() {
         if (!navigationReady) return;
         return onNotificationTap(data => {
             if (typeof data.chatWith === 'string') router.push({ pathname: '/chat/[username]', params: { username: data.chatWith } });
-            else if (data.roomId !== undefined) router.navigate('/play');
+            else if (data.roomId !== undefined) {
+                router.navigate('/play');
+                if (typeof data.roomId === 'number') dispatch(promptInvite(data.roomId));
+            }
             else if (typeof data.friendRequest === 'string') {
                 router.navigate('/play');
                 dispatch(openFriends());
@@ -111,6 +116,7 @@ function RootLayout() {
                         <InGameRedirect />
                         <NotificationTaps />
                         <WarningSheet />
+                        <InvitedSheet />
                         <StatusBar style="light" />
                         {/* Android: hide the system navigation bar (back / home / apps); a swipe
                             up from the bottom edge shows it for a moment. */}

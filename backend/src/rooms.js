@@ -4,6 +4,7 @@ import { modifyRoomMessages, roomMessages } from './chat.js';
 import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, startSwapClock, watchAwayPlayers } from './game.js';
 import { identityError } from './socketAuth.js';
 import { isBot, MAX_BOTS, newBot, readyBots } from './bots.js';
+import { notifyGameStarted } from './push.js';
 import { endStreaks, startStreaks } from './streaks.js';
 
 /** Emits `action-rejected` and returns true when `error` is set. */
@@ -551,6 +552,8 @@ export const rooms = io => {
 
             // Send new game data to sockets
             sendUiDataToSocket(io, newRoom, newGame, 'game-started', roomId);
+            // Players whose app is away: a notification, as the swap phase waits for them.
+            notifyGameStarted(io, roomId, newRoom, socket.data.user?.username);
             // Bots swap their cards and get ready by themselves.
             readyBots(io, roomId, newGame);
             // A player whose app is away already: ready in a moment, if the table skips absent players.
