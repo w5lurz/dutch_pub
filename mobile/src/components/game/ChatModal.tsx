@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import i18n, { serverMessage } from '@/i18n';
-import { containsLink, NO_LINKS, type ChatMessage, type ReportReason } from '@dutch-pub/shared';
+import { containsLink, NO_LINKS, stickerOf, stickerText, type ChatMessage, type Emote, type ReportReason } from '@dutch-pub/shared';
 
-import { ChatRulesSheet, EmojiRow, ReportSheet } from '@/components/chat';
+import { ChatRulesSheet, ChatSticker, EmojiRow, ReportSheet } from '@/components/chat';
 import { CloseIcon } from '@/components/icons';
 import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField, useBottomBarPadding } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
@@ -35,23 +35,35 @@ const CHAT_AVATAR = 28;
 
 /** A message; tapping someone else's offers to block them (`onBlock`). */
 function MessageRow({ message, own, avatar, onBlock }: { message: ChatMessage; own: boolean; avatar?: string | null; onBlock?: () => void }) {
+	const sticker = stickerOf(message.message);
+	const shown = sticker ? i18n.t('chat.sticker', { name: i18n.t(`game.emote.${sticker}`) }) : message.message;
 	return (
 		<Pressable
 			accessible
-			accessibilityLabel={i18n.t('game.chat.messageLabel', { name: message.senderName, time: message.time, message: message.message })}
+			accessibilityLabel={i18n.t('game.chat.messageLabel', { name: message.senderName, time: message.time, message: shown })}
 			accessibilityHint={onBlock ? i18n.t('game.chat.blockHint', { name: message.senderName }) : undefined}
 			disabled={!onBlock}
 			onPress={onBlock}
 			className={`mb-2 max-w-[85%] flex-row items-end gap-2 active:opacity-70 ${own ? 'flex-row-reverse self-end' : 'self-start'}`}
 		>
-			<Avatar username={message.senderName} avatar={avatar} size={CHAT_AVATAR} />
-			<View className={`shrink rounded-lg px-3 py-2 ${own ? 'bg-blue-100' : 'bg-gray-200'}`}>
-				<View className="flex-row items-center justify-between gap-3">
-					<Text className="font-semibold text-gray-900">{message.senderName}</Text>
-					<Text className="text-xs text-gray-500">{message.time}</Text>
+			{sticker ? (
+				// A sticker: the sender's avatar making the face, big, without a bubble; name and time under it.
+				<View className={own ? 'items-end' : 'items-start'}>
+					<ChatSticker emote={sticker} username={message.senderName} avatar={avatar} />
+					<Text className="mt-0.5 text-xs text-gray-500">{`${message.senderName} · ${message.time}`}</Text>
 				</View>
-				<Text className="text-gray-900">{message.message}</Text>
-			</View>
+			) : (
+				<>
+					<Avatar username={message.senderName} avatar={avatar} size={CHAT_AVATAR} />
+					<View className={`shrink rounded-lg px-3 py-2 ${own ? 'bg-blue-100' : 'bg-gray-200'}`}>
+						<View className="flex-row items-center justify-between gap-3">
+							<Text className="font-semibold text-gray-900">{message.senderName}</Text>
+							<Text className="text-xs text-gray-500">{message.time}</Text>
+						</View>
+						<Text className="text-gray-900">{message.message}</Text>
+					</View>
+				</>
+			)}
 		</Pressable>
 	);
 }
@@ -91,6 +103,18 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 			return;
 		}
 		if (onSend(text)) setText('');
+	};
+	// A sticker tapped before the chat rules were accepted: sent once they are.
+	const [pendingSticker, setPendingSticker] = useState<Emote | null>(null);
+	// A sticker goes at once, as a message of its own (the text being written stays).
+	const sendSticker = (emote: Emote) => {
+		if (!canSend) return;
+		if (!chatRulesAccepted()) {
+			setPendingSticker(emote);
+			setRulesOpen(true);
+			return;
+		}
+		onSend(stickerText(emote));
 	};
 
 	return (
@@ -165,7 +189,10 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 									{serverMessage(NO_LINKS)}
 								</Text>
 							) : null}
-							<EmojiRow onPick={emoji => setText(current => (current.length + emoji.length <= 256 ? current + emoji : current))} />
+							<EmojiRow
+								onPick={emoji => setText(current => (current.length + emoji.length <= 256 ? current + emoji : current))}
+								stickers={username ? { username, avatar: avatars?.[username], onSticker: sendSticker } : undefined}
+							/>
 							<View className="flex-row items-center gap-2">
 								<TextField
 									accessibilityLabel={i18n.t('game.chat.sendAMessage')}
@@ -221,10 +248,16 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
 			{onReport ? <ReportSheet username={reporting} onReport={onReport} onClose={() => setReporting(null)} /> : null}
 			<ChatRulesSheet
 				visible={rulesOpen}
-				onClose={() => setRulesOpen(false)}
+				onClose={() => {
+					setRulesOpen(false);
+					setPendingSticker(null);
+				}}
 				onAccept={() => {
 					setRulesOpen(false);
-					if (onSend(text)) setText('');
+					if (pendingSticker) {
+						onSend(stickerText(pendingSticker));
+						setPendingSticker(null);
+					} else if (onSend(text)) setText('');
 				}}
 			/>
 

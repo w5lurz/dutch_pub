@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Platform, Text, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, type DirectMessage } from '@dutch-pub/shared';
+import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, stickerOf, stickerText, type DirectMessage, type Emote } from '@dutch-pub/shared';
 
-import { ChatRulesSheet, EmojiRow } from '@/components/chat';
+import { ChatRulesSheet, ChatSticker, EmojiRow } from '@/components/chat';
 import { FriendMenu } from '@/components/friends/FriendMenu';
 import Toast from '@/components/Toast';
 import { Avatar, Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
@@ -30,17 +30,29 @@ const CHAT_AVATAR = 28;
 
 function Bubble({ message, own, avatar }: { message: DirectMessage; own: boolean; avatar: string | null | undefined }) {
     const time = when(message.at);
+    const sticker = stickerOf(message.text);
+    const shown = sticker ? i18n.t('chat.sticker', { name: i18n.t(`game.emote.${sticker}`) }) : message.text;
     return (
         <View
             accessible
-            accessibilityLabel={i18n.t('chat.messageLabel', { name: message.from, time, message: message.text })}
+            accessibilityLabel={i18n.t('chat.messageLabel', { name: message.from, time, message: shown })}
             className={`mb-2 max-w-[85%] flex-row items-end gap-2 ${own ? 'flex-row-reverse self-end' : 'self-start'}`}
         >
-            <Avatar username={message.from} avatar={avatar} size={CHAT_AVATAR} />
-            <View className={`shrink rounded-2xl px-3 py-2 ${own ? 'rounded-br-sm bg-blue-100' : 'rounded-bl-sm bg-gray-200'}`}>
-                <Text className="text-base text-gray-900">{message.text}</Text>
-                <Text className={`mt-0.5 text-xs text-gray-500 ${own ? 'text-right' : ''}`}>{time}</Text>
-            </View>
+            {sticker ? (
+                // A sticker: the sender's avatar making the face, big, without a bubble.
+                <View className={own ? 'items-end' : 'items-start'}>
+                    <ChatSticker emote={sticker} username={message.from} avatar={avatar} />
+                    <Text className="mt-0.5 text-xs text-gray-500">{time}</Text>
+                </View>
+            ) : (
+                <>
+                    <Avatar username={message.from} avatar={avatar} size={CHAT_AVATAR} />
+                    <View className={`shrink rounded-2xl px-3 py-2 ${own ? 'rounded-br-sm bg-blue-100' : 'rounded-bl-sm bg-gray-200'}`}>
+                        <Text className="text-base text-gray-900">{message.text}</Text>
+                        <Text className={`mt-0.5 text-xs text-gray-500 ${own ? 'text-right' : ''}`}>{time}</Text>
+                    </View>
+                </>
+            )}
         </View>
     );
 }
@@ -70,6 +82,8 @@ export default function ChatScreen() {
     const thread = useAppSelector(state => state.dm.threads[name]);
     const [text, setText] = useState('');
     const [rulesOpen, setRulesOpen] = useState(false);
+    // A sticker tapped before the chat rules were accepted: sent once they are.
+    const [pendingSticker, setPendingSticker] = useState<Emote | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const barPadding = useBottomBarPadding();
 
@@ -108,6 +122,17 @@ export default function ChatScreen() {
         }
         socket.emit('dm-send', { to: name, text: clean });
         setText('');
+    };
+
+    // A sticker goes at once, as a message of its own.
+    const sendSticker = (emote: Emote) => {
+        if (!canWrite) return;
+        if (!chatRulesAccepted()) {
+            setPendingSticker(emote);
+            setRulesOpen(true);
+            return;
+        }
+        socket.emit('dm-send', { to: name, text: stickerText(emote) });
     };
 
     const loadEarlier = () => {
@@ -159,7 +184,7 @@ export default function ChatScreen() {
                                     {serverMessage(NO_LINKS)}
                                 </Text>
                             ) : null}
-                            <EmojiRow onPick={emoji => setText(current => (current.length + emoji.length <= DIRECT_MESSAGE_MAX_LENGTH ? current + emoji : current))} disabled={!canWrite} />
+                            <EmojiRow onPick={emoji => setText(current => (current.length + emoji.length <= DIRECT_MESSAGE_MAX_LENGTH ? current + emoji : current))} disabled={!canWrite} stickers={me ? { username: me, avatar: myAvatar, onSticker: sendSticker } : undefined} />
                             <View className="flex-row items-end gap-2">
                                 <TextField
                                     accessibilityLabel={t('chat.inputLabel', { name })}
@@ -186,9 +211,17 @@ export default function ChatScreen() {
 
                 <ChatRulesSheet
                     visible={rulesOpen}
-                    onClose={() => setRulesOpen(false)}
+                    onClose={() => {
+                        setRulesOpen(false);
+                        setPendingSticker(null);
+                    }}
                     onAccept={() => {
                         setRulesOpen(false);
+                        if (pendingSticker) {
+                            if (canWrite) socket.emit('dm-send', { to: name, text: stickerText(pendingSticker) });
+                            setPendingSticker(null);
+                            return;
+                        }
                         const clean = text.trim();
                         if (clean && canWrite) {
                             socket.emit('dm-send', { to: name, text: clean });

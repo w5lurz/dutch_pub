@@ -14,7 +14,11 @@ export type FriendsState = FriendsList & {
     returnToFriends: boolean;
     /** The table whose invitation the invitation sheet asks about (InvitedSheet), or null. */
     invitePrompt: number | null;
+    /** An invitation link that was opened (`/join/<roomId>?c=<code>`), sent once the user is in (InviteLinks). */
+    inviteLink: InviteLink | null;
 };
+
+export type InviteLink = { roomId: number; code: string };
 
 const initialState: FriendsState = {
     friends: [],
@@ -27,6 +31,7 @@ const initialState: FriendsState = {
     createRequested: false,
     returnToFriends: false,
     invitePrompt: null,
+    inviteLink: null,
 };
 
 /** The signed-in user's friends and requests, as the server last sent them (GameSync), and the friends sheet. */
@@ -53,8 +58,9 @@ const friendsSlice = createSlice({
             if (friend) friend.unread = 0;
         },
         /** Logged out, or someone else logged in. */
-        clearFriends() {
-            return initialState;
+        clearFriends(state) {
+            // An opened invitation link waits for the login, so it outlives the change of user.
+            return { ...initialState, inviteLink: state.inviteLink };
         },
         openFriends(state) {
             state.sheetOpen = true;
@@ -94,6 +100,14 @@ const friendsSlice = createSlice({
         invitePromptClosed(state) {
             state.invitePrompt = null;
         },
+        /** An invitation link was opened. */
+        openInviteLink(state, action: PayloadAction<InviteLink>) {
+            state.inviteLink = action.payload;
+        },
+        /** The server took the link (or refused it). */
+        inviteLinkHandled(state) {
+            state.inviteLink = null;
+        },
     },
 });
 
@@ -112,5 +126,7 @@ export const {
     clearInviteAfterCreate,
     promptInvite,
     invitePromptClosed,
+    openInviteLink,
+    inviteLinkHandled,
 } = friendsSlice.actions;
 export default friendsSlice.reducer;

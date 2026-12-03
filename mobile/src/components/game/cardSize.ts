@@ -1,13 +1,14 @@
 import { useWindowDimensions } from 'react-native';
 
-export type CardSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
+export type CardSize = 'xxs' | 'xs' | 'sm' | 'smPlus' | 'md' | 'lg' | 'xl';
 
 /**
  * Size relative to 'md'. At 360dp portrait (md 63dp wide): your hand md, the centre piles
  * lg (~69dp), your table stacks sm (~50dp), opponents' stacks xs (~35dp), the side seats'
- * stacks and opponents' hand fans xxs (~25dp).
+ * stacks and opponents' hand fans xxs (~25dp). 10% bigger where the table has the room (portrait
+ * with only top seats): the piles xl, your table stacks smPlus.
  */
-const SCALE: Record<CardSize, number> = { xxs: 0.4, xs: 0.56, sm: 0.8, md: 1, lg: 1.1 };
+const SCALE: Record<CardSize, number> = { xxs: 0.4, xs: 0.56, sm: 0.8, smPlus: 0.88, md: 1, lg: 1.1, xl: 1.21 };
 
 /** Height / width of a playing card (the web uses w-20 h-28). */
 export const CARD_ASPECT = 1.4;

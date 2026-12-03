@@ -8,7 +8,7 @@
 // Events: `dm-send` { to, text }, `dm-history` { with, before? } -> `dm-history`
 // { with, messages, more, before }, `dm-read` with -> `dm-read` { with } to the user's apps.
 
-import { containsLink, NO_LINKS } from '@dutch-pub/shared';
+import { chatPreview, containsLink, NO_LINKS } from '@dutch-pub/shared';
 import { Op } from 'sequelize';
 
 import db from './models/index.js';
@@ -91,7 +91,9 @@ export const messages = io => {
             [...socketsOf(io, me.id), ...socketsOf(io, other.id)].forEach(each => each.emit('dm-received', message));
             // No notification when they muted the sender (the message still arrives).
             if (isAway(io, other.username) && !(await isMuted(other.id, me.id))) {
-                const body = parsed.text.length > PUSH_TEXT ? `${parsed.text.slice(0, PUSH_TEXT - 1)}…` : parsed.text;
+                // A sticker shows as its emoji.
+                const preview = chatPreview(parsed.text);
+                const body = preview.length > PUSH_TEXT ? `${preview.slice(0, PUSH_TEXT - 1)}…` : preview;
                 await pushToPlayer(other.username, () => ({ title: me.username, body }), { chatWith: me.username });
             }
         });

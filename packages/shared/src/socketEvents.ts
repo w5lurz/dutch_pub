@@ -58,6 +58,10 @@ export interface ServerToClientEvents {
     'room-invited': (invite: RoomInvite) => void;
     /** To the owner: `username` declined the invitation to room `roomId`. */
     'invite-declined': (notice: { roomId: number; username: string }) => void;
+    /** To the owner: the table's invitation link (`url` null when the server has no PUBLIC_URL). */
+    'invite-link': (link: { roomId: number; url: string | null }) => void;
+    /** An invitation link was accepted: you are on room `roomId`'s `invited` list now. */
+    'invite-link-opened': (notice: { roomId: number }) => void;
     /** A chat message between friends, to all apps of both (the sender's too). */
     'dm-received': (message: DirectMessage) => void;
     /** Reply to `dm-history`. */
@@ -124,6 +128,12 @@ export interface ClientToServerEvents {
     /** Owner only, before the game: the bot `username` leaves the room. */
     'remove-bot': (payload: { roomId: number; username: string }) => void;
     'start-game': (roomId: number, socketId?: string) => void;
+    /** One tap: a private table with `bots` bots (1-3), named `name`, started at once (guests too). */
+    'start-practice': (payload: { name: string; bots: number }) => void;
+    /** Owner only, before the game: asks for the table's invitation link (`invite-link`). */
+    'get-invite-link': (roomId: number) => void;
+    /** Opening an invitation link (`/join/<roomId>?c=<code>`): puts you on the table's `invited` list. */
+    'open-invite-link': (payload: { roomId: number; code: string }) => void;
     /**
      * Owner only, while the game runs: ends it for everyone without a winner (not recorded on
      * the leaderboard) and removes the room. Everyone in it gets `game-stopped`; otherwise the

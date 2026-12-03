@@ -17,6 +17,8 @@ export type ButtonProps = {
     /** Extra classes for the outer Pressable (e.g. `w-full`, margins). */
     className?: string;
     accessibilityLabel?: string;
+    /** What happens on a tap, for screen readers (when the label alone doesn't say). */
+    accessibilityHint?: string;
     testID?: string;
 };
 
@@ -54,6 +56,7 @@ export function Button({
     loading = false,
     className = '',
     accessibilityLabel,
+    accessibilityHint,
     testID,
 }: ButtonProps) {
     const { text } = useTheme();
@@ -64,6 +67,7 @@ export function Button({
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? label}
+            accessibilityHint={accessibilityHint}
             accessibilityState={{ disabled: inactive, busy: loading }}
             disabled={inactive}
             onPress={onPress}

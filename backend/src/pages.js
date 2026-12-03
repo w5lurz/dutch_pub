@@ -6,8 +6,10 @@
 import express, { Router } from 'express';
 
 import { deleteAccount } from './account.js';
+import { isInviteCode } from './inviteLinks.js';
 import db from './models/index.js';
 import { limiter } from './rateLimit.js';
+import { roomById } from './rooms.js';
 import { languageOfRequest, text } from './texts.js';
 
 const User = db.user;
@@ -41,6 +43,9 @@ export const page = (title, body, language = 'en') => `<!doctype html>
   form { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; max-width: 420px; }
   label { display: grid; gap: 4px; font-weight: 600; }
   input { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .actions { display: grid; gap: 10px; max-width: 420px; margin: 20px 0; }
+  .action { display: block; text-align: center; font-weight: 600; padding: 12px; border-radius: 8px; text-decoration: none; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button { font: inherit; font-weight: 600; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--danger); color: #fff; cursor: pointer; }
   .note { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
 </style>
@@ -136,6 +141,51 @@ export const rulesHtml = () =>
 <p>How long messages and reports are kept: see the <a href="/privacy">privacy policy</a>.</p>`,
     );
 
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=hu.dutchpub.app';
+
+/** The web version's address: WEB_URL, or the first https origin in CORS_ORIGIN (the web version's). */
+export const webUrl = () => {
+    const configured = process.env.WEB_URL ?? (process.env.CORS_ORIGIN ?? '').split(',').map(origin => origin.trim()).find(origin => origin.startsWith('https://'));
+    return configured ? configured.replace(/\/+$/, '') : null;
+};
+
+/**
+ * The page an invitation link opens (inviteLinks.js): who invites you to which table, and the ways in.
+ * On Android "Open in the app" is an intent link: the app if it is installed, the Play Store if not.
+ * Elsewhere (iPhone, computer) the web version, which takes the same path.
+ */
+export const joinPageHtml = (language, { roomId, code, room, android }) => {
+    const t = (key, params) => escapeHtml(text(language, key, params));
+    const path = `join/${encodeURIComponent(roomId)}?c=${encodeURIComponent(code)}`;
+    const web = webUrl();
+    const webLink = web ? `${web}/${path}` : null;
+    const intent = `intent://${path}#Intent;scheme=dutchpub;package=hu.dutchpub.app;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL)};end`;
+    const actions = room
+        ? [
+              android ? `<a class="action primary" href="${escapeHtml(intent)}">${t('joinOpenApp')}</a>` : '',
+              webLink ? `<a class="action${android ? '' : ' primary'}" href="${escapeHtml(webLink)}">${t('joinWeb')}</a>` : '',
+              `<a class="action" href="${PLAY_STORE_URL}">${t('joinGetApp')}</a>`,
+          ]
+              .filter(Boolean)
+              .join('\n')
+        : '';
+    return page(
+        text(language, 'joinTitle'),
+        `<h1>${t('joinTitle')}</h1>
+${
+    room
+        ? `<p>${t('joinText', { owner: room.owner, room: room.name })}</p>
+<div class="actions">
+${actions}
+</div>
+<p class="muted">${t('joinHint')}</p>`
+        : `<p class="note" role="status">${t('joinGone')}</p>
+<div class="actions"><a class="action" href="${PLAY_STORE_URL}">${t('joinGetApp')}</a></div>`
+}`,
+        language,
+    );
+};
+
 const deletePageHtml = (language, message, done = false) => {
     const t = key => escapeHtml(text(language, key));
     return page(
@@ -171,6 +221,17 @@ export const pages = () => {
 
     router.get('/privacy', (req, res) => res.type('html').send(privacyPolicyHtml()));
     router.get('/rules', (req, res) => res.type('html').send(rulesHtml()));
+
+    // An invitation link (inviteLinks.js). A table that is gone, started or full shows "ask for a new link".
+    router.get('/join/:roomId', (req, res) => {
+        const { roomId } = req.params;
+        const code = typeof req.query.c === 'string' ? req.query.c : '';
+        const found = roomById(roomId);
+        const room = found && !found.inGame && found.players.length < found.slots && isInviteCode(roomId, found, code) ? found : null;
+        const android = /Android/i.test(req.get('user-agent') ?? '');
+        res.set('Cache-Control', 'no-store');
+        res.status(room ? 200 : 404).type('html').send(joinPageHtml(languageOfRequest(req), { roomId, code, room, android }));
+    });
 
     router.get('/account/delete', (req, res) => res.type('html').send(deletePageHtml(languageOfRequest(req))));
 

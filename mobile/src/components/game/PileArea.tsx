@@ -119,6 +119,44 @@ function PickUpPill({ text }: { text: string }) {
     );
 }
 
+/**
+ * Your turn: a solid green pill with white text (the turn's most important moment, not the quiet
+ * pill of whose turn it is), that pops twice when your turn starts (not with "reduce motion").
+ * Literal colours, the same on the day and the night table (a light ring sets it off from both).
+ */
+function YourTurnPill({ text }: { text: string }) {
+    const still = useReducedMotion();
+    const pop = useSharedValue(0);
+    useEffect(() => {
+        if (still) return;
+        const beat = () => withSequence(withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260, easing: Easing.inOut(Easing.quad) }));
+        pop.set(withSequence(beat(), beat()));
+    }, [still, pop]);
+    const popping = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pop.get() * 0.14 }] }));
+    return (
+        <Animated.View
+            testID="your-turn-pill"
+            entering={still ? undefined : ZoomIn.duration(200)}
+            style={[
+                {
+                    backgroundColor: '#16a34a', // green-600
+                    borderColor: '#bbf7d0', // green-200
+                    borderWidth: 2,
+                    borderRadius: 999,
+                    paddingHorizontal: 16,
+                    paddingVertical: 3,
+                },
+                { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+                popping,
+            ]}
+        >
+            <Text accessibilityLiveRegion="polite" style={{ color: '#ffffff', fontSize: 16, lineHeight: 21, fontWeight: '800', textAlign: 'center' }}>
+                {text}
+            </Text>
+        </Animated.View>
+    );
+}
+
 type PileAreaProps = {
     deck: number;
     laidCards: Cards | null;
@@ -378,6 +416,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                     <CallPill text={turnText} />
                 ) : onPickUp && !pickedUp && !blindMiss && !addOn ? (
                     <PickUpPill text={turnText} />
+                ) : turnOf === null && !pickedUp && !blindMiss && !addOn ? (
+                    <YourTurnPill text={turnText} />
                 ) : (
                     <Text
                         accessibilityLiveRegion="polite"

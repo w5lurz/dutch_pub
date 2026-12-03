@@ -75,6 +75,7 @@ function mockGame(opponents: number, handSize: number, piles: boolean, yourTurn:
 
 const MESSAGES: ChatMessage[] = [
     { id: 1, senderName: 'Julcsi', message: 'Hi!', time: '17:09' },
+    { id: 2, senderName: 'Julcsi', message: '[sticker:thumbsUp]', time: '17:10' },
 ];
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
@@ -108,6 +109,8 @@ export default function TablePreview() {
     const [tableSeed, setTableSeed] = useState(1);
     // A table picking up by tap: the laid pile glows on your turn and a tap picks it up.
     const [tapToPickUp, setTapToPickUp] = useState(params.tap === '1');
+    // The chat keeps what you send here (no server).
+    const [messages, setMessages] = useState<ChatMessage[]>(MESSAGES);
 
     if (!__DEV__) return <Redirect href="/" />;
 
@@ -246,8 +249,11 @@ export default function TablePreview() {
                 avatars={AVATARS}
                 onLayCard={layCard}
                 tableSeed={tableSeed}
-                messages={MESSAGES}
-                onSendMessage={() => true}
+                messages={messages}
+                onSendMessage={message => {
+                    setMessages(list => [...list, { id: list.length + 1, senderName: 'test', message, time: '17:11' }]);
+                    return true;
+                }}
                 onSendEmote={(emote) => showEmote({ username: 'test', emote })}
                 canSendMessage
                 cardSettings={{ showCardPowers, cardBack }}

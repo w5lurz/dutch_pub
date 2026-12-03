@@ -19,6 +19,7 @@ import UpdateRequired from '@/components/UpdateRequired';
 import { useSession } from '@/hooks/useSession';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
+import { InviteLinks } from '@/providers/InviteLinks';
 import { navigationTheme, useTheme } from '@/lib/theme';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
@@ -115,6 +116,7 @@ function RootLayout() {
                         <GameSync />
                         <InGameRedirect />
                         <NotificationTaps />
+                        <InviteLinks />
                         <WarningSheet />
                         <InvitedSheet />
                         <StatusBar style="light" />
@@ -135,6 +137,8 @@ function RootLayout() {
                                 <Stack.Screen name="forgot-password" options={{ title: t('screens.forgotPassword') }} />
                                 {/* Draws its own header (ScreenHeader), so the keyboard measurements hold. */}
                                 <Stack.Screen name="chat/[username]" options={{ headerShown: false }} />
+                                {/* An invitation link: goes straight on to the Play tab. */}
+                                <Stack.Screen name="join/[roomId]" options={{ headerShown: false }} />
                                 {/* Dev-only mock game table (UI work), see src/app/dev/table.tsx. */}
                                 <Stack.Screen name="dev/table" options={{ headerShown: false }} />
                                 <Stack.Screen name="dev/cards" options={{ title: 'Card preview' }} />

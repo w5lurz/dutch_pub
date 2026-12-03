@@ -52,6 +52,8 @@ export default function PlayScreen() {
         leaveRoom,
         addBot,
         removeBot,
+        startPractice,
+        isInAnyRoom,
         deleteRoom,
         startGame,
         updateRoomSettings,
@@ -59,6 +61,7 @@ export default function PlayScreen() {
         updateRoomSlots,
         inviteToRoom,
         withdrawInvite,
+        shareInviteLink,
         declineInvite,
         refresh,
     } = useRooms();
@@ -154,9 +157,23 @@ export default function PlayScreen() {
                 ListEmptyComponent={EmptyRooms}
             />
             {/* Below the list, not in it: always in reach, however many rooms there are. */}
-            {canCreateRoom ? (
-                <View className="border-t border-gray-200 bg-gray-50 px-4 py-3">
-                    <Button label={t('play.createRoom')} variant="green" disabled={!connected} onPress={() => setCreateVisible(true)} className="w-full" />
+            {/* Practice with bots (guests too: one tap, a game at once) and Create table (accounts). */}
+            {canCreateRoom || (user && !isInAnyRoom) ? (
+                <View className="flex-row gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3">
+                    {user && !isInAnyRoom ? (
+                        <Button
+                            label={t('play.practice')}
+                            variant="outline"
+                            disabled={!connected}
+                            onPress={startPractice}
+                            accessibilityHint={t('play.practiceHint')}
+                            testID="start-practice"
+                            className="flex-1"
+                        />
+                    ) : null}
+                    {canCreateRoom ? (
+                        <Button label={t('play.createRoom')} variant="green" disabled={!connected} onPress={() => setCreateVisible(true)} className="flex-1" />
+                    ) : null}
                 </View>
             ) : null}
             {/* Hidden as soon as the user can no longer create a room (e.g. joined one meanwhile). */}
@@ -180,6 +197,7 @@ export default function PlayScreen() {
                     disabled={!connected}
                     onInvite={username => inviteToRoom(inviteRoomId, username)}
                     onWithdraw={username => withdrawInvite(inviteRoomId, username)}
+                    onShareLink={() => shareInviteLink(inviteRoomId, inviteRoom.name)}
                     onClose={() => setInviteRoomId(null)}
                 />
             ) : null}

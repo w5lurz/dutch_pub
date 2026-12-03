@@ -35,7 +35,9 @@ describe('private rooms: by invitation only', () => {
     it('can be joined (or declined) only with an invitation; public rooms by anyone', () => {
         expect(permissionsOf(me, room())).toMatchObject({ canJoin: false, invitedYou: false });
         expect(permissionsOf(me, room({ invited: ['me'] }))).toMatchObject({ canJoin: true, invitedYou: true });
-        expect(permissionsOf(guest, room({ invited: ['me'] }))).toMatchObject({ canJoin: false, invitedYou: false });
+        // A guest gets on the list only through an invitation link.
+        expect(permissionsOf(guest, room({ invited: ['me'] }))).toMatchObject({ canJoin: true, invitedYou: true });
+        expect(permissionsOf(guest, room())).toMatchObject({ canJoin: false, invitedYou: false });
         expect(permissionsOf(me, room({ invited: ['me'], inGame: true }))).toMatchObject({ canJoin: false, invitedYou: false });
         expect(permissionsOf(me, room({ visibility: 'public' }))).toMatchObject({ canJoin: true, invitedYou: false });
     });

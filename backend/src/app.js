@@ -20,6 +20,7 @@ import { pages } from './pages.js';
 import { passwordReset } from './passwordReset.js';
 import { guardHandlers, limitEvents } from './socketSafety.js';
 import { friends } from './friends.js';
+import { inviteLinks } from './inviteLinks.js';
 import { messages } from './messages.js';
 import { reports } from './reports.js';
 import { moderation } from './moderation.js';
@@ -127,6 +128,7 @@ chat(io);
 push(io);
 // After push(io): presence follows the `app-state` that push.js records.
 friends(io);
+inviteLinks(io);
 messages(io);
 reports(io);
 moderation(io);

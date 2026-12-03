@@ -28,7 +28,7 @@ import { addOnValue } from './addOn';
 import { PlayerBoard } from './PlayerBoard';
 import { Seat, useSmallSeatWidth } from './Seat';
 import { ShotGlass, type Point } from './ShotGlass';
-import { StopGameButton } from './StopGameButton';
+import { TableMenu } from './TableMenu';
 import { SwapPanel } from './SwapPanel';
 import { CROWDED_OPPONENTS, seatPositions, WIDE_SPOTS, type SeatAssignment, type SeatPosition, type SeatSpot } from './seats';
 import { LampButton } from './LampButton';
@@ -79,7 +79,7 @@ export type GameTableProps = {
     guestChat?: boolean;
     /** The room's card settings (special-card stamps, back colour); room defaults if omitted. */
     cardSettings?: Partial<CardSettings>;
-    /** Ends the game for everyone; only for the room owner (shows the "Stop game" button above the chat). */
+    /** Ends the game for everyone; only for the room owner (the table menu in the top-left corner offers it). */
     onStopGame?: () => void;
     /** Who won (set while the game-won message shows): a shot glass slides over to them. */
     winner?: string | null;
@@ -108,8 +108,8 @@ const CROWDED_SEAT_GAP = 10;
 const CROWDED_PAIR_GAP = 40;
 /** Portrait, 5+ players: two top seats come this far down onto the table (share of the screen's height). */
 const CROWDED_TOP_DROP = 0.04;
-/** Portrait, 5 players: the single side seats sit this much lower, toward you (share of the screen's height). */
-const CROWDED_SIDE_DROP = 0.2;
+/** Portrait, 5 players: the single side seats sit this much below the middle (share of the screen's height): about the table's middle (0.2 until 2026-12-03 was too near you). */
+const CROWDED_SIDE_DROP = 0.06;
 /** The shot glass's diameter, and its gap to the winner's seat. */
 const GLASS_SIZE = 52;
 const GLASS_GAP = 10;
@@ -340,7 +340,10 @@ export function GameTable({
     // Smaller piles on a short window (your bigger hand needs the height, e.g. a phone turned
     // sideways); the column (three cards high) is smaller still unless the window is tall.
     // Sideways with 5+ players: smaller piles, so they fit between the top seats and your cards.
-    const pileSize: CardSize = pilesColumn || wideSpots ? (short || window.height < COLUMN_SHORT_HEIGHT ? 'sm' : 'md') : short ? 'md' : 'lg';
+    // Portrait with only top seats (2-3 players): the middle of the table has room, so the piles and
+    // your table stacks are 10% bigger.
+    const roomy = layout === 'portrait' && !hasSides && !crowded && !short;
+    const pileSize: CardSize = pilesColumn || wideSpots ? (short || window.height < COLUMN_SHORT_HEIGHT ? 'sm' : 'md') : short ? 'md' : roomy ? 'xl' : 'lg';
     const piles = swapPhase ? (
         <SwapPanel
             ready={!!game.ready}
@@ -442,16 +445,14 @@ export function GameTable({
                                 cardRules={cardRules}
                                 handSize={layout === 'wide' ? 'lg' : 'md'}
                                 overlapStacks={window.height < SHORT_HEIGHT}
+                                // Sideways with 5+ players: the seats around the table need the height.
+                                lowHand={!!wideSpots}
+                                stackSize={roomy ? 'smPlus' : 'sm'}
                                 deckEmpty={game.deck === 0}
                                 youBeside={layout === 'wide'}
                                 // Sideways with side seats: room between them for your face-up cards while swapping.
                                 swapStackSize={layout === 'wide' && hasSides ? 'sm' : 'md'}
-                                corner={
-                                    <View className="items-center gap-3">
-                                        {onStopGame ? <StopGameButton onStop={onStopGame} /> : null}
-                                        <ChatButton unread={unread} onPress={() => toggleChat(true)} />
-                                    </View>
-                                }
+                                corner={<ChatButton unread={unread} onPress={() => toggleChat(true)} />}
                                 cornerRight={<LampButton />}
                                 avatarRef={avatarRef}
                                 onPressYou={onSendEmote ? () => setEmotePicker(true) : undefined}
@@ -519,6 +520,12 @@ export function GameTable({
                         playerActions={chatPlayerActions}
                     />
                 </Screen>
+                {/* The owner's table menu (Stop game), in the top-left corner: out of the way of the cards and the chat. */}
+                {onStopGame ? (
+                    <View style={{ position: 'absolute', top: insets.top + 6, left: insets.left + 8 }}>
+                        <TableMenu onStop={onStopGame} />
+                    </View>
+                ) : null}
                 {/* The winner's shot, sliding over the table (lit by the lamp at night, like the cards). */}
                 {glass && glass.winner === winner ? <ShotGlass from={glass.from} to={glass.to} size={GLASS_SIZE} /> : null}
                 {/* Last: the lamp lights every card the same, the dragged one included (night only). */}

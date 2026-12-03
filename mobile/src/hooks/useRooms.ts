@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { RoomSettings, TRoom, TRooms, User } from '@dutch-pub/shared';
 
 import i18n from '@/i18n';
+import { shareLink } from '@/lib/shareLink';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -77,7 +78,8 @@ const NO_PERMISSIONS: RoomPermissions = {
 export function roomPermissions(roomId: number, room: TRoom, user: NonNullable<User>, derived: RoomsDerived): RoomPermissions {
     const { players, slots, owner, inGame = false, visibility = 'private' } = room;
     const isOwner = owner === user.username;
-    const invited = !user.isGuest && isInvited(room, user.username);
+    // A guest is on the list only through an invitation link (guests have no friends to invite them).
+    const invited = isInvited(room, user.username);
     const inThisRoom = derived.currentRoomId === roomId;
     return {
         canJoin: players.length < slots && !derived.isInAnyRoom && !inGame && (!isPrivate(visibility) || invited),
@@ -90,6 +92,9 @@ export function roomPermissions(roomId: number, room: TRoom, user: NonNullable<U
         invitedYou: invited && !isOwner && !inThisRoom && !inGame,
     };
 }
+
+/** Bots at a one-tap practice table (`startPractice`): a 3-player game. */
+export const PRACTICE_BOTS = 2;
 
 /** Whether the "Create room" button shows, as the web `CreateRoomForm` (registered users only). */
 export const canCreateRoom = (user: User, derived: RoomsDerived) => !!user?.email && !derived.isAlreadyOwner && !derived.isInAnyRoom;
@@ -142,6 +147,9 @@ export function useRooms() {
     const addBot = useCallback((roomId: number) => socket.emit('add-bot', roomId), [socket]);
     const removeBot = useCallback((roomId: number, username: string) => socket.emit('remove-bot', { roomId, username }), [socket]);
 
+    // One tap: a private table with two bots, started at once (the server deals; game-started takes you there).
+    const startPractice = useCallback(() => socket.emit('start-practice', { name: i18n.t('play.practiceName'), bots: PRACTICE_BOTS }), [socket]);
+
     const deleteRoom = useCallback(
         (roomId: number, name: string) => {
             socket.emit('delete-room', roomId);
@@ -185,6 +193,25 @@ export function useRooms() {
     /** Owner only: invites friend `username` (they get a toast, or a notification when away). */
     const inviteToRoom = useCallback((roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username }), [socket]);
     const withdrawInvite = useCallback((roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username }), [socket]);
+    /**
+     * The owner shares the table's invitation link (the server signs it: `invite-link`); whoever
+     * opens it goes on the invitation list. Errors (no PUBLIC_URL, the game started) come as a toast.
+     */
+    const shareInviteLink = useCallback(
+        (roomId: number, name: string) => {
+            const onLink = ({ roomId: linkRoom, url }: { roomId: number; url: string | null }) => {
+                if (linkRoom !== roomId || !url) return;
+                socket.off('invite-link', onLink);
+                void shareLink(i18n.t('friends.shareLinkMessage', { room: name, url }), url).then(result => {
+                    if (result === 'copied') toast(`invite-link-${roomId}`, i18n.t('friends.linkCopied'));
+                });
+            };
+            socket.off('invite-link');
+            socket.on('invite-link', onLink);
+            socket.emit('get-invite-link', roomId);
+        },
+        [socket, toast],
+    );
     /** The invited player says no: the room leaves their list. */
     const declineInvite = useCallback((roomId: number) => socket.emit('decline-invite', roomId), [socket]);
 
@@ -211,6 +238,7 @@ export function useRooms() {
         leaveRoom,
         addBot,
         removeBot,
+        startPractice,
         deleteRoom,
         startGame,
         updateRoomSettings,
@@ -218,6 +246,7 @@ export function useRooms() {
         updateRoomSlots,
         inviteToRoom,
         withdrawInvite,
+        shareInviteLink,
         declineInvite,
         refresh,
     };

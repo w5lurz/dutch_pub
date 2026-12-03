@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { chatPreview } from '@dutch-pub/shared';
 import type { ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
 
 import i18n, { serverMessage } from '@/i18n';
@@ -183,7 +184,9 @@ export function GameSync() {
             }
             dispatch(addUnread(message.from));
             if (!inGameRef.current && !isMuted(message.from)) {
-                const text = message.text.length > 80 ? `${message.text.slice(0, 79)}…` : message.text;
+                // A sticker shows as its emoji.
+                const preview = chatPreview(message.text);
+                const text = preview.length > 80 ? `${preview.slice(0, 79)}…` : preview;
                 notify('dm', 'message', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
             }
         };

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
-import { StopGameButton } from '../StopGameButton';
 import { SwapPanel } from '../SwapPanel';
+import { TableMenu } from '../TableMenu';
 import { TableThemeProvider } from '../tableTheme';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -13,15 +14,16 @@ jest.mock('@/lib/deviceSettings', () => ({
 const show = async (onStop: () => void) =>
     render(
         <TableThemeProvider>
-            <StopGameButton onStop={onStop} />
+            <TableMenu onStop={onStop} />
         </TableThemeProvider>,
     );
 
-describe('StopGameButton', () => {
-    it('asks first, then stops the game', async () => {
+describe('the table menu', () => {
+    it('holds Stop game, which asks first, then stops the game', async () => {
         const onStop = jest.fn();
         await show(onStop);
-        await fireEvent.press(screen.getByRole('button', { name: 'Stop game' }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Table menu' }));
+        await fireEvent.press(screen.getByTestId('stop-game'));
         expect(onStop).not.toHaveBeenCalled();
         expect(screen.getByText('Stop the game?')).toBeTruthy();
         await fireEvent.press(screen.getByTestId('confirm-stop-game'));
@@ -31,7 +33,8 @@ describe('StopGameButton', () => {
     it('keeps playing when cancelled', async () => {
         const onStop = jest.fn();
         await show(onStop);
-        await fireEvent.press(screen.getByRole('button', { name: 'Stop game' }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Table menu' }));
+        await fireEvent.press(screen.getByTestId('stop-game'));
         await fireEvent.press(screen.getByText('Keep playing'));
         expect(onStop).not.toHaveBeenCalled();
         expect(screen.queryByText('Stop the game?')).toBeNull();
@@ -55,5 +58,16 @@ describe('SwapPanel', () => {
         expect(screen.getByText('12s')).toBeTruthy();
         await rerender(<SwapPanel ready={false} readyCount={1} playerCount={3} onReady={jest.fn()} />);
         expect(screen.queryByTestId('turn-countdown')).toBeNull();
+    });
+
+    it('explains the swap in full the first time, in one line after a swap phase on this phone', async () => {
+        const { unmount } = await render(<SwapPanel ready={false} readyCount={0} playerCount={2} onReady={jest.fn()} />);
+        expect(screen.getByText(/Tap a card in your hand, then one of your face-up cards/)).toBeTruthy();
+        await act(async () => unmount());
+        expect(setDeviceSetting).toHaveBeenCalledWith('swapHowToSeen', '1');
+
+        jest.mocked(getDeviceSetting).mockResolvedValueOnce('1');
+        await render(<SwapPanel ready={false} readyCount={0} playerCount={2} onReady={jest.fn()} />);
+        expect(await screen.findByText('Tap two cards to swap them, then Ready.')).toBeTruthy();
     });
 });

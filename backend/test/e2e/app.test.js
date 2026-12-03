@@ -1203,6 +1203,31 @@ describe('bots', () => {
         assert.equal(await db.played_game.count({ where: { players: { [Op.like]: `%${user.username}%` } } }), before, 'practice: not recorded');
         assert.equal(await db.played_game.count({ where: { players: { [Op.like]: '%🤖%' } } }), 0);
     });
+
+    test('one tap practice: a private table with bots starts at once, guests too', async () => {
+        b.emit('start-practice', { name: 'Practice', bots: 9 });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'A practice table has 1 to 3 bots.');
+
+        const started = waitFor(b, 'game-started');
+        const list = nextList(b);
+        b.emit('start-practice', { name: 'Practice', bots: 2 });
+        const [view] = await started;
+        const opponents = Object.keys(view.opponents);
+        assert.equal(opponents.length, 2);
+        assert.ok(opponents.every(name => name.startsWith('🤖 ')), opponents.join());
+        assert.equal(view.phase, 'swap');
+        const rooms = await list;
+        const [practiceId, room] = Object.entries(rooms).find(([, each]) => each.owner === guestName);
+        assert.equal(room.visibility, 'private', 'nobody else sees or joins it');
+        assert.equal(room.slots, 3);
+
+        b.emit('start-practice', { name: 'Practice', bots: 1 });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'You are in a room already.');
+
+        const stopped = waitFor(b, 'game-stopped');
+        b.emit('stop-game', Number(practiceId));
+        await stopped;
+    });
 });
 
 describe('push notifications', () => {
@@ -2135,5 +2160,93 @@ describe('minimum app version (MIN_APP_VERSION)', () => {
         assert.notEqual((await login('2.0.0')).status, 426);
         assert.notEqual((await login('2.1.0')).status, 426);
         assert.equal(await connect({ appVersion: '2.0.0' }), 'connected');
+    });
+});
+
+describe('invitation links', () => {
+    // Its own server, with PUBLIC_URL (the links point there) and the web version's address.
+    let linkServer;
+    let a; // the registered user, room owner
+    let b; // the guest, who gets the link
+    let roomId;
+    const roomName = `link_${stamp}`;
+    const connectLinks = async token => {
+        const socket = io(linkServer.baseUrl, { transports: ['websocket'], reconnection: false, auth: { token } });
+        await new Promise((resolve, reject) => {
+            socket.once('connect', resolve);
+            socket.once('connect_error', reject);
+        });
+        return socket;
+    };
+
+    before(async () => {
+        linkServer = await startServer({ PUBLIC_URL: 'https://dutchpub.example/', WEB_URL: 'https://play.dutchpub.example' });
+        a = await connectLinks(userToken);
+        b = await connectLinks(guestToken);
+        const created = waitFor(a, 'rooms-listed');
+        a.emit('create-room', { name: roomName, owner: user.username, slots: 2, visibility: 'private' });
+        const [rooms] = await created;
+        roomId = Number(Object.keys(rooms).find(key => rooms[key].name === roomName));
+    });
+
+    after(async () => {
+        a?.close();
+        b?.close();
+        await linkServer?.stop();
+    });
+
+    test('the owner gets the link; its page offers the app, the store and the browser', async () => {
+        b.emit('get-invite-link', roomId);
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Only the room owner can do that.');
+
+        a.emit('get-invite-link', roomId);
+        const [{ roomId: linkRoom, url }] = await waitFor(a, 'invite-link');
+        assert.equal(linkRoom, roomId);
+        const match = url.match(/^https:\/\/dutchpub\.example\/join\/(\d+)\?c=([\w-]{10})$/);
+        assert.ok(match, url);
+        assert.equal(Number(match[1]), roomId);
+
+        const android = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Mobile', 'Accept-Language': 'en' };
+        const page = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=${match[2]}`, { headers: android });
+        assert.equal(page.status, 200);
+        const html = await page.text();
+        assert.ok(html.includes(`${user.username} invites you to play Holland Pub at the table “${roomName}”`), html);
+        assert.ok(html.includes(`intent://join/${roomId}?c=${match[2]}#Intent;scheme=dutchpub;package=hu.dutchpub.app;`), html);
+        assert.ok(html.includes(`https://play.dutchpub.example/join/${roomId}?c=${match[2]}`), html);
+
+        const wrong = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=0123456789`, { headers: android });
+        assert.equal(wrong.status, 404);
+        assert.ok((await wrong.text()).includes('Ask for a new link'));
+    });
+
+    test('a guest opens it: on the invitation list, then into the private table', async () => {
+        a.emit('get-invite-link', roomId);
+        const [{ url }] = await waitFor(a, 'invite-link');
+        const code = new URL(url).searchParams.get('c');
+
+        b.emit('join-room', { username: guestName, roomId });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Guests cannot join private rooms.');
+
+        b.emit('open-invite-link', { roomId, code: 'abcdefghij' });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'This invitation link is no longer valid.');
+
+        const listed = waitFor(a, 'rooms-listed');
+        const opened = waitFor(b, 'invite-link-opened');
+        b.emit('open-invite-link', { roomId, code });
+        assert.deepEqual((await opened)[0], { roomId });
+        assert.deepEqual((await listed)[0][roomId].invited, [guestName]);
+
+        const joined = waitFor(a, 'joined-room');
+        b.emit('join-room', { username: guestName, roomId });
+        const [rooms] = await joined;
+        assert.deepEqual(rooms[roomId].players.map(player => player.username), [user.username, guestName]);
+
+        // Full now: the page says so.
+        const full = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=${code}`);
+        assert.equal(full.status, 404);
+
+        const deleted = waitFor(b, 'room-deleted');
+        a.emit('delete-room', roomId);
+        await deleted;
     });
 });
