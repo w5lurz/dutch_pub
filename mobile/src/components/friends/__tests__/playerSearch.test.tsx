@@ -87,6 +87,19 @@ describe('Add friend suggestions', () => {
         spy.mockRestore();
     });
 
+    it('closes the keyboard after adding a friend', async () => {
+        const dismiss = jest.spyOn(Keyboard, 'dismiss');
+        const field = await open();
+        await fireEvent(field, 'focus');
+        await fireEvent.changeText(field, 'Julcsi');
+        await fireEvent(field, 'submitEditing');
+        expect(mockSocket.emit).toHaveBeenCalledWith('add-friend', 'Julcsi');
+        expect(dismiss).toHaveBeenCalled();
+        expect(field.props.value).toBe('');
+        expect(screen.queryByTestId('player-suggestions')).toBeNull();
+        dismiss.mockRestore();
+    });
+
     it('says when nobody matches', async () => {
         const field = await open();
         await fireEvent(field, 'focus');

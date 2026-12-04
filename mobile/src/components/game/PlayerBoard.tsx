@@ -60,6 +60,8 @@ type PlayerBoardProps = {
      * sideways: the height is short, the width plenty). Above the hand when no table cards are left.
      */
     youBeside?: boolean;
+    /** Size of your table cards once the hand is empty (they are what you play then); default `handSize`. */
+    lastStackSize?: CardSize;
     /** Size of your table stacks under a hand (default sm; smPlus where the table has room). */
     stackSize?: CardSize;
     /** Size of your face-up cards while swapping (default md; sm in landscape with side seats, so they fit between them). */
@@ -112,6 +114,7 @@ export function PlayerBoard({
     lowHand = false,
     youBeside = false,
     stackSize = 'sm',
+    lastStackSize = handSize,
     swapStackSize = 'md',
     corner,
     cornerRight,
@@ -272,7 +275,8 @@ export function PlayerBoard({
     ) : null;
 
     // Under a hand the stacks are small, faded (not playable yet) and, on short windows, mostly covered (the top 40% shows).
-    // While swapping, the face-up cards are full size and never covered (you pick from them).
+    // While swapping, the face-up cards are full size and never covered (you pick from them). Once the
+    // hand is gone they are the cards you play: as big as the hand was (`lastStackSize`).
     const stacksSmall = handPlayable && !onSwap;
     const covered = overlapStacks && stacksSmall;
     const stacks = hasTableCards ? (
@@ -281,7 +285,7 @@ export function PlayerBoard({
                 faceUp={tableFlipped}
                 faceDownCount={table}
                 spots={spots}
-                size={stacksSmall ? stackSize : swapStackSize}
+                size={stacksSmall ? stackSize : onSwap ? swapStackSize : lastStackSize}
                 faded={stacksSmall}
                 play={{
                     faceUpPlayable,

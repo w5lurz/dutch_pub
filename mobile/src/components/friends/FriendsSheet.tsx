@@ -64,7 +64,8 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         if (!name.trim() || !connected) return;
         addFriend(name);
         setName('');
-        setSuggesting(false);
+        // Done: the keyboard closes and the field lets go, so the request shows under "Sent".
+        stopSuggesting();
     };
 
     // Suggestions while the field is in use: from focusing it until a name is picked, the field
@@ -74,9 +75,12 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
     const input = useRef<ComponentRef<typeof TextInput>>(null);
     const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(blurTimer.current), []);
-    useEffect(() => {
+    // The sheet closed: no dropdown when it opens again (reset while rendering, not in an effect).
+    const [wasVisible, setWasVisible] = useState(visible);
+    if (visible !== wasVisible) {
+        setWasVisible(visible);
         if (!visible) setSuggesting(false);
-    }, [visible]);
+    }
     /** Done with the field: no dropdown, no keyboard, and no focus (so a tap on it shows the dropdown again). */
     const stopSuggesting = () => {
         setSuggesting(false);
