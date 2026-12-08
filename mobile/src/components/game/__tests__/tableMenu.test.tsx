@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { BotSpeed } from '@dutch-pub/shared';
+import { setLanguageChoice } from '@/i18n';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
+import { botSpeedNotice } from '../botSpeed';
 import { SwapPanel } from '../SwapPanel';
 import { TableMenu } from '../TableMenu';
 import { TableThemeProvider } from '../tableTheme';
@@ -11,10 +14,10 @@ jest.mock('@/lib/deviceSettings', () => ({
     setDeviceSetting: jest.fn(async () => {}),
 }));
 
-const show = async (onStop: () => void) =>
+const show = async (onStop: () => void, bots?: { botSpeed?: BotSpeed; onBotSpeed?: (speed: BotSpeed) => void }) =>
     render(
         <TableThemeProvider>
-            <TableMenu onStop={onStop} />
+            <TableMenu onStop={onStop} {...bots} />
         </TableThemeProvider>,
     );
 
@@ -38,6 +41,41 @@ describe('the table menu', () => {
         await fireEvent.press(screen.getByText('Keep playing'));
         expect(onStop).not.toHaveBeenCalled();
         expect(screen.queryByText('Stop the game?')).toBeNull();
+    });
+
+    it('has no bot speed at a table without bots', async () => {
+        await show(jest.fn());
+        await fireEvent.press(screen.getByRole('button', { name: 'Table menu' }));
+        expect(screen.queryByTestId('bot-speed')).toBeNull();
+        expect(screen.queryByLabelText('Bot speed')).toBeNull();
+    });
+
+    it('offers the bot speed with bots at the table: the current one marked, a tap sends the new one', async () => {
+        const onBotSpeed = jest.fn();
+        await show(jest.fn(), { botSpeed: 'slow', onBotSpeed });
+        await fireEvent.press(screen.getByRole('button', { name: 'Table menu' }));
+        expect(screen.getByLabelText('Bot speed').props.accessibilityRole).toBe('radiogroup');
+        expect(screen.getByRole('radio', { name: 'Slow' })).toBeSelected();
+        expect(screen.getByRole('radio', { name: 'Normal' })).not.toBeSelected();
+        expect(screen.getByRole('radio', { name: 'Fast' })).not.toBeSelected();
+        // Each choice shows its speedometer (as on the room cards).
+        for (const speed of ['slow', 'normal', 'fast']) expect(screen.getByTestId(`bot-speed-icon-${speed}`, { includeHiddenElements: true })).toBeTruthy();
+
+        await fireEvent.press(screen.getByRole('radio', { name: 'Fast' }));
+        expect(onBotSpeed).toHaveBeenCalledWith('fast');
+        // The current one again: nothing to send.
+        await fireEvent.press(screen.getByRole('radio', { name: 'Slow' }));
+        expect(onBotSpeed).toHaveBeenCalledTimes(1);
+        // Stop game is still there, below it.
+        expect(screen.getByTestId('stop-game')).toBeTruthy();
+    });
+
+    it('names the speed in the notice everyone gets, in the app language', () => {
+        expect(botSpeedNotice('fast')).toBe('Bot speed: Fast');
+        expect(botSpeedNotice('fast', 'Anna')).toBe('Anna set the bots to Fast');
+        setLanguageChoice('hu');
+        expect(botSpeedNotice('slow')).toBe('Botok tempója: Lassú');
+        setLanguageChoice('en');
     });
 });
 

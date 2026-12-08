@@ -281,6 +281,7 @@ const en = {
             name: 'Table name: {{name}}',
             inGameBadge: 'In game',
             yourRoomBadge: 'Your table',
+            botSpeed: 'Bot speed: {{speed}}',
             owner: 'Owner: {{owner}}',
             players: 'Players {{count}}/{{slots}}',
             playersNone: 'Players ({{count}}/{{slots}}): none yet',
@@ -487,6 +488,8 @@ const en = {
         },
         menu: {
             open: 'Table menu',
+            botSpeedChanged: 'Bot speed: {{speed}}',
+            botSpeedChangedBy: '{{owner}} set the bots to {{speed}}',
         },
         stop: {
             button: 'Stop game',

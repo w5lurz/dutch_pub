@@ -279,6 +279,7 @@ const de: Translation = {
             name: 'Tischname: {{name}}',
             inGameBadge: 'Im Spiel',
             yourRoomBadge: 'Dein Tisch',
+            botSpeed: 'Bot-Tempo: {{speed}}',
             owner: 'Besitzer: {{owner}}',
             players: 'Spieler {{count}}/{{slots}}',
             playersNone: 'Spieler ({{count}}/{{slots}}): noch keine',
@@ -485,6 +486,8 @@ const de: Translation = {
         },
         menu: {
             open: 'Tischmenü',
+            botSpeedChanged: 'Bot-Tempo: {{speed}}',
+            botSpeedChangedBy: '{{owner}} hat das Bot-Tempo auf {{speed}} gestellt',
         },
         stop: {
             button: 'Spiel beenden',

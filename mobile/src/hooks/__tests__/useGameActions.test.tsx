@@ -219,3 +219,38 @@ describe('useGameActions.stopGame', () => {
         expect(mockSocket.emit).not.toHaveBeenCalledWith('stop-game', expect.anything());
     });
 });
+
+describe('useGameActions.setBotSpeed', () => {
+    const room = (owner: string, bot: boolean) => ({
+        [ROOM]: {
+            name: 'r',
+            owner,
+            players: [{ username: 'me' }, { username: bot ? '🤖 Queen Bee' : 'other', ...(bot && { bot: true }) }],
+            slots: 2,
+            socketRoomId: `game-${ROOM}`,
+            visibility: 'private',
+        },
+    });
+
+    it('lets the owner of a table with bots change their speed', async () => {
+        const { store, hook } = await setup({});
+        await act(async () => {
+            store.dispatch(setRooms(room('me', true) as never));
+        });
+        expect(hook.result.current.canSetBotSpeed).toBe(true);
+        await act(async () => hook.result.current.setBotSpeed('fast'));
+        expect(mockSocket.emit).toHaveBeenCalledWith('set-bot-speed', { roomId: ROOM, speed: 'fast' });
+    });
+
+    it('does nothing without bots, or for the other players', async () => {
+        for (const [owner, bot] of [['me', false], ['other', true]] as const) {
+            const { store, hook } = await setup({});
+            await act(async () => {
+                store.dispatch(setRooms(room(owner, bot) as never));
+            });
+            expect(hook.result.current.canSetBotSpeed).toBe(false);
+            await act(async () => hook.result.current.setBotSpeed('slow'));
+        }
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('set-bot-speed', expect.anything());
+    });
+});

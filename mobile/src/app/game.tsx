@@ -29,8 +29,23 @@ export default function GameScreen() {
     const playerOrder = useMemo(() => roomPlayers?.map(player => player.username), [roomPlayers]);
     // The bots at the table: one on turn shows that it is thinking.
     const bots = useMemo(() => roomPlayers?.filter(player => player.bot).map(player => player.username), [roomPlayers]);
-    const { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, canStop, stopGame, swapCards, setReady, mustPickUp, pickUpPile } =
-        useGameActions();
+    const {
+        layCard,
+        sendMessage,
+        sendEmote,
+        reportPlayer,
+        canSend,
+        active,
+        username,
+        canStop,
+        stopGame,
+        canSetBotSpeed,
+        setBotSpeed,
+        swapCards,
+        setReady,
+        mustPickUp,
+        pickUpPile,
+    } = useGameActions();
     const lastGameEnd = useAppSelector(state => state.general.lastGameEnd);
     const winner = useAppSelector(state => state.general.winner);
     // Chosen avatars from the room (kept current by the server); yours from your account, so a
@@ -93,6 +108,9 @@ export default function GameScreen() {
                 onSendEmote={sendEmote}
                 canSendMessage={canSend}
                 onStopGame={canStop ? stopGame : undefined}
+                // The owner of a table with bots: their speed in the table menu.
+                botSpeed={roomSettings.botSpeed}
+                onSetBotSpeed={canSetBotSpeed ? setBotSpeed : undefined}
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={setReady}

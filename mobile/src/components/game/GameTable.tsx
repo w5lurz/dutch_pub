@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import i18n from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
+import type { BotSpeed, CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
 import { useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useEmotes } from '@/lib/emotes';
 
@@ -82,6 +82,10 @@ export type GameTableProps = {
     cardSettings?: Partial<CardSettings>;
     /** Ends the game for everyone; only for the room owner (the table menu in the top-left corner offers it). */
     onStopGame?: () => void;
+    /** The table's bot speed (the room's setting), marked in the owner's table menu. */
+    botSpeed?: BotSpeed;
+    /** The owner changes the bots' speed during the game (the table menu); missing: no such choice (no bots). */
+    onSetBotSpeed?: (speed: BotSpeed) => void;
     /** Who won (set while the game-won message shows): a shot glass slides over to them. */
     winner?: string | null;
     /** Swap phase: your hand card and face-up card trade places. */
@@ -164,6 +168,8 @@ export function GameTable({
     guestChat = false,
     cardSettings,
     onStopGame,
+    botSpeed,
+    onSetBotSpeed,
     winner,
     onSwapCards,
     onReady,
@@ -527,10 +533,10 @@ export function GameTable({
                         playerActions={chatPlayerActions}
                     />
                 </Screen>
-                {/* The owner's table menu (Stop game), in the top-left corner: out of the way of the cards and the chat. */}
+                {/* The owner's table menu (bot speed, Stop game), in the top-left corner: out of the way of the cards and the chat. */}
                 {onStopGame ? (
                     <View style={{ position: 'absolute', top: insets.top + 6, left: insets.left + 8 }}>
-                        <TableMenu onStop={onStopGame} />
+                        <TableMenu onStop={onStopGame} botSpeed={botSpeed} onBotSpeed={onSetBotSpeed} />
                     </View>
                 ) : null}
                 {/* The winner's shot, sliding over the table (lit by the lamp at night, like the cards). */}

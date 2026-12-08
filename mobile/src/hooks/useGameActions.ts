@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { canLayCard, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
+import { canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
 
 import { addOnValue } from '@/components/game/addOn';
 import { pileDrawSignature } from '@/components/game/autoDraw';
@@ -28,6 +28,7 @@ export const EMOTE_COOLDOWN_MS = 2000;
  * - `sendMessage(text)` with a 3 s cooldown (`canSend`).
  * - `sendEmote(emote)`: an emotion above your name for everyone (one per 2 s).
  * - `stopGame()`: the room owner ends the game for everyone (`canStop`: you own the room).
+ * - `setBotSpeed(speed)`: the room owner sets the bots' speed (`canSetBotSpeed`: you own the room, bots sit at it).
  * - Swap phase: `swapCards(hand, faceUp)` trades a hand card with a face-up card, `setReady()`
  *   says you are done (no moves until everyone is).
  *
@@ -182,7 +183,35 @@ export function useGameActions() {
         if (canStop && roomId !== undefined) socket.emit('stop-game', roomId);
     }, [canStop, roomId, socket]);
 
-    return { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, roomId, canStop, stopGame, swapCards, setReady, mustPickUp, pickUpPile: drawPile };
+    // The bots' speed: the owner may change it during the game, at a table with bots (the server
+    // checks again). The new setting comes back in the room (`rooms-listed`), with a notice for all.
+    const hasBots = useAppSelector(state => (roomId !== undefined ? !!state.rooms[roomId]?.players.some(player => player.bot) : false));
+    const canSetBotSpeed = canStop && hasBots;
+    const setBotSpeed = useCallback(
+        (speed: BotSpeed) => {
+            if (canSetBotSpeed && roomId !== undefined) socket.emit('set-bot-speed', { roomId, speed });
+        },
+        [canSetBotSpeed, roomId, socket],
+    );
+
+    return {
+        layCard,
+        sendMessage,
+        sendEmote,
+        reportPlayer,
+        canSend,
+        active,
+        username,
+        roomId,
+        canStop,
+        stopGame,
+        canSetBotSpeed,
+        setBotSpeed,
+        swapCards,
+        setReady,
+        mustPickUp,
+        pickUpPile: drawPile,
+    };
 }
 
 export default useGameActions;

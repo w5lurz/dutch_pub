@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 export type SegmentedOption<T extends string | number> = {
@@ -5,6 +6,8 @@ export type SegmentedOption<T extends string | number> = {
     value: T;
     /** Optional colour shown as a small dot before the label (e.g. card back colours). */
     swatch?: string;
+    /** Optional icon before the label (decorative: the label is what is read out), e.g. the bot speeds' speedometers. */
+    icon?: ReactNode;
 };
 
 export type SegmentedControlProps<T extends string | number> = {
@@ -60,6 +63,7 @@ export function SegmentedControl<T extends string | number>({
                                     style={{ backgroundColor: option.swatch }}
                                 />
                             ) : null}
+                            {option.icon ?? null}
                             <Text className={`text-sm ${selected ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>{option.label}</Text>
                         </View>
                     </Pressable>

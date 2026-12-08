@@ -278,6 +278,7 @@ const zh: Translation = {
             name: '牌桌名称：{{name}}',
             inGameBadge: '游戏中',
             yourRoomBadge: '你的牌桌',
+            botSpeed: '机器人速度：{{speed}}',
             owner: '桌主：{{owner}}',
             players: '玩家 {{count}}/{{slots}}',
             playersNone: '玩家（{{count}}/{{slots}}）：暂无',
@@ -484,6 +485,8 @@ const zh: Translation = {
         },
         menu: {
             open: '牌桌菜单',
+            botSpeedChanged: '机器人速度：{{speed}}',
+            botSpeedChangedBy: '{{owner}} 把机器人速度设为{{speed}}',
         },
         stop: {
             button: '停止游戏',

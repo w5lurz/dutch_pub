@@ -1,4 +1,4 @@
-import { normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
+import { BOT_SPEEDS, normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
 
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, startSwapClock, watchAwayPlayers } from './game.js';
@@ -166,6 +166,41 @@ export const stopGameError = (socket, roomId) => {
     if (error) return error;
     if (!roomsList[roomId].inGame || !games[roomId]) return 'The game has not started.';
     return null;
+};
+
+/**
+ * Checks a `set-bot-speed` request `{ roomId, speed }`: the socket's user must own room `roomId`,
+ * a bot must sit at it and `speed` must be one of `BOT_SPEEDS`. Unlike the other settings it may
+ * change during the game: the bots' pace is no rule, and a practice table starts at once (no
+ * time to set it before). Returns the error message, or null.
+ */
+export const botSpeedError = (socket, { roomId, speed } = {}) => {
+    const error = identityError(socket) ?? roomError(socket, roomId, { ownerOnly: true });
+    if (error) return error;
+    if (!roomById(roomId).players.some(player => player.bot)) return 'There are no bots at this table.';
+    if (!BOT_SPEEDS.includes(speed)) return 'Unknown bot speed.';
+    return null;
+};
+
+/**
+ * Sets room `roomId`'s bot speed (checked by `botSpeedError`) and tells everyone: the room list
+ * for the lobby and, during the game, the room and a `bot-speed-changed` notice to its table
+ * (players of a running game get no lobby broadcasts). The bots read the setting whenever they
+ * schedule a move (`bots.js`), so the next move uses it; a bot already "thinking" finishes with
+ * the delay it started with. Returns false when the speed was that already (nothing sent).
+ */
+export const applyBotSpeed = (io, roomId, speed) => {
+    const room = roomById(roomId);
+    const current = normalizeRoomSettings(room.settings);
+    if (current.botSpeed === speed) return false;
+    const updated = { ...room, settings: { ...current, botSpeed: speed } };
+    roomsList = { ...roomsList, [roomId]: updated };
+    broadcastRooms(io);
+    if (updated.inGame) {
+        io?.to(updated.socketRoomId).emit('rooms-listed', { [roomId]: updated });
+        io?.to(updated.socketRoomId).emit('bot-speed-changed', speed, updated.owner);
+    }
+    return true;
 };
 
 /** The players of `room` who aren't bots. */
@@ -490,6 +525,12 @@ export const rooms = io => {
         socket.on('stop-game', roomId => {
             if (rejected(socket, stopGameError(socket, roomId))) return;
             broadcastStop(io, roomId);
+        });
+
+        // The owner changes how fast the bots move, also during the game (practice tables start at once).
+        socket.on('set-bot-speed', payload => {
+            if (rejected(socket, botSpeedError(socket, payload ?? {}))) return;
+            applyBotSpeed(io, payload.roomId, payload.speed);
         });
 
         socket.on('start-game', roomId => {

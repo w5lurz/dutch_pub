@@ -279,6 +279,7 @@ const fr: Translation = {
             name: 'Table : {{name}}',
             inGameBadge: 'En partie',
             yourRoomBadge: 'Ta table',
+            botSpeed: 'Vitesse des bots : {{speed}}',
             owner: 'Propriétaire : {{owner}}',
             players: 'Joueurs {{count}}/{{slots}}',
             playersNone: 'Joueurs ({{count}}/{{slots}}) : personne pour l’instant',
@@ -485,6 +486,8 @@ const fr: Translation = {
         },
         menu: {
             open: 'Menu de la table',
+            botSpeedChanged: 'Vitesse des bots : {{speed}}',
+            botSpeedChangedBy: '{{owner}} a réglé la vitesse des bots sur {{speed}}',
         },
         stop: {
             button: 'Arrêter la partie',

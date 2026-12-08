@@ -44,7 +44,11 @@ const BLIND_FACTOR = 1.7;
 const PILE_GONE_FACTOR = 0.9;
 /** The room setting `botSpeed`: every bot delay (moves, add-ons, the swap phase) is multiplied by this. */
 export const BOT_SPEED_FACTORS = Object.freeze({ slow: 1.6, normal: 1, fast: 0.6 });
-/** Room `room`'s bot speed factor (a room from before the setting existed: 'normal'). */
+/**
+ * Room `room`'s bot speed factor (a room from before the setting existed: 'normal'). Read when a
+ * delay is scheduled, from the room as it is then: a change during the game (`set-bot-speed`)
+ * applies from the next move on, a bot already thinking keeps the delay it started with.
+ */
 export const speedOf = room => BOT_SPEED_FACTORS[normalizeRoomSettings(room?.settings).botSpeed] ?? 1;
 const thinkTime = (factor = 1) => (THINK_MIN_MS + Math.random() * Math.max(0, THINK_MAX_MS - THINK_MIN_MS)) * factor;
 /**

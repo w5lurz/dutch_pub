@@ -279,6 +279,7 @@ const hu: Translation = {
             name: 'Asztal neve: {{name}}',
             inGameBadge: 'Játékban',
             yourRoomBadge: 'A te asztalod',
+            botSpeed: 'Botok tempója: {{speed}}',
             owner: 'Tulajdonos: {{owner}}',
             players: 'Játékosok {{count}}/{{slots}}',
             playersNone: 'Játékosok ({{count}}/{{slots}}): még senki',
@@ -485,6 +486,8 @@ const hu: Translation = {
         },
         menu: {
             open: 'Asztalmenü',
+            botSpeedChanged: 'Botok tempója: {{speed}}',
+            botSpeedChangedBy: '{{owner}} beállította a botok tempóját: {{speed}}',
         },
         stop: {
             button: 'Játék leállítása',

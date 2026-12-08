@@ -280,6 +280,7 @@ const uk: Translation = {
             name: 'Стіл: {{name}}',
             inGameBadge: 'У грі',
             yourRoomBadge: 'Твій стіл',
+            botSpeed: 'Швидкість ботів: {{speed}}',
             owner: 'Власник: {{owner}}',
             players: 'Гравці {{count}}/{{slots}}',
             playersNone: 'Гравці ({{count}}/{{slots}}): поки нікого',
@@ -486,6 +487,8 @@ const uk: Translation = {
         },
         menu: {
             open: 'Меню столу',
+            botSpeedChanged: 'Швидкість ботів: {{speed}}',
+            botSpeedChangedBy: 'Швидкість ботів ({{owner}}): {{speed}}',
         },
         stop: {
             button: 'Зупинити гру',
