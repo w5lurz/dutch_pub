@@ -2,7 +2,7 @@
 //   Socket<ServerToClientEvents, ClientToServerEvents>
 // Server handlers live in backend/src/{rooms,game,chat,guests}.js.
 
-import type { ChatMessage, DirectMessage, DirectMessagePage, FriendRequest, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
+import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, FriendRequest, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
 import type { Emote, EmoteSent } from './emotes';
 
 /** Reply to `get-game-state`: everything a client needs to re-sync after a reconnect. */
@@ -32,6 +32,11 @@ export interface ServerToClientEvents {
     'turn-timed-out': (username: string) => void;
     /** `username`'s app is gone and the table skips absent players: their turn was skipped. */
     'turn-skipped-away': (username: string) => void;
+    /**
+     * The room owner changed the bots' speed during the game (`set-bot-speed`): a notice for
+     * everyone at the table, the owner too. The setting itself comes with `rooms-listed`.
+     */
+    'bot-speed-changed': (speed: BotSpeed) => void;
     'game-won': (winnerUsername: string, rooms: TRooms) => void;
     /** The room owner stopped the game (nobody won); the room is gone from `rooms`. */
     /** `reason` 'owner-left': the owner was disconnected for 2 minutes, so the server stopped it. */
@@ -140,6 +145,13 @@ export interface ClientToServerEvents {
      * sender gets `action-rejected`.
      */
     'stop-game': (roomId: number) => void;
+    /**
+     * Owner only, at a table with at least one bot, before or during the game (unlike
+     * `update-room-settings`: the bots' pace is no rule of the game): sets the room's
+     * `settings.botSpeed`. On success the room list goes out (`rooms-listed`) and, during the game,
+     * everyone at the table gets `bot-speed-changed`; otherwise the sender gets `action-rejected`.
+     */
+    'set-bot-speed': (payload: { roomId: number; speed: BotSpeed }) => void;
     /**
      * `card` is a card from hand / face-up table, or the index of a face-down table card.
      * With `cards`: several cards of the same value laid together (`card` is the first of them);

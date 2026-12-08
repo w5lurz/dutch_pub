@@ -484,6 +484,7 @@ const zh: Translation = {
         },
         menu: {
             open: '牌桌菜单',
+            botSpeedChanged: '机器人速度：{{speed}}',
         },
         stop: {
             button: '停止游戏',

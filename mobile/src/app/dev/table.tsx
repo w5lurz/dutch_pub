@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { canLayCard, EMOTES, type Cards, type ChatMessage, type Game, type Opponents, type TCard } from '@dutch-pub/shared';
+import { canLayCard, EMOTES, type BotSpeed, type Cards, type ChatMessage, type Game, type Opponents, type TCard } from '@dutch-pub/shared';
 import { showEmote } from '@/lib/emotes';
+import { useAppDispatch } from '@/store';
+import { setToast } from '@/store/generalSlice';
 
 import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFocused, useTableLayout } from '@/components/game';
+import { botSpeedNotice } from '@/components/game/botSpeed';
 
 /**
  * Dev-only preview of the game table with mock data (UI-PLAN.md U0): check layout and card
@@ -13,7 +16,7 @@ import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFoc
  * Turn the phone or resize the browser window to see the portrait and the wide layout; the
  * first chip says which one is shown. The starting state can be set in the URL (for
  * screenshots), e.g. /dev/table?opponents=3&hand=2&many=1&turn=other&panel=0. `bots=1`: the opponents
- * are bots (one on turn shows its "thinking" bubble); `on=2`: the third opponent is on turn (with turn=other).
+ * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -112,6 +115,9 @@ export default function TablePreview() {
     const [tapToPickUp, setTapToPickUp] = useState(params.tap === '1');
     // The opponents are bots: the one on turn shows that it is thinking.
     const [botsOn, setBotsOn] = useState(params.bots === '1');
+    // With bots: their speed in the table menu (only kept here, and the notice as the server would send it).
+    const [botSpeed, setBotSpeed] = useState<BotSpeed>('normal');
+    const dispatch = useAppDispatch();
     // The chat keeps what you send here (no server).
     const [messages, setMessages] = useState<ChatMessage[]>(MESSAGES);
 
@@ -262,6 +268,15 @@ export default function TablePreview() {
                 canSendMessage
                 cardSettings={{ showCardPowers, cardBack }}
                 onStopGame={() => router.back()}
+                botSpeed={botSpeed}
+                onSetBotSpeed={
+                    botsOn
+                        ? speed => {
+                              setBotSpeed(speed);
+                              dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed), duration: 3000 }));
+                          }
+                        : undefined
+                }
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={ready}

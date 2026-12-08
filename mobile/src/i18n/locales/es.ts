@@ -486,6 +486,7 @@ const es: Translation = {
         },
         menu: {
             open: 'Menú de la mesa',
+            botSpeedChanged: 'Velocidad de los bots: {{speed}}',
         },
         stop: {
             button: 'Detener la partida',
