@@ -238,9 +238,12 @@ describe('the account deletion page with Google', () => {
     });
 });
 
-test('the privacy policy says deleting removes the link to Google and the app’s access, and where to remove it any time', () => {
+test('the privacy policy says deleting removes the link to Google and asks Google to remove the app’s access, and where to remove it any time', () => {
     const html = privacyPolicyHtml();
-    assert.match(html, /the link to your Google account; we also remove Holland Pub’s access to your Google account/);
+    // Revoking happens in the phone's or browser's Google session, so it can fail: the policy only promises to ask.
+    assert.match(html, /the link to your Google account; we also ask Google to remove Holland Pub’s access to your Google account/);
+    assert.match(html, /the link to your Google account, and we ask Google to remove Holland Pub’s access to it\./);
+    assert.doesNotMatch(html, /we also remove Holland Pub’s access/);
     assert.match(html, /<a href="https:\/\/myaccount\.google\.com\/connections">myaccount\.google\.com\/connections<\/a>/);
     assert.match(html, /Last updated: 8 December 2026/);
 });
