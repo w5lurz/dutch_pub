@@ -17,6 +17,7 @@ import {
 
 import { PASSWORD_ROUNDS } from '../account.js';
 import { getAvatarSafe } from '../avatars.js';
+import { GOOGLE_ACCOUNT } from '../googleAuth.js';
 import { forgetPushToken, isExpoPushToken } from '../push.js';
 import db from '../models/index.js';
 import { serverError } from '../utils/utils.js';
@@ -57,7 +58,7 @@ export const signUp = async (req, res) => {
 };
 
 /** The answer for an unknown account and a wrong password alike (nobody learns which accounts exist). */
-const WRONG_LOGIN = 'Wrong username, email or password.';
+export const WRONG_LOGIN = 'Wrong username, email or password.';
 /**
  * Compared against when there is no such account, so that answer takes as long as a wrong
  * password. Made on first use (`PASSWORD_ROUNDS` comes from a module that imports this one).
@@ -65,50 +66,73 @@ const WRONG_LOGIN = 'Wrong username, email or password.';
 let noAccountHash;
 const noAccount = () => (noAccountHash ??= bcrypt.hash('no account has this password', PASSWORD_ROUNDS));
 
-/** `POST /login` with `{ username, password }`: `username` may also be the account's email. */
 /** The answer to a permanently suspended account (moderation.js). */
 export { BANNED } from '../moderation.js';
 
+/** The account `login` names: a username, or an email address. */
+export const findByLogin = async login => {
+    // Usernames can't contain "@" (packages/shared validation), so with one it is an email
+    // (then a username, for accounts made before that rule).
+    return (login.includes('@') && (await User.findOne({ where: { email: login } }))) || (await User.findOne({ where: { username: login } }));
+};
+
+/**
+ * Whether `password` is `user`'s: false without a user, and for an account made with Google (no
+ * password). Takes as long either way. Async: the hashing doesn't hold up the other players' moves.
+ */
+export const passwordMatches = async (user, password) => {
+    const matches = await bcrypt.compare(password, user?.password || (await noAccount()));
+    return Boolean(user?.password) && matches;
+};
+
+/** What the app gets about registered user `user` (never the password hash or the Google id). */
+export const accountOf = async user => ({
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    avatar: await getAvatarSafe(user.id),
+    // False for an account made with Google: deleting it is confirmed with Google, not a password.
+    hasPassword: Boolean(user.password),
+});
+
+/**
+ * Logs registered user `user` in: `accountOf(user)` with an access token, which the app sends back
+ * as `Authorization: Bearer <token>` and in the socket handshake, and a refresh token, which it
+ * trades for new ones before the access token expires (`refreshSession`).
+ */
+export const sessionOf = async user => {
+    const token = signUserToken(user);
+    // Expired refresh tokens of anyone are dropped now and then (here: on each login).
+    await RefreshToken.destroy({ where: { expires_at: { [Op.lt]: new Date() } } });
+    const refreshToken = await issueRefreshToken(user.id);
+    return { ...(await accountOf(user)), token, refreshToken };
+};
+
+/** `POST /login` with `{ username, password }`: `username` may also be the account's email. */
 export const loginUser = async (req, res, next) => {
     try {
         const { username, password } = req.body ?? {};
         if (typeof username !== 'string' || typeof password !== 'string') {
             return res.status(400).send({ message: 'Please give your username and password.' });
         }
-        const login = username.trim();
-        // Usernames can't contain "@" (packages/shared validation), so with one it is an email
-        // (then a username, for accounts made before that rule).
-        const user =
-            (login.includes('@') && (await User.findOne({ where: { email: login } }))) || (await User.findOne({ where: { username: login } }));
+        const user = await findByLogin(username.trim());
+        const passwordIsValid = await passwordMatches(user, password);
 
-        // Async: the hashing doesn't hold up the other players' moves meanwhile.
-        const passwordIsValid = await bcrypt.compare(password, user?.password ?? (await noAccount()));
-
+        // Said plainly (not "wrong password"): a password reset would not help them either.
+        if (user && !user.password) {
+            return res.status(401).send({ code: 'GOOGLE_ACCOUNT', message: GOOGLE_ACCOUNT });
+        }
         if (!user || !passwordIsValid) {
             return res.status(401).send({ message: WRONG_LOGIN });
         }
         const suspended = suspensionOf(user);
         if (suspended) return res.status(403).send({ message: suspended });
 
-        // The app sends it back as `Authorization: Bearer <token>` and in the socket handshake;
-        // before it expires, the app trades `refreshToken` for new ones (`refreshSession`).
         // Passwords stored with fewer rounds (older accounts) get the current number now.
         if (bcrypt.getRounds(user.password) < PASSWORD_ROUNDS) {
             await user.update({ password: await bcrypt.hash(password, PASSWORD_ROUNDS) });
         }
-        const token = signUserToken(user);
-        // Expired refresh tokens of anyone are dropped now and then (here: on each login).
-        await RefreshToken.destroy({ where: { expires_at: { [Op.lt]: new Date() } } });
-        const refreshToken = await issueRefreshToken(user.id);
-
-        return res.status(200).send({
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            avatar: await getAvatarSafe(user.id),
-            token,
-            refreshToken,
-        });
+        return res.status(200).send(await sessionOf(user));
     } catch (error) {
         return serverError(res, error);
     }
@@ -218,14 +242,7 @@ export const refreshSession = async (req, res) => {
         }
         const suspended = suspensionOf(user);
         if (suspended) return res.status(403).send({ message: suspended });
-        return res.status(200).send({
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            avatar: await getAvatarSafe(user.id),
-            token: signUserToken(user),
-            refreshToken: await issueRefreshToken(user.id),
-        });
+        return res.status(200).send({ ...(await accountOf(user)), token: signUserToken(user), refreshToken: await issueRefreshToken(user.id) });
     } catch (error) {
         return serverError(res, error);
     }

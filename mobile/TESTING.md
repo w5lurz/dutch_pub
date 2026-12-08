@@ -5,7 +5,7 @@
 | Where | Command | What |
 |---|---|---|
 | `packages/shared` | `npm test` | Card rules (`canLayCard`, `hasAnyPlayableCard`), vitest |
-| `backend` | `npm test` | Unit tests, no database needed |
+| `backend` | `npm test` | Unit tests, no database needed (Google sign-in: tokens checked against a local stand-in for Google's keys, `test/googleTokens.js`) |
 | `backend` | `npm run test:e2e` | The real server on a free port against the DB in `backend/.env`: REST, tokens, sockets, a full 2-player game played by bots to a win (leaderboard row created and removed again) |
 | `mobile` | `npm test` | Jest (`jest-expo`) + React Native Testing Library: game helpers, card / opponent / board components, `useGameActions` (moves, auto pick-up) |
 
@@ -26,6 +26,15 @@ Run before a release, with the backend reachable from all devices. Mix platforms
 - [ ] Privacy policy: the link on the Account tab and under the registration form opens `<server>/privacy` in the browser.
 - [ ] Password fields (log in, registration: both): the eye button on the right shows the password, tapping again hides it; it is disabled while signing in.
 - [ ] Avatars: a new account shows the avatar generated from its name (the same on every device). Account → "Change avatar": pick one; it shows at once on the Account screen, in your room card, at your seat and at the other players' tables (also mid-game), and on the leaderboard; it survives log out / log in, an app restart and a second device. "Use my generated one" goes back. Guests see their generated avatar with a note and no picker. Saving offline shows an error and keeps the old one. (Dev: Account tab → Avatars, or /dev/avatars, shows all presets.)
+
+- [ ] Continue with Google (a build with `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, a backend with `GOOGLE_CLIENT_IDS`; setup: react-native-refactor/GOOGLE-SIGNIN.md): Log in and Registration show "Continue with Google" with an "or" line (Registration: above the form; Log in: under it).
+  - [ ] New player: tap it, pick a Google account whose email has no account → a sheet "No account uses <email> yet": the username follows the registration rules (too short / taken show the same messages), "I am at least 16" is needed; Create account → logged in at once, "Welcome, <name>!". The Account tab shows the Google email. Log out, Continue with Google again → logged in without any question (the account picker shows each time).
+  - [ ] Same email as a password account: Continue with Google with that account's email → "An account already uses <email>…" with the username filled in; a wrong password says so; the right one connects and logs in. Log out: Continue with Google now logs in directly, and the password still works too.
+  - [ ] Password login of an account made with Google (its username, any password) → "This account signs in with Google: tap 'Continue with Google'." "Forgot password?" with its email → the email says the account signs in with Google (no link).
+  - [ ] Delete account of an account made with Google: the sheet has no password field but "Confirm with Google"; picking another Google account → "Confirm with the Google account you sign in with."; the right one → "Confirmed with Google", then Delete my account works. Afterwards Continue with Google with that Google account asks for a new username. On `<server>/account/delete` such an account gets "Accounts made with Google have no password…".
+  - [ ] Not set up: a build without `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` shows no Google button and no "or" line anywhere; a backend without `GOOGLE_CLIENT_IDS` answers the button with "Signing in with Google is not available on this server."
+  - [ ] Web version (its origin in the Web client's authorised JavaScript origins): Google's own button ("Continue with Google", in the app's language, dark in dark mode) opens Google's popup; the same steps as above work; the Account tab's delete sheet confirms with Google's button too.
+  - [ ] Cancel the account picker (back button / close the popup): nothing happens, no error.
 
 ### Rooms
 
@@ -85,6 +94,8 @@ Run before a release, with the backend reachable from all devices. Mix platforms
 - [ ] No notifications at all on a phone: after a "your turn" while away, the server log (`docker compose -f docker-compose.prod.yml logs app | grep PUSH`) gives the reason within a minute (e.g. InvalidCredentials: the Expo project has no FCM V1 key).
 
 ### Look
+
+- [ ] Splash screen on Android 12+ (cold start: swipe the app away, open it again): the logo shows whole in the middle of the gray screen, not cut off by the round mask; on Android 11 and older it is whole too.
 
 - [ ] Light and dark mode (system setting) on every screen; card faces stay light.
 - [ ] Your turn: a solid green "Your turn" pill with white text that pops twice when your turn starts (by day and at night; with "reduce motion" it just appears). Others' turns keep the quiet gray pill.

@@ -10,6 +10,8 @@ export type User = {
     isGuest?: boolean;
     /** The chosen avatar (registered users only); null / missing = generated from the name. */
     avatar?: AvatarId | null;
+    /** False for an account made with Google (it has no password). Missing from older servers: true. */
+    hasPassword?: boolean;
 } | null;
 
 /**

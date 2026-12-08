@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { DeleteConfirmation } from '@dutch-pub/shared';
 import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -55,8 +56,8 @@ export default function AccountScreen() {
 	const notificationsOn = useNotificationsOn();
 	const { stats, loaded: statsLoaded } = useMyStats(user && !user.isGuest ? user.username : undefined);
 
-	const handleDelete = async (password: string) => {
-		const result = await deleteAccount(password);
+	const handleDelete = async (confirmation: DeleteConfirmation) => {
+		const result = await deleteAccount(confirmation);
 		if (!result.ok) return result.message;
 		dispatch(
 			setToast({ id: `account-deleted-${Date.now()}`, type: 'info', message: t('account.deleted'), duration: 4000 }),
@@ -110,7 +111,12 @@ export default function AccountScreen() {
 					{!user.isGuest ? (
 						<>
 							<TextLink label={t('account.deleteAccount')} tone="danger" role="button" onPress={() => setDeleting(true)} className="mt-3" />
-							<DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} onDelete={handleDelete} />
+							<DeleteAccountSheet
+								visible={deleting}
+								onClose={() => setDeleting(false)}
+								onDelete={handleDelete}
+								withGoogle={user.hasPassword === false}
+							/>
 						</>
 					) : null}
 				</View>

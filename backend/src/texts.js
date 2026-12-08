@@ -349,6 +349,60 @@ const TEXTS = {
     },
 };
 
+// Signing in with Google (googleAuth.js): the password reset email of an account without a password,
+// and the account deletion page. Kept apart so it merges easily; added to TEXTS below.
+const GOOGLE_TEXTS = {
+    en: {
+        googleMailSubject: 'Your Holland Pub account signs in with Google',
+        googleMailIntro: 'Someone (hopefully you) asked to set a new password for your Holland Pub account. Your account has no password: it signs in with Google. In the app, tap “Continue with Google” and choose {email}.',
+        googleMailIgnore: "If it wasn't you, ignore this email.",
+        deleteGoogle:
+            'Accounts made with Google have no password: delete yours in the app (Account tab → Delete account, then confirm with Google), or write to us (see the privacy policy).',
+    },
+    hu: {
+        googleMailSubject: 'A Holland Kocsma-fiókodba Google-lal lépsz be',
+        googleMailIntro: 'Valaki (remélhetőleg te) új jelszót kért a Holland Kocsma-fiókodhoz. A fiókodnak nincs jelszava: Google-lal lépsz be. Az alkalmazásban koppints a „Folytatás a Google-lal” gombra, és válaszd ezt: {email}.',
+        googleMailIgnore: 'Ha nem te voltál, hagyd figyelmen kívül ezt az e-mailt.',
+        deleteGoogle:
+            'A Google-lal létrehozott fiókoknak nincs jelszavuk: a sajátodat az alkalmazásban törölheted (Fiók fül → Fiók törlése, majd megerősítés Google-lal), vagy írj nekünk (lásd az adatvédelmi tájékoztatót).',
+    },
+    de: {
+        googleMailSubject: 'Du meldest dich bei Holland Pub mit Google an',
+        googleMailIntro: 'Jemand (hoffentlich du) wollte ein neues Passwort für dein Holland-Pub-Konto festlegen. Dein Konto hat kein Passwort: Du meldest dich mit Google an. Tippe in der App auf „Weiter mit Google“ und wähle {email}.',
+        googleMailIgnore: 'Wenn du es nicht warst, ignoriere diese E-Mail.',
+        deleteGoogle:
+            'Mit Google erstellte Konten haben kein Passwort: Lösche deins in der App (Tab „Konto“ → Konto löschen, dann mit Google bestätigen) oder schreib uns (siehe Datenschutzerklärung).',
+    },
+    es: {
+        googleMailSubject: 'Tu cuenta de Holland Pub inicia sesión con Google',
+        googleMailIntro: 'Alguien (esperamos que tú) ha pedido crear una contraseña nueva para tu cuenta de Holland Pub. Tu cuenta no tiene contraseña: inicias sesión con Google. En la app, toca «Continuar con Google» y elige {email}.',
+        googleMailIgnore: 'Si no has sido tú, ignora este correo.',
+        deleteGoogle:
+            'Las cuentas creadas con Google no tienen contraseña: elimina la tuya en la app (pestaña Cuenta → Eliminar cuenta y confírmalo con Google) o escríbenos (consulta la política de privacidad).',
+    },
+    fr: {
+        googleMailSubject: 'Ton compte Holland Pub se connecte avec Google',
+        googleMailIntro: 'Quelqu’un (toi, espérons-le) a demandé un nouveau mot de passe pour ton compte Holland Pub. Ton compte n’a pas de mot de passe : tu te connectes avec Google. Dans l’appli, touche « Continuer avec Google » et choisis {email}.',
+        googleMailIgnore: 'Si ce n’était pas toi, ignore cet e-mail.',
+        deleteGoogle:
+            'Les comptes créés avec Google n’ont pas de mot de passe : supprime le tien dans l’appli (onglet Compte → Supprimer le compte, puis confirme avec Google) ou écris-nous (voir la politique de confidentialité).',
+    },
+    uk: {
+        googleMailSubject: 'У Holland Pub ти входиш через Google',
+        googleMailIntro: 'Хтось (сподіваємося, ти) попросив новий пароль для твого профілю Holland Pub. У твого профілю немає пароля: ти входиш через Google. У застосунку натисни «Продовжити з Google» і вибери {email}.',
+        googleMailIgnore: 'Якщо це був не ти, просто проігноруй цей лист.',
+        deleteGoogle:
+            'Профілі, створені через Google, не мають пароля: видали свій у застосунку (вкладка «Профіль» → Видалити профіль, потім підтвердь через Google) або напиши нам (див. політику конфіденційності).',
+    },
+    zh: {
+        googleMailSubject: '你的 Holland Pub 账户使用 Google 登录',
+        googleMailIntro: '有人（希望是你本人）请求为你的 Holland Pub 账户设置新密码。你的账户没有密码：它使用 Google 登录。请在应用中点按“使用 Google 继续”，然后选择 {email}。',
+        googleMailIgnore: '如果不是你本人操作，请忽略此邮件。',
+        deleteGoogle: '使用 Google 创建的账户没有密码：请在应用中删除（“账户”标签页 → 删除账户，然后用 Google 确认），或给我们写信（见隐私政策）。',
+    },
+};
+for (const language of LANGUAGES) Object.assign(TEXTS[language], GOOGLE_TEXTS[language]);
+
 /** `value` ("hu", "hu-HU", ...) as one of the languages, else English. */
 export const languageOf = value => {
     const code = typeof value === 'string' ? value.trim().slice(0, 2).toLowerCase() : '';

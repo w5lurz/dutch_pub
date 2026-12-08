@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { AuthResponse } from '@dutch-pub/shared';
+import type { AuthError, AuthResponse, DeleteConfirmation } from '@dutch-pub/shared';
 
 import i18n, { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
@@ -11,6 +11,16 @@ import { useAppDispatch } from '@/store';
 import { setUser } from '@/store/userSlice';
 
 type Result = { ok: true } | { ok: false; message: string };
+
+/**
+ * A "Continue with Google" step: logged in (`username`), or the next step the server asks for (`next`:
+ * a username for a new account; the password of the account that uses the Google account's email), or why not.
+ */
+export type GoogleResult =
+    | { ok: true; username: string }
+    | { ok: false; next: 'register'; email: string }
+    | { ok: false; next: 'link'; email: string; username: string }
+    | { ok: false; next?: undefined; message: string };
 
 const errorMessage = async (res: Response, fallback: string) => {
     try {
@@ -31,7 +41,9 @@ export function useSession() {
     const startSession = useCallback(
         async (auth: AuthResponse) => {
             await setToken(auth.token, auth.refreshToken);
-            dispatch(setUser({ id: auth.id, username: auth.username, email: auth.email, isGuest: auth.isGuest, avatar: auth.avatar ?? null }));
+            dispatch(
+                setUser({ id: auth.id, username: auth.username, email: auth.email, isGuest: auth.isGuest, avatar: auth.avatar ?? null, hasPassword: auth.hasPassword }),
+            );
             reconnect();
         },
         [dispatch, reconnect],
@@ -61,6 +73,42 @@ export function useSession() {
             return { ok: false, message: i18n.t('errors.noServer') };
         }
     }, []);
+
+    /** Logs in with the answer of a Google step (`api.googleSignIn` / `googleRegister` / `googleLink`), or says what comes next. */
+    const googleAnswer = useCallback(
+        async (request: Promise<Response>): Promise<GoogleResult> => {
+            try {
+                const res = await request;
+                if (res.ok) {
+                    const auth = (await res.json()) as AuthResponse;
+                    await startSession(auth);
+                    return { ok: true, username: auth.username };
+                }
+                const body = ((await res.json().catch(() => null)) ?? {}) as AuthError;
+                if (body.code === 'GOOGLE_NO_ACCOUNT') return { ok: false, next: 'register', email: body.email ?? '' };
+                if (body.code === 'GOOGLE_LINK_REQUIRED') return { ok: false, next: 'link', email: body.email ?? '', username: body.username ?? '' };
+                return { ok: false, message: serverMessage(body.message) ?? i18n.t('google.failed') };
+            } catch {
+                return { ok: false, message: i18n.t('errors.noServer') };
+            }
+        },
+        [startSession],
+    );
+
+    /** "Continue with Google" with the ID token Google gave the app. */
+    const googleSignIn = useCallback((idToken: string) => googleAnswer(api.googleSignIn(idToken)), [googleAnswer]);
+
+    /** A new account for the Google account (`ageConfirmed`: "I am at least 16"); logged in at once. */
+    const googleRegister = useCallback(
+        (idToken: string, username: string, ageConfirmed: boolean) => googleAnswer(api.googleRegister(idToken, username, ageConfirmed)),
+        [googleAnswer],
+    );
+
+    /** Connects the Google account to the account with its email (that account's password, once), then logs in. */
+    const googleLink = useCallback(
+        (idToken: string, username: string, password: string) => googleAnswer(api.googleLink(idToken, username, password)),
+        [googleAnswer],
+    );
 
     const joinAsGuest = useCallback(
         async (username: string): Promise<Result> => {
@@ -100,13 +148,14 @@ export function useSession() {
     }, [dispatch]);
 
     /**
-     * Deletes the logged-in user's account (after checking `password`); the app goes on
-     * anonymously. Refused while they are in a room (the server says why).
+     * Deletes the logged-in user's account (confirmed with its password, or a fresh Google ID token
+     * for an account made with Google); the app goes on anonymously. Refused while they are in a
+     * room (the server says why).
      */
     const deleteAccount = useCallback(
-        async (password: string): Promise<Result> => {
+        async (confirmation: DeleteConfirmation): Promise<Result> => {
             try {
-                const res = await api.deleteAccount(password);
+                const res = await api.deleteAccount(confirmation);
                 if (res.status !== 204) return { ok: false, message: await errorMessage(res, i18n.t('errors.deleteFailed')) };
             } catch {
                 return { ok: false, message: i18n.t('errors.noServer') };
@@ -120,5 +169,5 @@ export function useSession() {
         [dispatch, reconnect],
     );
 
-    return { logIn, register, joinAsGuest, logOut, deleteAccount, restoreSession };
+    return { logIn, register, joinAsGuest, googleSignIn, googleRegister, googleLink, logOut, deleteAccount, restoreSession };
 }

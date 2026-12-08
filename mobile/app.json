@@ -78,7 +78,8 @@
           "defaultChannel": "turn"
         }
       ],
-      "./plugins/withMediaVolumeKeys"
+      "./plugins/withMediaVolumeKeys",
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": true,

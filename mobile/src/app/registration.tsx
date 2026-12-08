@@ -1,38 +1,19 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Linking, Text, TextInput } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { TextInput } from 'react-native';
 import { router } from 'expo-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { MIN_AGE, passwordError as passwordRule, usernameError as usernameRule } from '@dutch-pub/shared';
 
-import { AuthForm, AuthSwitchLink } from '@/components/auth';
+import { AgreePrivacy, AuthForm, AuthSwitchLink, GoogleSignIn } from '@/components/auth';
 import { Button, Checkbox, TextField } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { serverMessage } from '@/i18n';
-import { PRIVACY_URL } from '@/lib/config';
-import { useTheme } from '@/lib/theme';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type InputRef = ComponentRef<typeof TextInput>;
-
-/** The privacy policy link inside the agreement sentence (a component, so its style survives `Trans`). */
-function PrivacyLink({ children }: { children?: ReactNode }) {
-    const { t } = useTranslation();
-    const { accent } = useTheme();
-    return (
-        // A style, not classes: nested in the sentence (`Trans`) the link classes were lost.
-        <Text
-            accessibilityRole="link"
-            accessibilityHint={t('common.opensInBrowser')}
-            onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}
-            style={{ color: accent, fontWeight: '600', textDecorationLine: 'underline' }}
-        >
-            {children}
-        </Text>
-    );
-}
 
 export default function RegistrationScreen() {
     const { t } = useTranslation();
@@ -98,6 +79,8 @@ export default function RegistrationScreen() {
             title={t('auth.createAccount')}
             footer={<AuthSwitchLink prompt={t('auth.haveAccount')} label={t('auth.logInHere')} onPress={() => router.dismissTo('/login')} />}
         >
+            {/* The quickest way in: no password to make up. */}
+            <GoogleSignIn divider="below" />
             <TextField
                 label={t('auth.preferredUsername')}
                 helper={t('auth.usernameRules')}
@@ -172,12 +155,7 @@ export default function RegistrationScreen() {
                 loading={loading}
                 className="w-full"
             />
-            <Text className="text-center text-sm text-gray-600">
-                <Trans
-                    i18nKey="auth.agreePrivacy"
-                    components={{ url: <PrivacyLink /> }}
-                />
-            </Text>
+            <AgreePrivacy />
         </AuthForm>
     );
 }

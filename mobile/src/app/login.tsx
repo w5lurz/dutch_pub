@@ -3,7 +3,7 @@ import { TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { AuthForm, AuthSwitchLink } from '@/components/auth';
+import { AuthForm, AuthSwitchLink, GoogleSignIn } from '@/components/auth';
 import { Button, TextField, TextLink } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/store';
@@ -82,6 +82,7 @@ export default function LoginScreen() {
                 onPress={() => router.push(username.includes('@') ? { pathname: '/forgot-password', params: { email: username.trim() } } : '/forgot-password')}
                 className="self-center"
             />
+            <GoogleSignIn divider="above" />
         </AuthForm>
     );
 }

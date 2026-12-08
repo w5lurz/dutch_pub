@@ -13,6 +13,7 @@ import { io } from 'socket.io-client';
 import db from '../../src/models/index.js';
 import { sendReportDigest, untilNextDigest } from '../../src/reportDigest.js';
 import { startServer, waitFor } from './helpers.js';
+import { googleIdToken, startGoogleCerts, TEST_CLIENT_ID } from '../googleTokens.js';
 
 const stamp = Date.now().toString(36);
 const user = { username: `e2e_${stamp}`, email: `e2e_${stamp}@example.test`, password: 'e2e-password-123' };
@@ -1870,6 +1871,111 @@ describe('account deletion', () => {
         assert.equal(right.status, 200);
         assert.match(await right.text(), /has been deleted/);
         assert.equal(await db.user.findOne({ where: { username: web.username } }), null);
+    });
+});
+
+describe('Continue with Google', () => {
+    // Its own server, which checks ID tokens against a local stand-in for Google's keys
+    // (test/googleTokens.js); the main server has no GOOGLE_CLIENT_IDS.
+    let certs;
+    let google;
+    const fresh = { username: `e2e_g_${stamp}`, sub: `e2e-sub-${stamp}`, email: `e2e_g_${stamp}@example.test` };
+    const linkSub = `e2e-link-${stamp}`;
+    const call = (path, { method = 'POST', body, token } = {}) =>
+        fetch(google.baseUrl + path, {
+            method,
+            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+            ...(body && { body: JSON.stringify(body) }),
+        });
+
+    before(async () => {
+        certs = await startGoogleCerts();
+        google = await startServer({ GOOGLE_CLIENT_IDS: TEST_CLIENT_ID, GOOGLE_CERTS_URL: certs.certsUrl });
+    });
+
+    after(async () => {
+        await google?.stop();
+        await certs?.close();
+        const made = await db.user.findOne({ where: { username: fresh.username }, attributes: ['id'], raw: true });
+        if (made) await db.refresh_token.destroy({ where: { user_id: made.id } });
+        await db.user.destroy({ where: { username: fresh.username } });
+    });
+
+    test('a server without GOOGLE_CLIENT_IDS says it is not available', async () => {
+        const res = await request('/api/auth/google', { method: 'POST', body: { idToken: googleIdToken(fresh) } });
+        assert.equal(res.status, 503);
+    });
+
+    test('a new Google account picks a username; then it signs in with Google only', async () => {
+        const idToken = googleIdToken(fresh);
+        const unknown = await call('/api/auth/google', { body: { idToken } });
+        assert.equal(unknown.status, 404);
+        assert.equal((await unknown.json()).code, 'GOOGLE_NO_ACCOUNT');
+
+        const made = await call('/api/auth/google/register', { body: { idToken, username: fresh.username, ageConfirmed: true } });
+        assert.equal(made.status, 201);
+        const session = await made.json();
+        assert.equal(session.username, fresh.username);
+        assert.equal(session.email, fresh.email);
+        assert.equal(session.hasPassword, false);
+        const me = await (await call('/api/users/user', { method: 'GET', token: session.token })).json();
+        assert.equal(me.hasPassword, false);
+        assert.equal(me.google_id, undefined);
+
+        const again = await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } });
+        assert.equal(again.status, 200);
+        assert.equal((await again.json()).username, fresh.username);
+
+        const byPassword = await call('/api/auth/login', { body: { username: fresh.username, password: 'anything-at-all' } });
+        assert.equal(byPassword.status, 401);
+        assert.equal((await byPassword.json()).code, 'GOOGLE_ACCOUNT');
+    });
+
+    test('a token for another app, or an unverified email, is refused', async () => {
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken({ ...fresh, aud: 'another-app' }) } })).status, 401);
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken({ ...fresh, email_verified: false }) } })).status, 403);
+    });
+
+    test('an account with the same email asks for its password once, then Google signs in to it', async () => {
+        const idToken = googleIdToken({ sub: linkSub, email: user.email });
+        const ask = await call('/api/auth/google', { body: { idToken } });
+        assert.equal(ask.status, 409);
+        assert.deepEqual(await ask.json(), {
+            code: 'GOOGLE_LINK_REQUIRED',
+            message: 'An account already uses this email address. Log in with its password once to connect Google to it.',
+            email: user.email,
+            username: user.username,
+        });
+        assert.equal((await call('/api/auth/google/link', { body: { idToken, username: user.username, password: 'wrong' } })).status, 401);
+        const linked = await call('/api/auth/google/link', { body: { idToken, username: user.username, password: user.password } });
+        assert.equal(linked.status, 200);
+        assert.equal((await linked.json()).hasPassword, true);
+        const signIn = await call('/api/auth/google', { body: { idToken: googleIdToken({ sub: linkSub, email: user.email }) } });
+        assert.equal(signIn.status, 200);
+        assert.equal((await signIn.json()).username, user.username);
+        // The password still works too.
+        assert.equal((await call('/api/auth/login', { body: { username: user.username, password: user.password } })).status, 200);
+    });
+
+    test('the deletion page explains accounts made with Google', async () => {
+        const res = await fetch(`${google.baseUrl}/account/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ username: fresh.username, password: 'anything' }).toString(),
+        });
+        assert.equal(res.status, 401);
+        assert.match(await res.text(), /<p class="note" role="status">Accounts made with Google have no password/);
+    });
+
+    test('an account made with Google is deleted after confirming with that Google account', async () => {
+        const { token } = await (await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } })).json();
+        const other = await call('/api/users/me', { method: 'DELETE', token, body: { idToken: googleIdToken({ sub: linkSub, email: fresh.email }) } });
+        assert.equal(other.status, 401);
+        assert.equal((await call('/api/users/me', { method: 'DELETE', token, body: { password: 'anything' } })).status, 401);
+        assert.equal((await call('/api/users/me', { method: 'DELETE', token, body: { idToken: googleIdToken(fresh) } })).status, 204);
+        assert.equal(await db.user.findOne({ where: { username: fresh.username } }), null);
+        // The Google account is free again: it would make a new account.
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } })).status, 404);
     });
 });
 

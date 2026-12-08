@@ -3,6 +3,7 @@
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 
+import { GOOGLE_ACCOUNT } from './googleAuth.js';
 import { roomsList } from './rooms.js';
 import { forgetUserPushTokens } from './push.js';
 import db from './models/index.js';
@@ -32,12 +33,16 @@ export const withoutPlayer = (players, username) =>
  * Deletes user `user` (a `users` row) after checking `password`: their profile, sign-in,
  * friends, blocks, chat messages and push tokens; their name in the played games becomes `DELETED_PLAYER`. Refused while they are
  * in a room (a running game can't be left; a lobby room first). Their connected sockets are
- * disconnected (`io`), so they go on anonymously.
- * Returns `{ status, message? }`: 204, 401 wrong password, 409 in a room.
+ * disconnected (`io`), so they go on anonymously. Its Google sign-in (`google_id`) goes with the row.
+ * `confirmedByGoogle`: the caller checked a fresh Google ID token of the account instead (no password needed).
+ * Returns `{ status, message? }`: 204, 401 wrong password (or none: an account made with Google), 409 in a room.
  */
-export const deleteAccount = async (user, password, io) => {
-    if (typeof password !== 'string' || !(await bcrypt.compare(password, user.password))) {
-        return { status: 401, message: 'Wrong password.' };
+export const deleteAccount = async (user, password, io, { confirmedByGoogle = false } = {}) => {
+    if (!confirmedByGoogle) {
+        if (!user.password) return { status: 401, message: GOOGLE_ACCOUNT };
+        if (typeof password !== 'string' || !(await bcrypt.compare(password, user.password))) {
+            return { status: 401, message: 'Wrong password.' };
+        }
     }
     const room = Object.values(roomsList).find(other => other.players.some(player => player.username === user.username));
     if (room) {

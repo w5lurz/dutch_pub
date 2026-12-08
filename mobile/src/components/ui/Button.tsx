@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
@@ -20,6 +21,8 @@ export type ButtonProps = {
     /** What happens on a tap, for screen readers (when the label alone doesn't say). */
     accessibilityHint?: string;
     testID?: string;
+    /** Shown before the label (e.g. a logo); decorative: the label names the button. */
+    icon?: ReactNode;
 };
 
 // Green / blue: the main action of a screen (strong fill, white text); red: deleting; yellow:
@@ -58,6 +61,7 @@ export function Button({
     accessibilityLabel,
     accessibilityHint,
     testID,
+    icon,
 }: ButtonProps) {
     const { text } = useTheme();
     const inactive = disabled || loading;
@@ -73,12 +77,15 @@ export function Button({
             onPress={onPress}
             testID={testID}
             // Disabled: its own colour, faded (not gray, which looks like a secondary button).
-            className={`flex-row items-center justify-center rounded-md border-2 ${sizes.container} ${variantClasses[variant]} ${disabled ? 'opacity-40' : ''} ${className}`}
+            className={`flex-row items-center justify-center gap-2 rounded-md border-2 ${sizes.container} ${variantClasses[variant]} ${disabled ? 'opacity-40' : ''} ${className}`}
         >
             {loading ? (
                 <ActivityIndicator size="small" color={text} />
             ) : (
-                <Text className={`font-semibold ${textClasses[variant]} ${sizes.text}`}>{label}</Text>
+                <>
+                    {icon}
+                    <Text className={`font-semibold ${textClasses[variant]} ${sizes.text}`}>{label}</Text>
+                </>
             )}
         </Pressable>
     );

@@ -16,9 +16,18 @@ export default function (sequelize, Sequelize) {
             allowNull: false,
             unique: true,
         },
+        // A bcrypt hash; null for accounts made with Google (they sign in only with it).
+        // Older databases drop the NOT NULL in models/upgrade.js.
         password: {
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
+        },
+        // The Google account (its `sub`, which never changes) that signs in to this account
+        // (googleAuth.js); null = none. Older databases get it from models/upgrade.js.
+        google_id: {
+            type: DataTypes.STRING,
+            allowNull: true,
+            unique: true,
         },
         // Set by the moderator (scripts/moderate.mjs) for breaking the chat rules: no logging in.
         // Added after the table: older databases get it from models/upgrade.js.

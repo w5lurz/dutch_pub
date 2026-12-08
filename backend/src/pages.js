@@ -6,6 +6,7 @@
 import express, { Router } from 'express';
 
 import { deleteAccount } from './account.js';
+import { GOOGLE_ACCOUNT } from './googleAuth.js';
 import { isInviteCode } from './inviteLinks.js';
 import db from './models/index.js';
 import { limiter } from './rateLimit.js';
@@ -18,7 +19,8 @@ const User = db.user;
 const deleteTries = limiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const deleteTriesPerAddress = limiter({ windowMs: 15 * 60 * 1000, max: 50 });
 
-const POLICY_DATE = '28 November 2026';
+const POLICY_DATE = '8 December 2026';
+const RULES_DATE = '28 November 2026';
 
 export const escapeHtml = text =>
     String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -69,6 +71,7 @@ export const privacyPolicyHtml = () => {
 <h2>What we keep</h2>
 <ul>
 <li><strong>Your account</strong> (if you register): username, email address, your password (stored only as a one-way hash, never in plain text) and the avatar you picked. Your email address is used only to send you a link to set a new password, when you ask for one.</li>
+<li><strong>Signing in with Google</strong> (if you choose “Continue with Google”): Google tells us your Google account’s email address and its account id (a number that identifies it). We keep both with your account (an account made this way has no password), so you can sign in with Google again. We don’t keep your name or profile picture from Google, and we get nothing else from your Google account. Deleting your account removes them.</li>
 <li><strong>Guest name</strong> (if you play as a guest): the name you chose, kept only in the server’s memory while your guest session lasts (at most 7 days).</li>
 <li><strong>Played games</strong>: for each finished game, the winner, the usernames of the players and the date. This makes up the leaderboard that every player can see.</li>
 <li><strong>Friends</strong> (if you register): whom you asked to be friends, who asked you, and who said yes. Your friends see whether you have the app open right now. Removing a friend deletes the entry.</li>
@@ -91,14 +94,14 @@ export const privacyPolicyHtml = () => {
 <h2>Who else sees it</h2>
 <ul>
 <li><strong>Other players</strong> see your username, avatar, your moves and your chat messages at the tables you join, and your wins on the leaderboard. Your friends also see whether you are online and the messages you write to them, and the players in the table list see whom a table's owner invited. Your email address is never shown to anyone.</li>
-<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; our email provider, which delivers password reset emails (and reports, to us); Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
+<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; Google, when you sign in with it (Google’s own privacy policy applies to your Google account); our email provider, which delivers password reset emails (and reports, to us); Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
 </ul>
 
 <h2>Why we use it</h2>
 <p>To run the game you asked to play (your account, tables, games, friends, chat, notifications), to keep the chat safe by checking reports and warning or suspending players who break the <a href="/rules">chat rules</a>, and to find and fix crashes (our legitimate interest in an app that works and is safe to use).</p>
 
 <h2>Deleting your account</h2>
-<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
+<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens (and the link to your Google account, if you signed in with Google) right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us for a copy of your data, to correct it, to delete it, or object to how we use it: write to ${contact()}. If you are in the EU, you can also complain to your data protection authority (in Hungary: NAIH, <a href="https://naih.hu">naih.hu</a>).</p>
@@ -116,7 +119,7 @@ export const rulesHtml = () =>
     page(
         'Holland Pub chat rules',
         `<h1>Holland Pub chat rules</h1>
-<p class="muted">Last updated: ${POLICY_DATE}</p>
+<p class="muted">Last updated: ${RULES_DATE}</p>
 <p>Holland Pub (Holland Kocsma) has two chats: the chat of a table during a game, and the chat between friends. Only players with an account (aged 16 or over) can write in them (guests can read the table chat); everyone who writes agrees to these rules.</p>
 
 <h2>Not allowed</h2>
@@ -197,6 +200,7 @@ ${
         ? ''
         : `<p>${t('deleteText')}</p>
 <p class="muted">${t('deleteHint')}</p>
+<p class="muted">${t('deleteGoogle')}</p>
 <form method="post" action="/account/delete">
 <input type="hidden" name="lang" value="${escapeHtml(language)}">
 <label>${t('username')} <input name="username" autocomplete="username" required></label>
@@ -211,6 +215,7 @@ ${
 
 /** `deleteAccount`'s refusal (English, for the app) in `language`. */
 const refusal = (result, language) => {
+    if (result.message === GOOGLE_ACCOUNT) return text(language, 'deleteGoogle');
     if (result.status === 401) return text(language, 'wrongLogin');
     const room = /^Leave the room "(.+)" first/.exec(result.message ?? '')?.[1];
     return room ? text(language, 'deleteLeaveRoom', { room }) : text(language, 'deleteInGame');

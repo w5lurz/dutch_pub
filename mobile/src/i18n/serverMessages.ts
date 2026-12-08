@@ -100,6 +100,22 @@ const EXACT: Record<string, ServerKey> = {
     'Your session has expired. Please log in again.': 'sessionExpired',
 };
 
+// "Continue with Google" (backend/src/googleAuth.js, controllers/google.controller.js): their own
+// section of the translations (`google.server`).
+type GoogleServerKey = keyof (typeof en)['google']['server'];
+const GOOGLE: Record<string, GoogleServerKey> = {
+    'Signing in with Google is not available on this server.': 'unavailable',
+    'Google sign-in failed. Please try again.': 'failed',
+    'The email address of this Google account is not verified.': 'emailUnverified',
+    'This account signs in with Google.': 'googleAccount',
+    'An account already uses this email address. Log in with its password once to connect Google to it.': 'linkRequired',
+    'No account uses this Google account yet. Choose a username to create one.': 'noAccount',
+    'This Google account has another email address than this account.': 'otherEmail',
+    'This account is connected to another Google account.': 'otherGoogleAccount',
+    'This Google account is connected to another account.': 'googleAccountTaken',
+    'Confirm with the Google account you sign in with.': 'notYourGoogleAccount',
+};
+
 const PATTERNS: [RegExp, ServerKey, (match: RegExpMatchArray) => Record<string, string>][] = [
     [/^A message has 1 to (\d+) characters\.$/, 'chatLength', m => ({ max: m[1] })],
     [/^You can have at most (\d+) friends\.$/, 'tooManyFriends', m => ({ max: m[1] })],
@@ -124,6 +140,8 @@ export function serverMessage(message: string | null | undefined): string | null
     if (!message) return message ?? null;
     const key = EXACT[message];
     if (key) return loose.t(`server.${key}`);
+    const googleKey = GOOGLE[message];
+    if (googleKey) return loose.t(`google.server.${googleKey}`);
     for (const [pattern, patternKey, params] of PATTERNS) {
         const match = message.match(pattern);
         if (match) return loose.t(`server.${patternKey}`, params(match));

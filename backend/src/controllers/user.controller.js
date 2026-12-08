@@ -1,8 +1,9 @@
 import { deleteAccount } from '../account.js';
-import { getAvatarSafe } from '../avatars.js';
+import { googleAccountOf } from '../googleAuth.js';
 import { forgetPushToken, isExpoPushToken, registerPushToken } from '../push.js';
 import db from '../models/index.js';
 import { serverError } from '../utils/utils.js';
+import { accountOf } from './auth.controller.js';
 const User = db.user;
 
 // Public fields only: never expose password hashes or emails.
@@ -24,12 +25,17 @@ export const userBoard = async (req, res) => {
         return res.status(404).send({ message: 'No user with this username found.' });
     }
 
-    return res.status(200).send({ id: user.id, username: user.username, email: user.email, avatar: await getAvatarSafe(user.id) });
+    return res.status(200).send(await accountOf(user));
 };
 
+/** The answer when the Google account that confirms a deletion is not the one connected to the account. */
+export const NOT_YOUR_GOOGLE_ACCOUNT = 'Confirm with the Google account you sign in with.';
+
 /**
- * `DELETE /api/users/me` with `{ password }`: deletes the logged-in user's account (`deleteAccount`).
- * 204; 401 wrong password; 403 guest; 409 in a room.
+ * `DELETE /api/users/me` with `{ password }`, or `{ idToken }` (a fresh Google ID token of the
+ * Google account connected to it: accounts made with Google have no password): deletes the
+ * logged-in user's account (`deleteAccount`). 204; 401 wrong password / other Google account;
+ * 403 guest; 409 in a room.
  */
 export const deleteMe = async (req, res) => {
     if (req.auth?.guest) {
@@ -38,7 +44,14 @@ export const deleteMe = async (req, res) => {
     try {
         const user = await User.findByPk(req.userId);
         if (!user) return res.status(204).end();
-        const { status, message } = await deleteAccount(user, req.body?.password, req.app.get('io'));
+        let confirmedByGoogle = false;
+        if (req.body?.idToken !== undefined) {
+            const account = await googleAccountOf(req.body.idToken);
+            if (!account.ok) return res.status(account.status).send({ message: account.message });
+            if (!user.google_id || user.google_id !== account.sub) return res.status(401).send({ message: NOT_YOUR_GOOGLE_ACCOUNT });
+            confirmedByGoogle = true;
+        }
+        const { status, message } = await deleteAccount(user, req.body?.password, req.app.get('io'), { confirmedByGoogle });
         return status === 204 ? res.status(204).end() : res.status(status).send({ message });
     } catch (error) {
         return serverError(res, error);
