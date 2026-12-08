@@ -1251,7 +1251,9 @@ describe('bots', () => {
         });
         const notice = waitFor(b, 'bot-speed-changed');
         b.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'fast' });
-        assert.deepEqual(await notice, ['fast']);
+        const [noticeSpeed, noticeOwner] = await notice;
+        assert.equal(noticeSpeed, 'fast');
+        assert.equal(noticeOwner, (await fastRoom).owner, 'the notice names the owner');
         assert.equal((await fastRoom).inGame, true);
 
         const stopped = waitFor(b, 'game-stopped');

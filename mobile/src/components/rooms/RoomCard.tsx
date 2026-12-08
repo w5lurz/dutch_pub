@@ -49,6 +49,9 @@ const BOT_SPEED_LABEL_KEYS = {
  * The bots' pace as a badge (a speedometer and Slow / Normal / Fast), so players can tell a
  * table with fast bots from a slow one before joining; read out as "Bot speed: Fast".
  */
+/** The badge colour by speed (owner's choice 2026-12-08): slow light green, normal blue, fast orange. */
+const BOT_SPEED_BADGE: Record<BotSpeed, string> = { slow: 'bg-green-200', normal: 'bg-blue-200', fast: 'bg-orange-200' };
+
 function BotSpeedBadge({ speed }: { speed: BotSpeed }) {
     const { t } = useTranslation();
     const { text } = useTheme();
@@ -58,7 +61,7 @@ function BotSpeedBadge({ speed }: { speed: BotSpeed }) {
             accessible
             accessibilityLabel={t('rooms.card.botSpeed', { speed: label })}
             testID="bot-speed-badge"
-            className="flex-row items-center gap-1 rounded-full bg-orange-200 py-0.5 pl-1.5 pr-2"
+            className={`flex-row items-center gap-1 rounded-full py-0.5 pl-1.5 pr-2 ${BOT_SPEED_BADGE[speed]}`}
         >
             {/* A stroke of 2 (not the outline icons' 1.5) keeps the needle visible at 16 dp. */}
             <BotSpeedIcon speed={speed} size={16} color={text} strokeWidth={2} />

@@ -36,7 +36,7 @@ export interface ServerToClientEvents {
      * The room owner changed the bots' speed during the game (`set-bot-speed`): a notice for
      * everyone at the table, the owner too. The setting itself comes with `rooms-listed`.
      */
-    'bot-speed-changed': (speed: BotSpeed) => void;
+    'bot-speed-changed': (speed: BotSpeed, owner: string) => void;
     'game-won': (winnerUsername: string, rooms: TRooms) => void;
     /** The room owner stopped the game (nobody won); the room is gone from `rooms`. */
     /** `reason` 'owner-left': the owner was disconnected for 2 minutes, so the server stopped it. */

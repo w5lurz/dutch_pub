@@ -489,6 +489,7 @@ const en = {
         menu: {
             open: 'Table menu',
             botSpeedChanged: 'Bot speed: {{speed}}',
+            botSpeedChangedBy: '{{owner}} set the bots to {{speed}}',
         },
         stop: {
             button: 'Stop game',

@@ -198,7 +198,7 @@ export const applyBotSpeed = (io, roomId, speed) => {
     broadcastRooms(io);
     if (updated.inGame) {
         io?.to(updated.socketRoomId).emit('rooms-listed', { [roomId]: updated });
-        io?.to(updated.socketRoomId).emit('bot-speed-changed', speed);
+        io?.to(updated.socketRoomId).emit('bot-speed-changed', speed, updated.owner);
     }
     return true;
 };

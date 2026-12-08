@@ -15,4 +15,6 @@ export const botSpeedLabel = (speed: BotSpeed) => i18n.t(LABEL_KEYS[speed]);
 export const botSpeedOptions = () => BOT_SPEEDS.map(speed => ({ value: speed, label: botSpeedLabel(speed) }));
 
 /** The notice everyone at the table gets when the owner changes it during the game ("Bot speed: Fast"). */
-export const botSpeedNotice = (speed: BotSpeed) => i18n.t('game.menu.botSpeedChanged', { speed: botSpeedLabel(speed) });
+/** With the owner's name ("Anna set the bots to Fast"); without it (an older server) just the speed. */
+export const botSpeedNotice = (speed: BotSpeed, owner?: string) =>
+    owner ? i18n.t('game.menu.botSpeedChangedBy', { owner, speed: botSpeedLabel(speed) }) : i18n.t('game.menu.botSpeedChanged', { speed: botSpeedLabel(speed) });

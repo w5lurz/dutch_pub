@@ -151,8 +151,8 @@ export function GameSync() {
         const onTurnSkippedAway = (skipped: string) =>
             dispatch(setToast({ id: `turn-skipped-away-${Date.now()}`, type: 'info', message: i18n.t('game.toast.playerAway', { name: skipped }), duration: 3000 }));
         // The owner changed the bots' speed during the game: everyone notices the new pace (the owner sees it took).
-        const onBotSpeedChanged = (speed: BotSpeed) =>
-            dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed), duration: 3000 }));
+        const onBotSpeedChanged = (speed: BotSpeed, owner?: string) =>
+            dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed, owner), duration: 3000 }));
         const onLayCardRejected = (reason: string) => {
             dispatch(setToast({ id: `lay-card-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
             playSound('invalid');

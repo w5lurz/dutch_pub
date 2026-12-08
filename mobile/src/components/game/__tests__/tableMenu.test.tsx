@@ -72,6 +72,7 @@ describe('the table menu', () => {
 
     it('names the speed in the notice everyone gets, in the app language', () => {
         expect(botSpeedNotice('fast')).toBe('Bot speed: Fast');
+        expect(botSpeedNotice('fast', 'Anna')).toBe('Anna set the bots to Fast');
         setLanguageChoice('hu');
         expect(botSpeedNotice('slow')).toBe('Botok tempója: Lassú');
         setLanguageChoice('en');

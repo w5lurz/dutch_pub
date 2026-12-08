@@ -83,7 +83,7 @@ describe('applyBotSpeed', () => {
         const table = io.sent.filter(sent => sent.to === `game-${ROOM_ID}`);
         assert.deepEqual(table.map(sent => sent.event), ['rooms-listed', 'bot-speed-changed']);
         assert.equal(table[0].args[0][ROOM_ID].settings.botSpeed, 'fast');
-        assert.deepEqual(table[1].args, ['fast']);
+        assert.deepEqual(table[1].args, ['fast', roomsList[ROOM_ID].owner]);
         assert.ok(io.sent.some(sent => sent.to === 'all' && sent.event === 'rooms-listed'));
     });
 
