@@ -24,10 +24,25 @@ export const BOT_NAMES = [
 /** At most this many bots in a room (with 8 seats there is always one human). */
 export const MAX_BOTS = 7;
 
-/** How long a bot "thinks" before a move (ms), so the game feels played, not instant. Env for tests. */
-const THINK_MIN_MS = Number(process.env.BOT_THINK_MIN_MS ?? 900);
-const THINK_MAX_MS = Number(process.env.BOT_THINK_MAX_MS ?? 1800);
-const thinkTime = () => THINK_MIN_MS + Math.random() * Math.max(0, THINK_MAX_MS - THINK_MIN_MS);
+/**
+ * How long a bot "thinks" before a move (ms), so people can follow the game. Env for tests.
+ * (Was 0.9-1.8 s until 2026-12-08: the endgame went by too fast to see.)
+ */
+const THINK_MIN_MS = Number(process.env.BOT_THINK_MIN_MS ?? 1300);
+const THINK_MAX_MS = Number(process.env.BOT_THINK_MAX_MS ?? 2300);
+/**
+ * Slower in the endgame: a card from the table (face-up: x1.5, ~2-3.5 s; blind face-down: x1.7,
+ * ~2.2-3.9 s), where every card counts and the moves are small and quick to miss.
+ */
+const FACE_UP_FACTOR = 1.5;
+const BLIND_FACTOR = 1.7;
+const thinkTime = (factor = 1) => (THINK_MIN_MS + Math.random() * Math.max(0, THINK_MAX_MS - THINK_MIN_MS)) * factor;
+/** The bot's next move's thinking time: by where its card comes from (hand, face-up or blind). */
+const moveThinkTime = (game, username) => {
+    const cards = game.players[username]?.userCards;
+    if (!cards || cards.hand.length > 0) return thinkTime();
+    return thinkTime(present(cards.tableFlipped).length > 0 ? FACE_UP_FACTOR : BLIND_FACTOR);
+};
 
 export const isBot = (room, username) => !!room?.players.some(player => player.username === username && player.bot);
 
@@ -125,7 +140,7 @@ export const scheduleBotTurn = (io, roomId, game) => {
         } catch (error) {
             console.log('BOT MOVE FAILED', error.message);
         }
-    }, thinkTime()).unref?.();
+    }, moveThinkTime(game, username)).unref?.();
 };
 
 /**

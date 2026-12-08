@@ -195,6 +195,8 @@ const LAID_BELOW = 3;
 /** Most cards drawn for the deck's thickness, and cards per drawn edge. */
 const DECK_EDGES = 4;
 const CARDS_PER_EDGE = 8;
+/** The burnt heap's opacity (2026-12-08): dimmer than the piles you play with. */
+const BURNT_OPACITY = 0.6;
 /** Most backs drawn for the burnt heap, and burnt cards per drawn back. */
 const BURNT_BACKS = 5;
 const CARDS_PER_BACK = 4;
@@ -475,7 +477,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                     <View ref={burntRef} collapsable={false}>
                         {burnt > 0 ? (
                             // Stays in place when cards are burnt (the burnt card sweeps onto it); the first heap fades in.
-                            <Animated.View entering={FadeIn.duration(400)}>
+                            // Dimmed: it is only information, unlike the deck and the laid pile beside it (title stays clear).
+                            <Animated.View entering={FadeIn.duration(400)} style={{ opacity: BURNT_OPACITY }}>
                                 <BurntHeap count={burnt} size={size} />
                             </Animated.View>
                         ) : (
