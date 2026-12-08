@@ -3,8 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import type { BotSpeed } from '@dutch-pub/shared';
 import i18n from '@/i18n';
 
-import { MenuIcon } from '@/components/icons';
+import { BotSpeedIcon, MenuIcon } from '@/components/icons';
 import { BottomSheet, Button, SegmentedControl } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
 
 import { botSpeedOptions } from './botSpeed';
 import { useTableTheme } from './tableTheme';
@@ -33,6 +34,7 @@ const COLORS = {
  */
 export function TableMenu({ onStop, botSpeed = 'normal', onBotSpeed }: TableMenuProps) {
     const { background, line } = COLORS[useTableTheme().mode];
+    const { textMuted } = useTheme();
     const [open, setOpen] = useState<'menu' | 'confirm' | null>(null);
     const close = () => setOpen(null);
     const stop = () => {
@@ -58,7 +60,8 @@ export function TableMenu({ onStop, botSpeed = 'normal', onBotSpeed }: TableMenu
                     <View className="gap-1" testID="bot-speed">
                         <Text className="text-base font-medium text-gray-900">{i18n.t('roomSettings.botSpeed')}</Text>
                         <SegmentedControl
-                            options={botSpeedOptions()}
+                            // Each with its speedometer, like the room cards' bot speed badge.
+                            options={botSpeedOptions().map(option => ({ ...option, icon: <BotSpeedIcon speed={option.value} size={16} color={textMuted} strokeWidth={2} /> }))}
                             value={botSpeed}
                             onChange={onBotSpeed}
                             accessibilityLabel={i18n.t('roomSettings.botSpeed')}

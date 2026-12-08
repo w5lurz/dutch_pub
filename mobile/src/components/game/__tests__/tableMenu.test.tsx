@@ -58,6 +58,8 @@ describe('the table menu', () => {
         expect(screen.getByRole('radio', { name: 'Slow' })).toBeSelected();
         expect(screen.getByRole('radio', { name: 'Normal' })).not.toBeSelected();
         expect(screen.getByRole('radio', { name: 'Fast' })).not.toBeSelected();
+        // Each choice shows its speedometer (as on the room cards).
+        for (const speed of ['slow', 'normal', 'fast']) expect(screen.getByTestId(`bot-speed-icon-${speed}`, { includeHiddenElements: true })).toBeTruthy();
 
         await fireEvent.press(screen.getByRole('radio', { name: 'Fast' }));
         expect(onBotSpeed).toHaveBeenCalledWith('fast');
