@@ -17,8 +17,8 @@ type TextKey = keyof (typeof en)['roomSettings'];
 /** An option with the key of its label instead of the label (translated when shown). */
 type Option<T extends string | number> = Omit<SegmentedOption<T>, 'label'> & { label: TextKey };
 
-/** Settings are shown in two groups: how the cards look, and the house rules. */
-type Group = 'look' | 'rules';
+/** Settings are shown in groups: how the cards look, the bots (only with bots at the table), and the house rules. */
+type Group = 'look' | 'bots' | 'rules';
 type SwitchField = { kind: 'switch'; key: BooleanSettingKey; label: TextKey; description: TextKey; group: Group };
 type ChoiceField<K extends ChoiceSettingKey = ChoiceSettingKey> = {
     kind: 'choice';
@@ -78,10 +78,18 @@ const PICK_UP_OPTIONS: ChoiceField<'pickUp'>['options'] = [
     { value: 'manual', label: 'pickUpManual' },
 ];
 
+/** How long the bots think before a move: x1.6, as is, x0.6 (backend/src/bots.js). */
+const BOT_SPEED_OPTIONS: ChoiceField<'botSpeed'>['options'] = [
+    { value: 'slow', label: 'botSlow' },
+    { value: 'normal', label: 'botNormal' },
+    { value: 'fast', label: 'botFast' },
+];
+
 /** Every room setting with its copy. A new setting is one line here (a switch, or a choice of a few options). */
 export const ROOM_SETTING_FIELDS: readonly RoomSettingField[] = [
     { kind: 'switch', group: 'look', key: 'showCardPowers', label: 'showCardPowers', description: 'showCardPowersDescription' },
     { kind: 'choice', group: 'look', key: 'cardBack', label: 'cardBacks', description: 'cardBacksDescription', options: CARD_BACK_OPTIONS },
+    { kind: 'choice', group: 'bots', key: 'botSpeed', label: 'botSpeed', description: 'botSpeedDescription', options: BOT_SPEED_OPTIONS },
     { kind: 'choice', group: 'rules', key: 'turnTimer', label: 'turnTimer', description: 'turnTimerDescription', options: TURN_TIMER_OPTIONS },
     { kind: 'choice', group: 'rules', key: 'awayPlayers', label: 'awayPlayers', description: 'awayPlayersDescription', options: AWAY_OPTIONS },
     { kind: 'choice', group: 'rules', key: 'pickUp', label: 'pickUp', description: 'pickUpDescription', options: PICK_UP_OPTIONS },
@@ -96,6 +104,8 @@ export type RoomSettingsFieldsProps = {
     onChange: (change: Partial<RoomSettings>) => void;
     /** Read-only (for players who don't own the room, or once the game started). */
     disabled?: boolean;
+    /** Bots sit at the table: their settings show too (a new room has none yet). */
+    hasBots?: boolean;
 };
 
 /** A setting shown read-only: its label, and its value as text (players who don't own the room). */
@@ -108,20 +118,22 @@ export function ReadOnlySetting({ label, value }: { label: string; value: string
     );
 }
 
-const GROUP_TITLES: Record<Group, TextKey> = { look: 'groupLook', rules: 'groupRules' };
+const GROUP_TITLES: Record<Group, TextKey> = { look: 'groupLook', bots: 'groupBots', rules: 'groupRules' };
 
 /**
  * The room settings in two groups (look, house rules): switches and choices for the owner
- * (create-room modal, room settings sheet), plain "label: value" rows when `disabled`.
+ * (create-room modal, room settings sheet), plain "label: value" rows when `disabled`. The bots' group
+ * only `hasBots` (nobody asks how fast the bots are at a table without any).
  */
-export function RoomSettingsFields({ value, onChange, disabled = false }: RoomSettingsFieldsProps) {
+export function RoomSettingsFields({ value, onChange, disabled = false, hasBots = false }: RoomSettingsFieldsProps) {
     const { t } = useTranslation(); // also re-renders when the language changes
     // The house rules are closed until opened (most games use the defaults); read-only, all show.
     const [rulesOpen, setRulesOpen] = useState(false);
+    const fields = hasBots ? ROOM_SETTING_FIELDS : ROOM_SETTING_FIELDS.filter(field => field.group !== 'bots');
     return (
         <View className="gap-1">
-            {ROOM_SETTING_FIELDS.map((field, i) => {
-                const firstOfGroup = i === 0 || ROOM_SETTING_FIELDS[i - 1].group !== field.group;
+            {fields.map((field, i) => {
+                const firstOfGroup = i === 0 || fields[i - 1].group !== field.group;
                 const collapsible = !disabled && field.group === 'rules';
                 const title = text(GROUP_TITLES[field.group]);
                 return (

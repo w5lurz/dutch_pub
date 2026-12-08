@@ -27,6 +27,8 @@ export default function GameScreen() {
     // Turn order for the seats: the room's player list (the server takes turns in that order).
     const roomPlayers = useAppSelector(state => (inGame !== undefined ? state.rooms[inGame]?.players : undefined));
     const playerOrder = useMemo(() => roomPlayers?.map(player => player.username), [roomPlayers]);
+    // The bots at the table: one on turn shows that it is thinking.
+    const bots = useMemo(() => roomPlayers?.filter(player => player.bot).map(player => player.username), [roomPlayers]);
     const { layCard, sendMessage, sendEmote, reportPlayer, canSend, active, username, canStop, stopGame, swapCards, setReady, mustPickUp, pickUpPile } =
         useGameActions();
     const lastGameEnd = useAppSelector(state => state.general.lastGameEnd);
@@ -78,6 +80,7 @@ export default function GameScreen() {
                 active={active}
                 username={username}
                 playerOrder={playerOrder}
+                bots={bots}
                 avatars={avatars}
                 cardSettings={roomSettings}
                 onLayCard={layCard}

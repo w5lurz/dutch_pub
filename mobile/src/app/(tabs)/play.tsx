@@ -214,6 +214,7 @@ export default function PlayScreen() {
                     onVisibilityChange={visibility => updateRoomVisibility(settingsRoomId, visibility)}
                     slots={settingsRoom.slots}
                     minSlots={settingsRoom.players.length}
+                    hasBots={settingsRoom.players.some(player => player.bot)}
                     onSlotsChange={slots => updateRoomSlots(settingsRoomId, slots)}
                     onClose={() => setSettingsRoomId(null)}
                 />

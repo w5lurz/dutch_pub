@@ -46,7 +46,12 @@ export type RoomSettings = {
      * older server's room: that server picks up automatically ('auto').
      */
     pickUp: PickUpMode;
+    /** How long the room's bots think before a move (and before getting ready). Missing (older rooms): 'normal'. */
+    botSpeed: BotSpeed;
 };
+
+/** The bots' pace: 'slow' (x1.6), 'normal' (about 1-2 s a move) or 'fast' (x0.6). */
+export type BotSpeed = 'slow' | 'normal' | 'fast';
 
 /** How a player with no card that fits picks up the pile. */
 export type PickUpMode = 'auto' | 'manual';

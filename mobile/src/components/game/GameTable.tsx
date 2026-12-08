@@ -27,6 +27,7 @@ import { PileArea } from './PileArea';
 import { addOnValue } from './addOn';
 import { PlayerBoard } from './PlayerBoard';
 import { Seat, useSmallSeatWidth } from './Seat';
+import { thinkingBot, ThinkingBubble } from './ThinkingBubble';
 import { ShotGlass, type Point } from './ShotGlass';
 import { TableMenu } from './TableMenu';
 import { SwapPanel } from './SwapPanel';
@@ -89,6 +90,8 @@ export type GameTableProps = {
     onReady?: () => void;
     /** Set while you must pick up the pile by hand (nothing fits, a table set so): a tap on the pile calls it. */
     onPickUp?: () => void;
+    /** The bots at the table (by name): one on turn shows a "thinking…" bubble until it moves. */
+    bots?: readonly string[];
 };
 
 /** Below this window height your hand covers half of your table stacks (a phone turned sideways). */
@@ -167,6 +170,7 @@ export function GameTable({
     onPickUp,
     cardRules,
     tableSeed = 0,
+    bots,
 }: GameTableProps) {
     // Right after a pick-up everyone sees who it was for a moment: nobody is on turn meanwhile.
     const active = activeProp && !game.pickedUp;
@@ -234,6 +238,8 @@ export function GameTable({
 
     const activeOpponent = game.pickedUp ? undefined : Object.entries(game.opponents).find(([, opponent]) => opponent.active)?.[0];
     const turnOf = active ? null : activeOpponent;
+    // A bot on turn thinks about its move for a moment (the server waits a second or two): a bubble at its seat.
+    const thinking = thinkingBot(game, bots, winner);
     // Out of turn: more of the card you just laid may follow it until the next player moves.
     const addOn = addOnValue(game, username);
     // Swap phase (right after the deal): nobody is on turn yet; you can swap until you are ready.
@@ -300,6 +306,7 @@ export function GameTable({
                 secondsLeft={secondsLeft}
                 // Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
                 called={!game.blindMiss && game.call?.target === seat.name}
+                thinking={thinking === seat.name}
                 position={seat.position}
                 layout={layout}
                 avatarId={avatars?.[seat.name]}
@@ -544,6 +551,8 @@ export function GameTable({
                 {winner ? <WinBanner winner={winner} username={username} /> : null}
                 {/* A big pick-up: the librarian comes up and shelves a book, with the player's name. */}
                 {bigPickUp ? <Librarian key={bigPickUp.key} name={bigPickUp.name} count={bigPickUp.count} onDone={hideLibrarian} /> : null}
+                {/* A bot on turn: three dots in a bubble at its avatar until it moves. */}
+                {thinking ? <ThinkingBubble key={thinking} name={thinking} viewOf={viewOf} /> : null}
                 {/* Emotions, big over the players' avatars. */}
                 {Object.entries(emotes)
                     .filter(([name]) => name === username || name in game.opponents)

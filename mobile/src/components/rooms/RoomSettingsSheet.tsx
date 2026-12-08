@@ -30,6 +30,8 @@ export type RoomSettingsSheetProps = {
     minSlots?: number;
     /** Sends the new number of seats to the server (`update-room-settings`). */
     onSlotsChange?: (slots: number) => void;
+    /** Bots sit at the table: the bot speed shows too. */
+    hasBots?: boolean;
 };
 
 /** A table seats 2 to 8 players (the server checks the same). */
@@ -50,6 +52,7 @@ export function RoomSettingsSheet({
     slots,
     minSlots = MIN_SEATS,
     onSlotsChange,
+    hasBots = false,
 }: RoomSettingsSheetProps) {
     const { t } = useTranslation();
     const visibilityOptions = useVisibilityOptions();
@@ -141,7 +144,7 @@ export function RoomSettingsSheet({
                         disabled={!canEdit || disabled}
                     />
                 ) : null}
-                <RoomSettingsFields value={shown} onChange={change} disabled={!canEdit || disabled} />
+                <RoomSettingsFields value={shown} onChange={change} disabled={!canEdit || disabled} hasBots={hasBots} />
             </ScrollView>
             <Button label={t('common.done')} variant="gray" onPress={close} />
         </BottomSheet>

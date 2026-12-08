@@ -12,7 +12,8 @@ import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFoc
  * builds only) or at /dev/table in the browser. Cards can be played on the mock pile.
  * Turn the phone or resize the browser window to see the portrait and the wide layout; the
  * first chip says which one is shown. The starting state can be set in the URL (for
- * screenshots), e.g. /dev/table?opponents=3&hand=2&many=1&turn=other&panel=0.
+ * screenshots), e.g. /dev/table?opponents=3&hand=2&many=1&turn=other&panel=0. `bots=1`: the opponents
+ * are bots (one on turn shows its "thinking" bubble); `on=2`: the third opponent is on turn (with turn=other).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -51,14 +52,14 @@ const PLAYER_ORDER = ['test', ...OPPONENT_NAMES];
 /** Chosen avatars of the mock players (UI-PLAN.md U6); the others get the one generated from their name. */
 const AVATARS = { lacika: 'owl' };
 
-function mockGame(opponents: number, handSize: number, piles: boolean, yourTurn: boolean, many: boolean): Game {
+function mockGame(opponents: number, handSize: number, piles: boolean, yourTurn: boolean, many: boolean, onTurn = 0): Game {
     const others: Opponents = {};
     OPPONENT_NAMES.slice(0, opponents).forEach((name, i) => {
         others[name] = {
             hand: OPPONENT_HANDS[many ? 'many' : 'few'][i],
             table: 3,
             tableFlipped: i === 1 ? deal(2, 7) : deal(3, 4 + i),
-            active: !yourTurn && i === 0,
+            active: !yourTurn && i === Math.min(onTurn, opponents - 1),
             // With 6+ opponents one of them isn't connected (the "Not here" tag).
             ...(i === 5 ? { away: true } : {}),
         };
@@ -90,7 +91,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -101,7 +102,7 @@ export default function TablePreview() {
     const [panelOpen, setPanelOpen] = useState(params.panel !== '0');
     // `?swap=1`: opens in the swap phase (as right after the deal). `?streak=5`: five games in a row (cans).
     const [game, setGame] = useState<Game>(() => {
-        const dealt = { ...mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many), streak: Number(params.streak) || 1 };
+        const dealt = { ...mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), streak: Number(params.streak) || 1 };
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
     const [winner, setWinner] = useState<string | null>(null);
@@ -109,6 +110,8 @@ export default function TablePreview() {
     const [tableSeed, setTableSeed] = useState(1);
     // A table picking up by tap: the laid pile glows on your turn and a tap picks it up.
     const [tapToPickUp, setTapToPickUp] = useState(params.tap === '1');
+    // The opponents are bots: the one on turn shows that it is thinking.
+    const [botsOn, setBotsOn] = useState(params.bots === '1');
     // The chat keeps what you send here (no server).
     const [messages, setMessages] = useState<ChatMessage[]>(MESSAGES);
 
@@ -246,6 +249,7 @@ export default function TablePreview() {
                 active={!!game.active}
                 username="test"
                 playerOrder={PLAYER_ORDER}
+                bots={botsOn ? OPPONENT_NAMES : undefined}
                 avatars={AVATARS}
                 onLayCard={layCard}
                 tableSeed={tableSeed}
@@ -278,6 +282,17 @@ export default function TablePreview() {
                         <Chip label={many ? 'Opp. hands: many' : 'Opp. hands: few'} onPress={() => rebuild({ many: !many })} />
                         <Chip label={piles ? 'Piles: full' : 'Piles: empty'} onPress={() => rebuild({ piles: !piles })} />
                         <Chip label={yourTurn ? 'Turn: you' : 'Turn: Julcsi'} onPress={() => rebuild({ yourTurn: !yourTurn })} />
+                        <Chip label={botsOn ? 'Bots: on' : 'Bots: off'} onPress={() => setBotsOn(on => !on)} />
+                        {/* The next opponent on turn (a bot's bubble at every seat). */}
+                        <Chip
+                            label="Next on turn"
+                            onPress={() => {
+                                const names = Object.keys(game.opponents);
+                                const now = names.findIndex(name => game.opponents[name].active);
+                                const next = names[(now + 1) % names.length];
+                                setGame({ ...game, active: false, opponents: Object.fromEntries(names.map(name => [name, { ...game.opponents[name], active: name === next }])) });
+                            }}
+                        />
                         <Chip label={showCardPowers ? 'Powers: shown' : 'Powers: hidden'} onPress={() => setShowCardPowers(!showCardPowers)} />
                         <Chip label={`Backs: ${cardBack}`} onPress={() => setCardBack(cardBack === 'red' ? 'blue' : 'red')} />
                         <Chip label="Pick up pile" onPress={pickUp} />

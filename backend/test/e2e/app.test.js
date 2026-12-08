@@ -1144,6 +1144,7 @@ describe('bots', () => {
         a.emit('create-room', { name: roomName, owner: user.username, slots: 3, visibility: 'public' });
         const rooms = await created;
         roomId = Number(Object.keys(rooms).find(key => rooms[key].name === roomName));
+        assert.equal(rooms[roomId].settings.botSpeed, 'normal', 'bots at normal speed by default');
 
         b.emit('add-bot', roomId);
         assert.equal((await waitFor(b, 'action-rejected'))[0], 'Only the room owner can do that.');
@@ -1170,6 +1171,14 @@ describe('bots', () => {
         list = nextList(a);
         a.emit('add-bot', roomId);
         await list;
+
+        // The bot speed: the owner's choice; an invalid value keeps it.
+        list = nextList(a);
+        a.emit('update-room-settings', { roomId, settings: { botSpeed: 'fast' } });
+        assert.equal((await list)[roomId].settings.botSpeed, 'fast');
+        list = nextList(a);
+        a.emit('update-room-settings', { roomId, settings: { botSpeed: 'turbo' } });
+        assert.equal((await list)[roomId].settings.botSpeed, 'fast');
     });
 
     test('bots get ready and play a whole game; it is not recorded', { timeout: 90000 }, async () => {
