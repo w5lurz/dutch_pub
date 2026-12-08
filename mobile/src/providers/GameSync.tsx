@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { chatPreview } from '@dutch-pub/shared';
-import type { ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
+import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
 
 import i18n, { serverMessage } from '@/i18n';
+import { botSpeedNotice } from '@/components/game/botSpeed';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setMessages } from '@/store/chatSlice';
@@ -31,7 +32,7 @@ const haptic = (type: Haptics.NotificationFeedbackType) => {
  * - Rooms: `rooms-listed`, `joined-room`, `left-room`, `room-deleted`.
  * - Game: `game-started` (sets `user.inGame`, which redirects to /game), `card-laid`,
  *   `cards-drawn`, `game-won` (toast and the winner's shot glass, then clears the game after 4.5 s), `game-stopped` (the
- *   owner ended it: toast, clears the game at once), `lay-card-rejected`.
+ *   owner ended it: toast, clears the game at once), `lay-card-rejected`, `bot-speed-changed` (a toast).
  * - Chat: `message-sent`. Re-sync: `game-state`.
  * - Friends (registered users): `friends-listed`, `friend-online`; toasts for `friend-requested`,
  *   `friend-accepted`, `room-invited` (not during a game: the invitation waits in the room list)
@@ -149,6 +150,9 @@ export function GameSync() {
         // A player's app is gone and the table skips absent players: their turn was skipped.
         const onTurnSkippedAway = (skipped: string) =>
             dispatch(setToast({ id: `turn-skipped-away-${Date.now()}`, type: 'info', message: i18n.t('game.toast.playerAway', { name: skipped }), duration: 3000 }));
+        // The owner changed the bots' speed during the game: everyone notices the new pace (the owner sees it took).
+        const onBotSpeedChanged = (speed: BotSpeed) =>
+            dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed), duration: 3000 }));
         const onLayCardRejected = (reason: string) => {
             dispatch(setToast({ id: `lay-card-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
             playSound('invalid');
@@ -211,6 +215,7 @@ export function GameSync() {
         socket.on('game-stopped', onGameStopped);
         socket.on('turn-timed-out', onTurnTimedOut);
         socket.on('turn-skipped-away', onTurnSkippedAway);
+        socket.on('bot-speed-changed', onBotSpeedChanged);
         socket.on('lay-card-rejected', onLayCardRejected);
         socket.on('game-state', onGameState);
         socket.on('message-sent', onMessageSent);
@@ -239,6 +244,7 @@ export function GameSync() {
             socket.off('game-stopped', onGameStopped);
             socket.off('turn-timed-out', onTurnTimedOut);
             socket.off('turn-skipped-away', onTurnSkippedAway);
+            socket.off('bot-speed-changed', onBotSpeedChanged);
             socket.off('lay-card-rejected', onLayCardRejected);
             socket.off('game-state', onGameState);
             socket.off('message-sent', onMessageSent);

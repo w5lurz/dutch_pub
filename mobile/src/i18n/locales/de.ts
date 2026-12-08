@@ -486,6 +486,7 @@ const de: Translation = {
         },
         menu: {
             open: 'Tischmenü',
+            botSpeedChanged: 'Bot-Tempo: {{speed}}',
         },
         stop: {
             button: 'Spiel beenden',

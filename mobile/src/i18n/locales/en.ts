@@ -488,6 +488,7 @@ const en = {
         },
         menu: {
             open: 'Table menu',
+            botSpeedChanged: 'Bot speed: {{speed}}',
         },
         stop: {
             button: 'Stop game',

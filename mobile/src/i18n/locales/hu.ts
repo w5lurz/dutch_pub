@@ -486,6 +486,7 @@ const hu: Translation = {
         },
         menu: {
             open: 'Asztalmenü',
+            botSpeedChanged: 'Botok tempója: {{speed}}',
         },
         stop: {
             button: 'Játék leállítása',

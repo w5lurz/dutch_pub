@@ -1233,6 +1233,27 @@ describe('bots', () => {
         b.emit('start-practice', { name: 'Practice', bots: 1 });
         assert.equal((await waitFor(b, 'action-rejected'))[0], 'You are in a room already.');
 
+        // The bot speed changes during the game too (a practice table has no time before): owner
+        // only, a known speed; the table gets the room and a notice.
+        a.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'fast' });
+        assert.equal((await waitFor(a, 'action-rejected'))[0], 'Only the room owner can do that.');
+        b.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'turbo' });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Unknown bot speed.');
+        const fastRoom = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('no room with fast bots')), 5000);
+            const onRooms = list => {
+                if (list[practiceId]?.settings.botSpeed !== 'fast') return;
+                clearTimeout(timer);
+                b.off('rooms-listed', onRooms);
+                resolve(list[practiceId]);
+            };
+            b.on('rooms-listed', onRooms);
+        });
+        const notice = waitFor(b, 'bot-speed-changed');
+        b.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'fast' });
+        assert.deepEqual(await notice, ['fast']);
+        assert.equal((await fastRoom).inGame, true);
+
         const stopped = waitFor(b, 'game-stopped');
         b.emit('stop-game', Number(practiceId));
         await stopped;

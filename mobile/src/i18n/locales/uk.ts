@@ -487,6 +487,7 @@ const uk: Translation = {
         },
         menu: {
             open: 'Меню столу',
+            botSpeedChanged: 'Швидкість ботів: {{speed}}',
         },
         stop: {
             button: 'Зупинити гру',
