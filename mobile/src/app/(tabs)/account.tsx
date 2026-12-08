@@ -116,6 +116,7 @@ export default function AccountScreen() {
 								onClose={() => setDeleting(false)}
 								onDelete={handleDelete}
 								withGoogle={user.hasPassword === false}
+								email={user.email}
 							/>
 						</>
 					) : null}

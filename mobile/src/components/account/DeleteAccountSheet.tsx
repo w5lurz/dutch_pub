@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { DeleteConfirmation } from '@dutch-pub/shared';
 
-import { GoogleSignInButton, googleSignInAvailable } from '@/components/auth/GoogleSignInButton';
+import { endGoogleSession, GoogleSignInButton, googleSignInAvailable, revokeGoogleAccess } from '@/components/auth/GoogleSignInButton';
 import { BottomSheet, Button, TextField } from '@/components/ui';
 
 export type DeleteAccountSheetProps = {
@@ -13,10 +13,17 @@ export type DeleteAccountSheetProps = {
     onDelete: (confirmation: DeleteConfirmation) => Promise<string | null>;
     /** The account was made with Google (no password): it is confirmed with that Google account instead. */
     withGoogle?: boolean;
+    /** The account's email (an account linked to Google has the Google account's: the web version revokes by it). */
+    email?: string | null;
 };
 
-/** Asks for the password (or Google), then deletes the logged-in user's account for good. */
-export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = false }: DeleteAccountSheetProps) {
+/**
+ * Asks for the password (or Google), then deletes the logged-in user's account for good. Once it
+ * is deleted, the app's access to the Google account goes too (`revokeGoogleAccess`): the one that
+ * confirmed it, or, for an account linked to Google but deleted with its password, the one the app
+ * is signed in to right then (if any).
+ */
+export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = false, email }: DeleteAccountSheetProps) {
     const { t } = useTranslation();
     const [password, setPassword] = useState('');
     // A fresh Google ID token: the Google account confirmed it is them (the server checks it is this account's).
@@ -24,11 +31,17 @@ export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = fa
     const [error, setError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
 
-    const close = () => {
+    const reset = () => {
         setPassword('');
         setIdToken(null);
         setError(null);
         onClose();
+    };
+
+    // Not deleted: the Google session kept for revoking isn't needed any more.
+    const close = () => {
+        if (idToken) void endGoogleSession();
+        reset();
     };
 
     const handleDelete = async () => {
@@ -38,8 +51,13 @@ export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = fa
         if (message) {
             setError(message);
             // A refused token (another Google account) is no use again: choose once more.
+            if (idToken) void endGoogleSession();
             setIdToken(null);
-        } else close();
+            return;
+        }
+        // Not awaited: the account is gone whatever Google answers (it signs out of Google afterwards itself).
+        void revokeGoogleAccess(idToken ? { idToken } : { email: email ?? undefined });
+        reset();
     };
 
     const confirmed = withGoogle ? idToken !== null : password !== '';
@@ -54,6 +72,7 @@ export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = fa
                         {idToken ? null : (
                             <GoogleSignInButton
                                 label={t('google.confirm')}
+                                staySignedIn
                                 onIdToken={token => {
                                     setIdToken(token);
                                     setError(null);

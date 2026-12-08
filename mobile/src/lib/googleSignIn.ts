@@ -4,7 +4,8 @@
 //
 // Only an ID token is asked for: our server checks it with Google and finds the account by it.
 // The Google session on the phone is dropped right after, so the next time the account picker
-// shows again (phones with several Google accounts, shared phones).
+// shows again (phones with several Google accounts, shared phones). Except when deleting the
+// account: the session stays until the deletion, so the app's access can be revoked with it.
 
 import { Platform } from 'react-native';
 
@@ -44,21 +45,31 @@ export type GoogleTokenResult = { status: 'ok'; idToken: string } | { status: 'c
 
 let configured = false;
 
-/** Shows Google's account picker and returns the chosen account's ID token. */
-export async function getGoogleIdToken(): Promise<GoogleTokenResult> {
+/** The library, configured once (null where Google sign-in isn't available). */
+const configuredGoogle = (): GoogleLibrary | null => {
     const google = googleSignInAvailable() ? googleLibrary() : null;
-    if (!google) return { status: 'failed' };
-    const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = google;
-    if (!configured) {
+    if (google && !configured) {
         // Default scopes: openid, email (and profile, which the library always asks for; the server keeps only the id and email).
-        GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID!, ...(GOOGLE_IOS_CLIENT_ID && { iosClientId: GOOGLE_IOS_CLIENT_ID }) });
+        google.GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID!, ...(GOOGLE_IOS_CLIENT_ID && { iosClientId: GOOGLE_IOS_CLIENT_ID }) });
         configured = true;
     }
+    return google;
+};
+
+/**
+ * Shows Google's account picker and returns the chosen account's ID token. `staySignedIn`: the
+ * Google session stays (to revoke the app's access after deleting the account with
+ * `revokeGoogleAccess`; `endGoogleSession` if it isn't deleted after all).
+ */
+export async function getGoogleIdToken({ staySignedIn = false }: { staySignedIn?: boolean } = {}): Promise<GoogleTokenResult> {
+    const google = configuredGoogle();
+    if (!google) return { status: 'failed' };
+    const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = google;
     try {
         if (Platform.OS === 'android') await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
         const response = await GoogleSignin.signIn();
         if (!isSuccessResponse(response)) return { status: 'cancelled' };
-        GoogleSignin.signOut().catch(() => {});
+        if (!staySignedIn) GoogleSignin.signOut().catch(() => {});
         return response.data.idToken ? { status: 'ok', idToken: response.data.idToken } : { status: 'failed' };
     } catch (error) {
         if (isErrorWithCode(error)) {
@@ -70,4 +81,31 @@ export async function getGoogleIdToken(): Promise<GoogleTokenResult> {
         }
         return { status: 'failed' };
     }
+}
+
+/** Drops the Google session on the phone (kept by `getGoogleIdToken({ staySignedIn: true })`). Never fails. */
+export async function endGoogleSession(): Promise<void> {
+    try {
+        await configuredGoogle()?.GoogleSignin.signOut();
+    } catch {
+        // Not signed in: nothing to end.
+    }
+}
+
+/**
+ * After the account was deleted: removes the app's access to the Google account the phone is signed
+ * in to (it no longer appears in the Google account's "third-party connections"), then signs out.
+ * Only a signed-in Google session can do it: the one kept for confirming the deletion; for an
+ * account deleted with its password, only if the app is signed in to Google right then. Never
+ * fails: the account is gone either way, and people can remove the access themselves too.
+ */
+export async function revokeGoogleAccess(): Promise<void> {
+    const google = configuredGoogle();
+    if (!google) return;
+    try {
+        if (google.GoogleSignin.hasPreviousSignIn()) await google.GoogleSignin.revokeAccess();
+    } catch (error) {
+        if (google.isErrorWithCode(error)) console.warn(`Google revoke failed: ${error.code}`);
+    }
+    await endGoogleSession();
 }

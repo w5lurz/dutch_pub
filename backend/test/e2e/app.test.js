@@ -1890,6 +1890,14 @@ describe('Continue with Google', () => {
     let google;
     const fresh = { username: `e2e_g_${stamp}`, sub: `e2e-sub-${stamp}`, email: `e2e_g_${stamp}@example.test` };
     const linkSub = `e2e-link-${stamp}`;
+    // Made with Google in the app, deleted on the web page.
+    const webFresh = { username: `e2e_gw_${stamp}`, sub: `e2e-subw-${stamp}`, email: `e2e_gw_${stamp}@example.test` };
+    const postPage = (path, fields) =>
+        fetch(google.baseUrl + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(fields).toString(),
+        });
     const call = (path, { method = 'POST', body, token } = {}) =>
         fetch(google.baseUrl + path, {
             method,
@@ -1905,9 +1913,11 @@ describe('Continue with Google', () => {
     after(async () => {
         await google?.stop();
         await certs?.close();
-        const made = await db.user.findOne({ where: { username: fresh.username }, attributes: ['id'], raw: true });
-        if (made) await db.refresh_token.destroy({ where: { user_id: made.id } });
-        await db.user.destroy({ where: { username: fresh.username } });
+        for (const { username } of [fresh, webFresh]) {
+            const made = await db.user.findOne({ where: { username }, attributes: ['id'], raw: true });
+            if (made) await db.refresh_token.destroy({ where: { user_id: made.id } });
+            await db.user.destroy({ where: { username } });
+        }
     });
 
     test('a server without GOOGLE_CLIENT_IDS says it is not available', async () => {
@@ -1966,14 +1976,48 @@ describe('Continue with Google', () => {
         assert.equal((await call('/api/auth/login', { body: { username: user.username, password: user.password } })).status, 200);
     });
 
-    test('the deletion page explains accounts made with Google', async () => {
-        const res = await fetch(`${google.baseUrl}/account/delete`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ username: fresh.username, password: 'anything' }).toString(),
-        });
+    test('the deletion page points accounts made with Google to Google', async () => {
+        const res = await postPage('/account/delete', { username: fresh.username, password: 'anything' });
         assert.equal(res.status, 401);
-        assert.match(await res.text(), /<p class="note" role="status">Accounts made with Google have no password/);
+        assert.match(await res.text(), /<p class="note" role="status">This account signs in with Google and has no password: confirm with Google instead./);
+    });
+
+    test('the deletion page shows Google’s button, and lets in Google’s script (only there)', async () => {
+        const page = await fetch(`${google.baseUrl}/account/delete`);
+        const html = await page.text();
+        assert.match(html, new RegExp(`id="google-button"[^>]*data-client-id="${TEST_CLIENT_ID}"`));
+        const nonce = /<script nonce="([^"]+)">/.exec(html)?.[1];
+        assert.ok(nonce);
+        const csp = page.headers.get('content-security-policy');
+        assert.ok(csp.includes(`script-src 'nonce-${nonce}' https://accounts.google.com/gsi/client;`), csp);
+        assert.ok(csp.includes('frame-src https://accounts.google.com/gsi/;'), csp);
+        assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+        // Everything else keeps app.js's policy.
+        assert.equal((await fetch(`${google.baseUrl}/privacy`)).headers.get('content-security-policy'), "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+    });
+
+    test('the deletion page deletes an account made with Google after confirming with Google', async () => {
+        assert.equal((await call('/api/auth/google/register', { body: { idToken: googleIdToken(webFresh), username: webFresh.username, ageConfirmed: true } })).status, 201);
+        const made = await db.user.findOne({ where: { username: webFresh.username }, raw: true });
+
+        const nobody = await postPage('/account/delete/google', { idToken: googleIdToken({ sub: `e2e-nobody-${stamp}`, email: `nobody_${stamp}@example.test` }), confirm: 'yes' });
+        assert.equal(nobody.status, 404);
+        assert.match(await nobody.text(), /No Holland Pub account is connected to this Google account/);
+
+        const idToken = googleIdToken(webFresh);
+        const ask = await postPage('/account/delete/google', { idToken });
+        assert.equal(ask.status, 200);
+        assert.ok((await ask.text()).includes(`Delete the account ${webFresh.username}?`));
+        assert.ok(await db.user.findOne({ where: { username: webFresh.username } }), 'not deleted before the confirmation');
+
+        const done = await postPage('/account/delete/google', { idToken, confirm: 'yes' });
+        assert.equal(done.status, 200);
+        const html = await done.text();
+        assert.match(html, /has been deleted/);
+        assert.match(html, new RegExp(`data-hint="${webFresh.sub}"`));
+        assert.equal(await db.user.findOne({ where: { username: webFresh.username } }), null);
+        assert.equal(await db.refresh_token.count({ where: { user_id: made.id } }), 0);
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken(webFresh) } })).status, 404);
     });
 
     test('an account made with Google is deleted after confirming with that Google account', async () => {

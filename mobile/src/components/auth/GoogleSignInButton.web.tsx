@@ -10,9 +10,9 @@ import { useTranslation } from 'react-i18next';
 import { GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
 import { useTheme } from '@/lib/theme';
 
-import type { GoogleSignInButtonProps } from './GoogleSignInButton';
+import type { GoogleAccountHint, GoogleSignInButtonProps } from './GoogleSignInButton';
 
-export type { GoogleSignInButtonProps };
+export type { GoogleAccountHint, GoogleSignInButtonProps };
 
 /** Whether this build can sign in with Google (its client ID was set at build time). */
 export const googleSignInAvailable = () => Boolean(GOOGLE_WEB_CLIENT_ID);
@@ -24,6 +24,8 @@ type Gis = {
         parent: HTMLElement,
         options: { type: 'standard'; theme: 'outline' | 'filled_black'; size: 'large'; text: 'continue_with'; shape: 'rectangular'; width: number; locale: string; click_listener?: () => void },
     ) => void;
+    /** `hint`: the Google account's id (`sub`) or email. */
+    revoke: (hint: string, done: (response: { successful: boolean; error?: string }) => void) => void;
 };
 
 const gis = () => (globalThis as { google?: { accounts?: { id?: Gis } } }).google?.accounts?.id;
@@ -68,6 +70,44 @@ const initialize = (google: Gis, clientId: string) => {
     });
     initializedFor = clientId;
 };
+
+/** The Google account id (`sub`) in an ID token (not checked: only a hint for `revoke`), or null. */
+const subjectOf = (idToken: string): string | null => {
+    try {
+        const payload = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown };
+        return typeof payload.sub === 'string' ? payload.sub : null;
+    } catch {
+        return null;
+    }
+};
+
+/** The browser keeps no Google session for the app (GIS hands over a token and that's it): nothing to end. */
+export const endGoogleSession = async () => {};
+
+/**
+ * After an account was deleted: asks Google to remove the app's access to the Google account (the
+ * account in the confirming ID token, else the email: a linked account has the Google account's)
+ * so it disappears from its connected apps. Only where Google's script is already on the page (it
+ * confirmed the deletion, or signed in): it isn't loaded just for an account that never used it.
+ * Never fails, and gives up after 5 seconds.
+ */
+export async function revokeGoogleAccess({ idToken, email }: GoogleAccountHint = {}): Promise<void> {
+    const hint = (idToken && subjectOf(idToken)) || email;
+    if (!GOOGLE_WEB_CLIENT_ID || !hint || !loading) return;
+    try {
+        const google = await loadGis();
+        initialize(google, GOOGLE_WEB_CLIENT_ID);
+        await new Promise<void>(resolve => {
+            const timer = setTimeout(resolve, 5000);
+            google.revoke(hint, () => {
+                clearTimeout(timer);
+                resolve();
+            });
+        });
+    } catch {
+        // Google's script is gone (offline): the account is deleted all the same.
+    }
+}
 
 export function GoogleSignInButton({ onIdToken, disabled = false, loading: busy = false }: GoogleSignInButtonProps) {
     const { t, i18n } = useTranslation();

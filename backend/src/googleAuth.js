@@ -15,6 +15,13 @@ export const googleClientIds = () =>
         .map(id => id.trim())
         .filter(Boolean);
 
+/**
+ * The client ID of the server's own web pages' "Confirm with Google" (the account deletion page):
+ * the first of GOOGLE_CLIENT_IDS, the web client (whose "Authorised JavaScript origins" must list
+ * the server's address too). Null when Google sign-in is off.
+ */
+export const googleWebClientId = () => googleClientIds()[0] ?? null;
+
 /** Whether Google sign-in is set up on this server. */
 export const googleAvailable = () => googleClientIds().length > 0;
 
@@ -60,8 +67,10 @@ export const googleAccountOf = async idToken => {
     try {
         payload = await verify(idToken);
     } catch (error) {
-        // The reason (expired, wrong audience...) helps the owner set it up; the token itself is never logged.
-        console.log('GOOGLE TOKEN REFUSED', error.message);
+        // The reason (expired, wrong audience...) helps the owner set it up; the token itself is never
+        // logged. google-auth-library appends the whole token or its claims (email, account id) to some
+        // reasons ("Invalid token signature: <token>", "Token used too late, ...: {claims}"): cut off.
+        console.log('GOOGLE TOKEN REFUSED', String(error?.message).replace(/:\s[\s\S]*$/, '').slice(0, 200));
         return { ok: false, status: 401, message: GOOGLE_FAILED };
     }
     if (!payload?.sub || typeof payload.email !== 'string') return { ok: false, status: 401, message: GOOGLE_FAILED };

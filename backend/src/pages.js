@@ -1,12 +1,16 @@
 // Web pages the stores ask for: the privacy policy (`/privacy`) and a way to delete an account
-// without the app (`/account/delete`, required by Google Play). Plain HTML, no scripts.
+// without the app (`/account/delete`, required by Google Play). Plain HTML; the only scripts are on
+// the deletion page when Google sign-in is set up (Google's button, and removing the app's access
+// to the Google account once it is deleted).
 // The deletion page follows the browser's language (texts.js); the privacy policy is English.
 // The contact address comes from the environment (PRIVACY_CONTACT), so it is not in the code.
+
+import crypto from 'node:crypto';
 
 import express, { Router } from 'express';
 
 import { deleteAccount } from './account.js';
-import { GOOGLE_ACCOUNT } from './googleAuth.js';
+import { GOOGLE_ACCOUNT, googleAccountOf, googleWebClientId } from './googleAuth.js';
 import { isInviteCode } from './inviteLinks.js';
 import db from './models/index.js';
 import { limiter } from './rateLimit.js';
@@ -15,12 +19,78 @@ import { languageOfRequest, text } from './texts.js';
 
 const User = db.user;
 
-// Deleting asks for the password: limited like logging in (per account, and per address).
+// Deleting asks for the password: limited like logging in (per account, and per address). Confirming
+// with Google counts per address too (each Google confirmation is two requests: show, then delete).
 const deleteTries = limiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const deleteTriesPerAddress = limiter({ windowMs: 15 * 60 * 1000, max: 50 });
 
 const POLICY_DATE = '8 December 2026';
 const RULES_DATE = '28 November 2026';
+
+/** Where people see (and remove) the apps connected to their Google account. */
+export const GOOGLE_CONNECTIONS_URL = 'https://myaccount.google.com/connections';
+
+const GIS_ORIGIN = 'https://accounts.google.com';
+const GIS_SCRIPT = `${GIS_ORIGIN}/gsi/client`;
+
+/**
+ * The headers of a deletion page that loads Google Identity Services (GIS), instead of app.js's
+ * "nothing from elsewhere": only what GIS's docs list (its script, the button's iframe and
+ * stylesheet, its own calls, all under accounts.google.com/gsi/), and our inline script by its
+ * one-time nonce. GIS checks the page's origin against the client's "Authorised JavaScript origins"
+ * from the Referer, which app.js's no-referrer would hide: the origin is sent, never the path.
+ */
+export const googlePageHeaders = nonce => ({
+    'Content-Security-Policy': [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}' ${GIS_SCRIPT}`,
+        `style-src 'unsafe-inline' ${GIS_ORIGIN}/gsi/style`,
+        `frame-src ${GIS_ORIGIN}/gsi/`,
+        `connect-src ${GIS_ORIGIN}/gsi/`,
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'none'",
+    ].join('; '),
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+});
+
+// The scripts are fixed text: what they need (client ID, language, account) comes in data-
+// attributes, escaped like any HTML. GIS calls `onGoogleLibraryLoad` once it has loaded.
+
+// Google's own button (Google's rules: a page shows Google's button, not a look-alike). The ID token
+// it hands over is posted to /account/delete/google, which shows whose account it is first.
+const GOOGLE_BUTTON_SCRIPT = `window.onGoogleLibraryLoad = function () {
+  var slot = document.getElementById('google-button');
+  var form = document.getElementById('google-form');
+  google.accounts.id.initialize({
+    client_id: slot.dataset.clientId,
+    ux_mode: 'popup',
+    auto_select: false,
+    callback: function (response) {
+      if (!response.credential) return;
+      form.elements.idToken.value = response.credential;
+      form.submit();
+    }
+  });
+  google.accounts.id.renderButton(slot, {
+    type: 'standard',
+    size: 'large',
+    text: 'continue_with',
+    shape: 'rectangular',
+    width: Math.min(400, slot.clientWidth || 400),
+    theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'filled_black' : 'outline',
+    locale: slot.dataset.locale
+  });
+};`;
+
+// After the deletion: Holland Pub no longer appears among the Google account's connected apps. The
+// browser's Google session does it (the server has no Google access token to revoke); if it isn't
+// signed in to that account, nothing happens (the page links to where people can do it themselves).
+const GOOGLE_REVOKE_SCRIPT = `window.onGoogleLibraryLoad = function () {
+  var slot = document.getElementById('google-revoke');
+  google.accounts.id.initialize({ client_id: slot.dataset.clientId, callback: function () {} });
+  google.accounts.id.revoke(slot.dataset.hint, function () {});
+};`;
 
 export const escapeHtml = text =>
     String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -50,6 +120,8 @@ export const page = (title, body, language = 'en') => `<!doctype html>
   .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button { font: inherit; font-weight: 600; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--danger); color: #fff; cursor: pointer; }
   .note { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+  .google { min-height: 44px; max-width: 420px; margin: 12px 0 4px; }
+  [hidden] { display: none; }
 </style>
 </head>
 <body><main>${body}</main></body>
@@ -71,7 +143,7 @@ export const privacyPolicyHtml = () => {
 <h2>What we keep</h2>
 <ul>
 <li><strong>Your account</strong> (if you register): username, email address, your password (stored only as a one-way hash, never in plain text) and the avatar you picked. Your email address is used only to send you a link to set a new password, when you ask for one.</li>
-<li><strong>Signing in with Google</strong> (if you choose “Continue with Google”): Google tells us your Google account’s email address and its account id (a number that identifies it). We keep both with your account (an account made this way has no password), so you can sign in with Google again. We don’t keep your name or profile picture from Google, and we get nothing else from your Google account. Deleting your account removes them.</li>
+<li><strong>Signing in with Google</strong> (if you choose “Continue with Google”): Google tells us your Google account’s email address and its account id (a number that identifies it). We keep both with your account (an account made this way has no password), so you can sign in with Google again. We don’t keep your name or profile picture from Google, and we get nothing else from your Google account. Deleting your account removes them, and with them the link to your Google account; we also remove Holland Pub’s access to your Google account (so it no longer appears among the apps connected to it). You can remove Holland Pub’s access yourself at any time too, in your Google Account: Security → “Your connections to third-party apps &amp; services” (<a href="${GOOGLE_CONNECTIONS_URL}">myaccount.google.com/connections</a>).</li>
 <li><strong>Guest name</strong> (if you play as a guest): the name you chose, kept only in the server’s memory while your guest session lasts (at most 7 days).</li>
 <li><strong>Played games</strong>: for each finished game, the winner, the usernames of the players and the date. This makes up the leaderboard that every player can see.</li>
 <li><strong>Friends</strong> (if you register): whom you asked to be friends, who asked you, and who said yes. Your friends see whether you have the app open right now. Removing a friend deletes the entry.</li>
@@ -94,14 +166,14 @@ export const privacyPolicyHtml = () => {
 <h2>Who else sees it</h2>
 <ul>
 <li><strong>Other players</strong> see your username, avatar, your moves and your chat messages at the tables you join, and your wins on the leaderboard. Your friends also see whether you are online and the messages you write to them, and the players in the table list see whom a table's owner invited. Your email address is never shown to anyone.</li>
-<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; Google, when you sign in with it (Google’s own privacy policy applies to your Google account); our email provider, which delivers password reset emails (and reports, to us); Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
+<li><strong>Service providers</strong> that run parts of the app for us: our server hosting provider; Expo (650 Industries), Google Firebase Cloud Messaging and Apple Push Notification service, which deliver notifications; Google, when you sign in with it or confirm the deletion of your account with it (Google’s own privacy policy applies to your Google account); our email provider, which delivers password reset emails (and reports, to us); Sentry, for crash reports when turned on. They may only use the data to provide their service to us.</li>
 </ul>
 
 <h2>Why we use it</h2>
 <p>To run the game you asked to play (your account, tables, games, friends, chat, notifications), to keep the chat safe by checking reports and warning or suspending players who break the <a href="/rules">chat rules</a>, and to find and fix crashes (our legitimate interest in an app that works and is safe to use).</p>
 
 <h2>Deleting your account</h2>
-<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a>. We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens (and the link to your Google account, if you signed in with Google) right away. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
+<p>In the app: <strong>Account</strong> tab → <strong>Delete account</strong>. Without the app: <a href="/account/delete">the account deletion page</a> (with your password, or by confirming with Google if you signed in with Google). We then delete your account, avatar, friends, blocked players, chat messages, sign-in and notification tokens right away; if you signed in with Google, also the link to your Google account and Holland Pub’s access to it. In past played games your name is replaced with “[deleted]”, so the other players keep their results, and you no longer appear on the leaderboard.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us for a copy of your data, to correct it, to delete it, or object to how we use it: write to ${contact()}. If you are in the EU, you can also complain to your data protection authority (in Hungary: NAIH, <a href="https://naih.hu">naih.hu</a>).</p>
@@ -189,36 +261,111 @@ ${actions}
     );
 };
 
-const deletePageHtml = (language, message, done = false) => {
-    const t = key => escapeHtml(text(language, key));
+/** GIS's name of a language, where it differs from ours. */
+const GIS_LOCALES = { zh: 'zh-CN' };
+
+/**
+ * The inline script `source` with its nonce, then Google's script (it calls back once loaded) in
+ * `language` (`hl`: the button's `locale` alone may follow the browser's own language instead).
+ */
+const googleScripts = (source, nonce, language) => `<script nonce="${escapeHtml(nonce)}">
+${source}
+</script>
+<script src="${GIS_SCRIPT}?hl=${encodeURIComponent(GIS_LOCALES[language] ?? language)}" async></script>`;
+
+/**
+ * The account deletion page in `language`, one of three steps:
+ * - the forms (default): username + password and, with `google` (`{ clientId, nonce }`: Google
+ *   sign-in is set up), "Confirm with Google";
+ * - `confirm` (`{ username, idToken }`): Google confirmed the account; one more tap deletes it;
+ * - `done`: deleted; with `google` and `revokeHint` (the Google account id) the browser also removes
+ *   the app's access to that Google account.
+ * `message`: shown on top (a refusal, "deleted"...). The nonce's headers: `googlePageHeaders`.
+ */
+export const deletePageHtml = (language, { message = null, done = false, confirm = null, google = null, revokeHint = null } = {}) => {
+    const t = (key, params) => escapeHtml(text(language, key, params));
+    const lang = `<input type="hidden" name="lang" value="${escapeHtml(language)}">`;
+    const passwordForm = `<form method="post" action="/account/delete">
+${lang}
+<label>${t('username')} <input name="username" autocomplete="username" required></label>
+<label>${t('password')} <input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">${t('deleteButton')}</button>
+</form>`;
+    let body;
+    if (done) {
+        const revoke = google && revokeHint;
+        body = revoke
+            ? `<p>${t('deleteGoogleRevoked')} <a href="${GOOGLE_CONNECTIONS_URL}">${t('deleteGoogleConnections')}</a></p>
+<div id="google-revoke" hidden data-client-id="${escapeHtml(google.clientId)}" data-hint="${escapeHtml(revokeHint)}"></div>
+${googleScripts(GOOGLE_REVOKE_SCRIPT, google.nonce, language)}`
+            : '';
+    } else if (confirm) {
+        // The token goes back with the answer: the deletion checks it again (it is valid for an hour).
+        body = `<p><strong>${t('deleteConfirm', { username: confirm.username })}</strong></p>
+<p class="muted">${t('deleteText')}</p>
+<form method="post" action="/account/delete/google">
+${lang}
+<input type="hidden" name="idToken" value="${escapeHtml(confirm.idToken)}">
+<input type="hidden" name="confirm" value="yes">
+<button type="submit">${t('deleteButton')}</button>
+</form>
+<p><a href="/account/delete?lang=${encodeURIComponent(language)}">${t('deleteCancel')}</a></p>`;
+    } else if (google) {
+        body = `<p>${t('deleteText')}</p>
+<p class="muted">${t('deleteHint')}</p>
+<h2>${t('deleteGoogleHeading')}</h2>
+<p class="muted">${t('deleteGoogleText')}</p>
+<div id="google-button" class="google" data-client-id="${escapeHtml(google.clientId)}" data-locale="${escapeHtml(GIS_LOCALES[language] ?? language)}"></div>
+<noscript><p class="note">${t('deleteGoogleNoScript')}</p></noscript>
+<form id="google-form" method="post" action="/account/delete/google" hidden>
+${lang}
+<input type="hidden" name="idToken">
+</form>
+${googleScripts(GOOGLE_BUTTON_SCRIPT, google.nonce, language)}
+<h2>${t('deletePasswordHeading')}</h2>
+${passwordForm}`;
+    } else {
+        body = `<p>${t('deleteText')}</p>
+<p class="muted">${t('deleteHint')}</p>
+<p class="muted">${t('deleteGoogle')}</p>
+${passwordForm}`;
+    }
     return page(
         text(language, 'deleteTitle'),
         `<h1>${t('deleteTitle')}</h1>
 ${message ? `<p class="note" role="status">${escapeHtml(message)}</p>` : ''}
-${
-    done
-        ? ''
-        : `<p>${t('deleteText')}</p>
-<p class="muted">${t('deleteHint')}</p>
-<p class="muted">${t('deleteGoogle')}</p>
-<form method="post" action="/account/delete">
-<input type="hidden" name="lang" value="${escapeHtml(language)}">
-<label>${t('username')} <input name="username" autocomplete="username" required></label>
-<label>${t('password')} <input name="password" type="password" autocomplete="current-password" required></label>
-<button type="submit">${t('deleteButton')}</button>
-</form>`
-}
+${body}
 <p><a href="/privacy">${t('privacy')}</a></p>`,
         language,
     );
 };
 
+/**
+ * Sends a deletion page (`deletePageHtml`'s `view`) with status `status`. Google's part (and its
+ * headers) only where it is used: the forms, and "deleted" with an account to revoke.
+ */
+const sendDeletePage = (res, status, language, view = {}) => {
+    const clientId = googleWebClientId();
+    const withGoogle = Boolean(clientId) && !view.confirm && (!view.done || Boolean(view.revokeHint));
+    const google = withGoogle ? { clientId, nonce: crypto.randomBytes(16).toString('base64') } : null;
+    if (google) res.set(googlePageHeaders(google.nonce));
+    // Answers to forms, and the confirmation holds an ID token: never kept by a cache.
+    res.set('Cache-Control', 'no-store');
+    return res.status(status).type('html').send(deletePageHtml(language, { ...view, google }));
+};
+
 /** `deleteAccount`'s refusal (English, for the app) in `language`. */
 const refusal = (result, language) => {
-    if (result.message === GOOGLE_ACCOUNT) return text(language, 'deleteGoogle');
+    if (result.message === GOOGLE_ACCOUNT) return text(language, googleWebClientId() ? 'deleteUseGoogle' : 'deleteGoogle');
     if (result.status === 401) return text(language, 'wrongLogin');
     const room = /^Leave the room "(.+)" first/.exec(result.message ?? '')?.[1];
     return room ? text(language, 'deleteLeaveRoom', { room }) : text(language, 'deleteInGame');
+};
+
+/** `googleAccountOf`'s refusal in `language`. */
+const googleRefusal = (account, language) => {
+    if (account.status === 503) return text(language, 'deleteGoogle');
+    return text(language, account.status === 403 ? 'deleteGoogleUnverified' : 'deleteGoogleFailed');
 };
 
 export const pages = () => {
@@ -238,24 +385,56 @@ export const pages = () => {
         res.status(room ? 200 : 404).type('html').send(joinPageHtml(languageOfRequest(req), { roomId, code, room, android }));
     });
 
-    router.get('/account/delete', (req, res) => res.type('html').send(deletePageHtml(languageOfRequest(req))));
+    router.get('/account/delete', (req, res) => sendDeletePage(res, 200, languageOfRequest(req)));
 
     router.post('/account/delete', express.urlencoded({ extended: false, limit: '4kb' }), async (req, res) => {
         const language = languageOfRequest(req);
         const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
         if (!deleteTries(username.toLowerCase()) || !deleteTriesPerAddress(String(req.ip))) {
-            return res.status(429).type('html').send(deletePageHtml(language, text(language, 'tooMany')));
+            return sendDeletePage(res, 429, language, { message: text(language, 'tooMany') });
         }
         try {
             const user = username ? await User.findOne({ where: { username } }) : null;
             const result = user ? await deleteAccount(user, req.body.password, req.app.get('io')) : { status: 401 };
             if (result.status === 204) {
-                return res.type('html').send(deletePageHtml(language, text(language, 'deleted'), true));
+                // An account that also signs in with Google (linked with its password): its access goes too.
+                return sendDeletePage(res, 200, language, { message: text(language, 'deleted'), done: true, revokeHint: user.google_id });
             }
-            return res.status(result.status).type('html').send(deletePageHtml(language, refusal(result, language)));
+            return sendDeletePage(res, result.status, language, { message: refusal(result, language) });
         } catch (error) {
             console.log('ACCOUNT DELETE FAILED', error.message);
-            return res.status(500).type('html').send(deletePageHtml(language, text(language, 'somethingWrong')));
+            return sendDeletePage(res, 500, language, { message: text(language, 'somethingWrong') });
+        }
+    });
+
+    /**
+     * "Confirm with Google" (accounts made with Google have no password): `{ idToken }` from Google's
+     * button, checked like every Google sign-in (googleAccountOf: our client IDs, a verified email).
+     * First it answers with the account's name and a "Delete" button; that posts the token again
+     * with `confirm=yes`, and the account connected to the Google account is deleted like in the
+     * app (`deleteAccount`). 404 when no account is connected to it.
+     */
+    router.post('/account/delete/google', express.urlencoded({ extended: false, limit: '8kb' }), async (req, res) => {
+        const language = languageOfRequest(req);
+        if (!deleteTriesPerAddress(String(req.ip))) {
+            return sendDeletePage(res, 429, language, { message: text(language, 'tooMany') });
+        }
+        try {
+            const account = await googleAccountOf(req.body?.idToken);
+            if (!account.ok) return sendDeletePage(res, account.status, language, { message: googleRefusal(account, language) });
+            const user = await User.findOne({ where: { google_id: account.sub } });
+            if (!user) return sendDeletePage(res, 404, language, { message: text(language, 'deleteNoGoogleAccount') });
+            if (req.body.confirm !== 'yes') {
+                return sendDeletePage(res, 200, language, { confirm: { username: user.username, idToken: req.body.idToken } });
+            }
+            const result = await deleteAccount(user, undefined, req.app.get('io'), { confirmedByGoogle: true });
+            if (result.status === 204) {
+                return sendDeletePage(res, 200, language, { message: text(language, 'deleted'), done: true, revokeHint: account.sub });
+            }
+            return sendDeletePage(res, result.status, language, { message: refusal(result, language) });
+        } catch (error) {
+            console.log('ACCOUNT DELETE WITH GOOGLE FAILED', error.message);
+            return sendDeletePage(res, 500, language, { message: text(language, 'somethingWrong') });
         }
     });
 

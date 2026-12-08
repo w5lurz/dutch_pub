@@ -55,7 +55,8 @@ app.use(cors({ origin: corsOrigin }));
 app.use(json({ limit: '16kb' }));
 
 // The two HTML pages (privacy policy, account deletion) load nothing from elsewhere and may not be
-// framed; the JSON API isn't a page at all.
+// framed; the JSON API isn't a page at all. (One exception: the account deletion page widens this for
+// Google's sign-in script, when it shows "Confirm with Google": `googlePageHeaders` in pages.js.)
 app.use((req, res, next) => {
     res.set({
         'X-Content-Type-Options': 'nosniff',

@@ -35,13 +35,17 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en',
 // The app loads the translations in its root layout; components tested on their own need them too.
 require('./src/i18n');
 
-// No Google Play services in Jest: the tests say what the account picker answers (GoogleSignin.signIn).
+// No Google Play services in Jest: the tests say what the account picker answers (GoogleSignin.signIn)
+// and whether the phone is signed in to Google (hasPreviousSignIn).
 jest.mock('@react-native-google-signin/google-signin', () => ({
     GoogleSignin: {
         configure: jest.fn(),
         hasPlayServices: jest.fn(() => Promise.resolve(true)),
         signIn: jest.fn(() => Promise.resolve({ type: 'cancelled', data: null })),
         signOut: jest.fn(() => Promise.resolve(null)),
+        // Signed in to Google right now (the session the delete flow keeps until its revokeAccess).
+        hasPreviousSignIn: jest.fn(() => false),
+        revokeAccess: jest.fn(() => Promise.resolve(null)),
     },
     isSuccessResponse: response => response?.type === 'success',
     isErrorWithCode: error => Boolean(error && typeof error === 'object' && 'code' in error),
