@@ -280,6 +280,7 @@ const uk: Translation = {
             name: 'Стіл: {{name}}',
             inGameBadge: 'У грі',
             yourRoomBadge: 'Твій стіл',
+            botSpeed: 'Швидкість ботів: {{speed}}',
             owner: 'Власник: {{owner}}',
             players: 'Гравці {{count}}/{{slots}}',
             playersNone: 'Гравці ({{count}}/{{slots}}): поки нікого',

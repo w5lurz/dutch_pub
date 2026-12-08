@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
-import { DEFAULT_ROOM_SETTINGS, generatedAvatarId, type TRoom, type TRooms } from '@dutch-pub/shared';
+import { DEFAULT_ROOM_SETTINGS, generatedAvatarId, type BotSpeed, type TRoom, type TRooms } from '@dutch-pub/shared';
 
+import { BotSpeedIcon } from '@/components/icons';
 import { ChoiceRow, SettingRow } from '@/components/ui';
 import { CreateRoomModal } from '../CreateRoomModal';
 import { RoomCard } from '../RoomCard';
@@ -310,6 +311,57 @@ describe('RoomCard', () => {
         );
         expect(screen.getByRole('button', { name: 'View settings of table Pub' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    });
+
+    describe('bot speed badge', () => {
+        const withBot = [
+            { username: 'me', socketId: 's1' },
+            { username: '🤖 Lady Luck', socketId: null, bot: true },
+        ];
+        const roomWith = (players: TRoom['players'], botSpeed?: BotSpeed) =>
+            room({ players, slots: 3, settings: { ...DEFAULT_ROOM_SETTINGS, ...(botSpeed ? { botSpeed } : {}) } });
+
+        it.each([
+            ['slow', 'Slow'],
+            ['normal', 'Normal'],
+            ['fast', 'Fast'],
+        ] as const)('shows %s bots next to "Your table"', async (speed, label) => {
+            await render(<RoomCard room={roomWith(withBot, speed)} isCurrent permissions={permissions} {...handlers} onSettings={jest.fn()} />);
+            expect(screen.getByText('Your table')).toBeTruthy();
+            expect(screen.getByLabelText(`Bot speed: ${label}`)).toBeTruthy();
+            expect(screen.getByText(label)).toBeTruthy();
+            expect(screen.getByTestId(`bot-speed-icon-${speed}`, { includeHiddenElements: true })).toBeTruthy();
+        });
+
+        it("shows on other people's tables with bots too, but not on tables without bots", async () => {
+            const notMine = { ...permissions, canJoin: true, canDelete: false, canEditSettings: false };
+            const view = await render(<RoomCard room={roomWith(withBot, 'fast')} isCurrent={false} permissions={notMine} {...handlers} onSettings={jest.fn()} />);
+            expect(screen.queryByText('Your table')).toBeNull();
+            expect(screen.getByLabelText('Bot speed: Fast')).toBeTruthy();
+            await view.rerender(<RoomCard room={roomWith([{ username: 'me', socketId: 's1' }], 'fast')} isCurrent permissions={permissions} {...handlers} onSettings={jest.fn()} />);
+            expect(screen.queryByTestId('bot-speed-badge')).toBeNull();
+            expect(screen.queryByLabelText(/^Bot speed/)).toBeNull();
+        });
+
+        it('defaults to normal for a room from a server without the setting', async () => {
+            const { botSpeed: _omitted, ...older } = DEFAULT_ROOM_SETTINGS;
+            await render(<RoomCard room={room({ players: withBot, slots: 3, settings: older as TRoom['settings'] })} isCurrent permissions={permissions} {...handlers} onSettings={jest.fn()} />);
+            expect(screen.getByLabelText('Bot speed: Normal')).toBeTruthy();
+        });
+    });
+});
+
+describe('BotSpeedIcon', () => {
+    it.each(['slow', 'normal', 'fast'] as const)('renders the %s gauge, decorative by default', async speed => {
+        await render(<BotSpeedIcon speed={speed} size={18} color="#123456" />);
+        // Hidden from screen readers: the badge around it says the speed.
+        expect(screen.getByTestId(`bot-speed-icon-${speed}`, { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.queryByTestId(`bot-speed-icon-${speed}`)).toBeNull();
+    });
+
+    it('is decorative unless it gets a label', async () => {
+        await render(<BotSpeedIcon speed="slow" accessibilityLabel="Bot speed: Slow" />);
+        expect(screen.getByLabelText('Bot speed: Slow')).toBeTruthy();
     });
 });
 

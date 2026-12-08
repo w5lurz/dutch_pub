@@ -1,10 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { TRoom } from '@dutch-pub/shared';
+import type { BotSpeed, TRoom } from '@dutch-pub/shared';
 
+import { BotSpeedIcon } from '@/components/icons';
 import { Avatar, Button, ChevronIcon } from '@/components/ui';
 import { roomSettingsOf } from '@/hooks/useRoomSettings';
 import { isPrivate, type RoomPermissions } from '@/hooks/useRooms';
+import { useTheme } from '@/lib/theme';
 import { describeRoomSettings } from './RoomSettingsFields';
 
 export type RoomCardProps = {
@@ -32,6 +34,34 @@ export type RoomCardProps = {
 function Badge({ label, className }: { label: string; className: string }) {
     return (
         <View className={`rounded-full px-2 py-0.5 ${className}`}>
+            <Text className="text-xs font-semibold text-gray-800">{label}</Text>
+        </View>
+    );
+}
+
+const BOT_SPEED_LABEL_KEYS = {
+    slow: 'roomSettings.botSlow',
+    normal: 'roomSettings.botNormal',
+    fast: 'roomSettings.botFast',
+} as const satisfies Record<BotSpeed, string>;
+
+/**
+ * The bots' pace as a badge (a speedometer and Slow / Normal / Fast), so players can tell a
+ * table with fast bots from a slow one before joining; read out as "Bot speed: Fast".
+ */
+function BotSpeedBadge({ speed }: { speed: BotSpeed }) {
+    const { t } = useTranslation();
+    const { text } = useTheme();
+    const label = t(BOT_SPEED_LABEL_KEYS[speed]);
+    return (
+        <View
+            accessible
+            accessibilityLabel={t('rooms.card.botSpeed', { speed: label })}
+            testID="bot-speed-badge"
+            className="flex-row items-center gap-1 rounded-full bg-orange-200 py-0.5 pl-1.5 pr-2"
+        >
+            {/* A stroke of 2 (not the outline icons' 1.5) keeps the needle visible at 16 dp. */}
+            <BotSpeedIcon speed={speed} size={16} color={text} strokeWidth={2} />
             <Text className="text-xs font-semibold text-gray-800">{label}</Text>
         </View>
     );
@@ -69,7 +99,10 @@ export function RoomCard({
     // Invited but not here yet (the ones who joined are among the players).
     const invitedNames = (room.invited ?? []).filter(username => !players.some(player => player.username === username));
     const isOwner = canDelete;
-    const settingsSummary = describeRoomSettings(roomSettingsOf(room.settings));
+    const settings = roomSettingsOf(room.settings);
+    const settingsSummary = describeRoomSettings(settings);
+    // The bot speed only matters (and is only shown) when bots sit at the table.
+    const hasBots = players.some(player => player.bot);
     const privateRoom = isPrivate(visibility);
     const freeSeats = Math.max(0, slots - players.length);
     // Bots: the owner's choice, before the game, on free seats.
@@ -95,6 +128,7 @@ export function RoomCard({
                 <Badge label={t(privateRoom ? 'roomSettings.private' : 'roomSettings.public')} className={privateRoom ? 'bg-gray-200' : 'bg-green-200'} />
                 {inGame ? <Badge label={t('rooms.card.inGameBadge')} className="bg-yellow-200" /> : null}
                 {isCurrent ? <Badge label={t('rooms.card.yourRoomBadge')} className="bg-blue-200" /> : null}
+                {hasBots ? <BotSpeedBadge speed={settings.botSpeed} /> : null}
             </View>
             <View className="gap-1">
                 <Text className="text-sm text-gray-700">{t('rooms.card.players', { count: players.length, slots })}</Text>

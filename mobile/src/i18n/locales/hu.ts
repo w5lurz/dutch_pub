@@ -279,6 +279,7 @@ const hu: Translation = {
             name: 'Asztal neve: {{name}}',
             inGameBadge: 'Játékban',
             yourRoomBadge: 'A te asztalod',
+            botSpeed: 'Botok tempója: {{speed}}',
             owner: 'Tulajdonos: {{owner}}',
             players: 'Játékosok {{count}}/{{slots}}',
             playersNone: 'Játékosok ({{count}}/{{slots}}): még senki',

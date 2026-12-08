@@ -143,6 +143,7 @@ function RootLayout() {
                                 <Stack.Screen name="dev/table" options={{ headerShown: false }} />
                                 <Stack.Screen name="dev/cards" options={{ title: 'Card preview' }} />
                                 <Stack.Screen name="dev/avatars" options={{ title: 'Avatar preview' }} />
+                                <Stack.Screen name="dev/rooms" options={{ title: 'Room card preview' }} />
                                 {/* No way back out of a running game: no header (so no back button), no swipe-back. */}
                                 <Stack.Screen
                                     name="game"

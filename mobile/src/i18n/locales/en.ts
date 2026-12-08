@@ -281,6 +281,7 @@ const en = {
             name: 'Table name: {{name}}',
             inGameBadge: 'In game',
             yourRoomBadge: 'Your table',
+            botSpeed: 'Bot speed: {{speed}}',
             owner: 'Owner: {{owner}}',
             players: 'Players {{count}}/{{slots}}',
             playersNone: 'Players ({{count}}/{{slots}}): none yet',

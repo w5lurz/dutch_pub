@@ -153,6 +153,7 @@ export default function AccountScreen() {
 					<Button label="Table preview (dev)" variant="gray" size="sm" onPress={() => router.push('/dev/table')} />
 					<Button label="Card preview (dev)" variant="gray" size="sm" onPress={() => router.push('/dev/cards')} />
 					<Button label="Avatars (dev)" variant="gray" size="sm" onPress={() => router.push('/dev/avatars')} />
+					<Button label="Room cards (dev)" variant="gray" size="sm" onPress={() => router.push('/dev/rooms')} />
 				</View>
 			) : null}
 		</Screen>

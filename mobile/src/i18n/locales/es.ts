@@ -280,6 +280,7 @@ const es: Translation = {
             name: 'Nombre de la mesa: {{name}}',
             inGameBadge: 'En partida',
             yourRoomBadge: 'Tu mesa',
+            botSpeed: 'Velocidad de los bots: {{speed}}',
             owner: 'Anfitrión: {{owner}}',
             players: 'Jugadores {{count}}/{{slots}}',
             playersNone: 'Jugadores ({{count}}/{{slots}}): aún ninguno',
