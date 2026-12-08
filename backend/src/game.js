@@ -160,6 +160,8 @@ export const timeOutTurn = game => {
     if (!entry) return undefined;
     game.call = null;
     game.addOnBy = null;
+    // A skipped turn is the last move now, not the burn or pick-up before it.
+    game.pileGone = null;
     setActivePlayerNext(game);
     return entry[0];
 };
@@ -211,6 +213,8 @@ const takePile = (game, username) => {
     game.laidCards = null;
     game.call = null;
     game.addOnBy = null;
+    // The next turn starts after a pick-up (a bot on turn takes a longer moment, see bots.js).
+    game.pileGone = 'picked-up';
     setActivePlayerNext(game);
 };
 
@@ -666,7 +670,9 @@ const topRun = pile => {
  * after the direction flips (once, however many 6s). Until the next move, the player may still add
  * cards of the same value (`game.addOnBy`, `checkAddOn`). `addOn`: such cards, laid out of turn: they
  * go on the pile and the turn stays where it was (with its call and direction), unless they burn
- * it: then their player goes again.
+ * it: then their player goes again. `game.pileGone` says how the last move left the table: 'burnt'
+ * here, 'picked-up' by `takePile`, null once cards are on the pile again or a turn was skipped (a bot
+ * on turn thinks longer while it is set, so people see what just happened).
  */
 export const applyLay = (game, username, cards, cardIndex = 0, { fromTable = false, call, addOn = false } = {}) => {
     const userCards = game.players[username].userCards;
@@ -690,11 +696,14 @@ export const applyLay = (game, username, cards, cardIndex = 0, { fromTable = fal
         game.laidCards = null;
         game.call = null;
         game.addOnBy = null;
+        // The same player goes again after a burn (a bot takes a longer moment, see bots.js).
+        game.pileGone = 'burnt';
         if (addOn) setActivePlayerNext(game, username);
         return;
     }
     game.laidCards = pile;
     game.addOnBy = username;
+    game.pileGone = null;
     if (addOn) return;
     if (game.rules?.sixReverses && isReverse(cards[0])) {
         game.direction = game.direction === -1 ? 1 : -1;

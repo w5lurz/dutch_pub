@@ -157,6 +157,8 @@ type SeatProps = {
     secondsLeft?: number | null;
     /** Called by an Ace (and on turn now): an amber glow and a "Called" tag under the name. */
     called?: boolean;
+    /** A bot on turn, about to move: the table shows a bubble at its avatar (`ThinkingBubble`); the label says so. */
+    thinking?: boolean;
     /**
      * A table of 5+ (`CROWDED_OPPONENTS`): a small upright seat wherever it sits, so several fit
      * down each side. The avatar with the hand as one numbered card back, the name, the stacks.
@@ -246,7 +248,7 @@ function HandCount({ count, size }: { count: number; size: CardSize }) {
  * text stays upright. Seats have no background: they sit directly on the table. A player whose
  * app isn't connected (`away`) is faded, with a "Not here" tag.
  */
-export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false, small = false }: SeatProps) {
+export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false, thinking = false, small = false }: SeatProps) {
     const { labelStyle, nameColors } = useTableTheme();
     // Small seats are upright wherever they sit: laid out like a top seat.
     const side = !small && (position === 'left' || position === 'right');
@@ -277,6 +279,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
             name: [
                 name,
                 ...(active ? [i18n.t('game.seat.onTurn')] : []),
+                ...(active && thinking ? [i18n.t('game.seat.thinking')] : []),
                 ...(called ? [i18n.t('game.seat.called')] : []),
                 ...(away ? [i18n.t('game.seat.away')] : []),
                 ...(ready ? [i18n.t('game.seat.ready')] : []),

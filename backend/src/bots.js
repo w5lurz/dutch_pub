@@ -4,7 +4,7 @@
 // player's (`checkCards`, `performLay`, `performDraw`), so a bot can never break a rule. Games
 // with a bot are practice: never recorded (see `performLay`).
 
-import { AVATAR_IDS, canLayCard, isCallNext } from '@dutch-pub/shared';
+import { AVATAR_IDS, canLayCard, isCallNext, normalizeRoomSettings } from '@dutch-pub/shared';
 
 import { activeName, checkAddOn, checkCards, combinesWithFaceUp, markReady, performDraw, performLay, present, sendUiDataToSocket, startTurnClock, swapCards } from './game.js';
 import { games, roomsList } from './rooms.js';
@@ -36,12 +36,26 @@ const THINK_MAX_MS = Number(process.env.BOT_THINK_MAX_MS ?? 2300);
  */
 const FACE_UP_FACTOR = 1.5;
 const BLIND_FACTOR = 1.7;
+/**
+ * Extra thinking right after the pile was burnt or picked up (`game.pileGone`, see `applyLay` and
+ * `takePile`), so people see the empty table (and who took the pile) before the bot moves: 0.9 x
+ * the shortest think time, ~1.2 s by default (tiny with the tests' tiny think times).
+ */
+const PILE_GONE_FACTOR = 0.9;
+/** The room setting `botSpeed`: every bot delay (moves, add-ons, the swap phase) is multiplied by this. */
+export const BOT_SPEED_FACTORS = Object.freeze({ slow: 1.6, normal: 1, fast: 0.6 });
+/** Room `room`'s bot speed factor (a room from before the setting existed: 'normal'). */
+export const speedOf = room => BOT_SPEED_FACTORS[normalizeRoomSettings(room?.settings).botSpeed] ?? 1;
 const thinkTime = (factor = 1) => (THINK_MIN_MS + Math.random() * Math.max(0, THINK_MAX_MS - THINK_MIN_MS)) * factor;
-/** The bot's next move's thinking time: by where its card comes from (hand, face-up or blind). */
-const moveThinkTime = (game, username) => {
+/**
+ * The bot's next move's thinking time in room `room`: by where its card comes from (hand, face-up
+ * or blind), longer right after a burn or a pick-up, all of it times the room's bot speed.
+ */
+export const moveThinkTime = (room, game, username) => {
     const cards = game.players[username]?.userCards;
-    if (!cards || cards.hand.length > 0) return thinkTime();
-    return thinkTime(present(cards.tableFlipped).length > 0 ? FACE_UP_FACTOR : BLIND_FACTOR);
+    const factor = !cards || cards.hand.length > 0 ? 1 : present(cards.tableFlipped).length > 0 ? FACE_UP_FACTOR : BLIND_FACTOR;
+    const pileGone = game.pileGone ? THINK_MIN_MS * PILE_GONE_FACTOR : 0;
+    return (thinkTime(factor) + pileGone) * speedOf(room);
 };
 
 export const isBot = (room, username) => !!room?.players.some(player => player.username === username && player.bot);
@@ -72,7 +86,7 @@ export const readyBots = (io, roomId, game) => {
                 arrangeFaceUp(game, bot.username);
                 if (markReady(game, bot.username)) startTurnClock(io, roomId, game);
                 sendUiDataToSocket(io, roomsList[roomId], game, 'game-updated');
-            }, thinkTime());
+            }, thinkTime() * speedOf(room));
         });
 };
 
@@ -140,7 +154,7 @@ export const scheduleBotTurn = (io, roomId, game) => {
         } catch (error) {
             console.log('BOT MOVE FAILED', error.message);
         }
-    }, moveThinkTime(game, username)).unref?.();
+    }, moveThinkTime(room, game, username)).unref?.();
 };
 
 /**
@@ -165,5 +179,5 @@ const scheduleBotAddOn = (io, roomId, game, username) => {
         } catch (error) {
             console.log('BOT ADD-ON FAILED', error.message);
         }
-    }, thinkTime() / 2).unref?.();
+    }, (thinkTime() / 2) * speedOf(roomsList[roomId])).unref?.();
 };

@@ -150,6 +150,27 @@ describe('RoomSettingsSheet', () => {
         expect(onVisibilityChange).not.toHaveBeenCalled();
     });
 
+    it('shows the bot speed only with bots at the table; the owner picks it', async () => {
+        const onChange = jest.fn();
+        const view = await render(<RoomSettingsSheet {...props} canEdit onChange={onChange} />);
+        expect(screen.queryByText('Bot speed')).toBeNull();
+        await view.rerender(<RoomSettingsSheet {...props} canEdit onChange={onChange} hasBots />);
+        expect(screen.getByText('Bots')).toBeTruthy();
+        expect(screen.getByText('How long the bots think before a move')).toBeTruthy();
+        expect(screen.getByRole('radio', { name: 'Normal' })).toBeSelected();
+        await fireEvent.press(screen.getByRole('radio', { name: 'Slow' }));
+        expect(onChange).toHaveBeenCalledWith({ botSpeed: 'slow' });
+        expect(screen.getByRole('radio', { name: 'Slow' })).toBeSelected();
+        await fireEvent.press(screen.getByRole('radio', { name: 'Fast' }));
+        expect(onChange).toHaveBeenCalledWith({ botSpeed: 'fast' });
+    });
+
+    it('shows the bot speed read-only to the other players', async () => {
+        await render(<RoomSettingsSheet {...props} settings={{ ...props.settings, botSpeed: 'fast' }} canEdit={false} onChange={jest.fn()} hasBots />);
+        expect(screen.getByLabelText('Bot speed: Fast')).toBeTruthy();
+        expect(screen.queryByRole('radio', { name: 'Slow' })).toBeNull();
+    });
+
     it('closes with Done', async () => {
         const onClose = jest.fn();
         await render(<RoomSettingsSheet {...props} onClose={onClose} canEdit onChange={jest.fn()} />);
@@ -163,6 +184,8 @@ describe('CreateRoomModal', () => {
         const onCreate = jest.fn();
         await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
         expect(screen.getByText('Table settings')).toBeTruthy();
+        // No bots at a new table yet: no bot speed (it stays normal).
+        expect(screen.queryByText('Bot speed')).toBeNull();
         expect(powersSwitch()).toBeChecked();
         await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
         await fireEvent.press(screen.getByRole('button', { name: 'Create table' }));
