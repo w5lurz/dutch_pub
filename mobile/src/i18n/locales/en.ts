@@ -719,7 +719,8 @@ const en = {
         linkButton: 'Connect and log in',
         deleteText: 'Your account signs in with Google: confirm with that Google account first.',
         deleteConfirmed: 'Confirmed with Google. Delete your account now?',
-        deleteUnavailable: 'Your account signs in with Google, which this version of the app can’t do. Write to us to delete it (see the privacy policy).',
+        deleteUnavailable: 'Your account signs in with Google, which this version of the app can’t do. You can delete it on our website instead.',
+        deleteOnWebsite: 'Open the account deletion page',
         server: {
             unavailable: 'Signing in with Google is not available on this server.',
             failed: 'Signing in with Google did not work. Please try again.',

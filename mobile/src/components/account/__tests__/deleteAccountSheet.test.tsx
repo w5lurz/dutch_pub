@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { Provider } from 'react-redux';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { DeleteConfirmation } from '@dutch-pub/shared';
 
+import { API_URL } from '@/lib/config';
 import { store } from '@/store';
 
 import { DeleteAccountSheet, type DeleteAccountSheetProps } from '../DeleteAccountSheet';
@@ -69,11 +71,22 @@ describe('DeleteAccountSheet', () => {
         expect(onDelete).toHaveBeenCalledWith({ idToken: 'fresh-token' });
     });
 
-    it('without Google in this build, an account made with Google is told how else to delete it', async () => {
+    it('without Google in this build, an account made with Google is sent to the deletion page on the website', async () => {
         mockClientId = null;
+        const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
         await renderSheet({ onDelete: jest.fn(), withGoogle: true });
-        expect(screen.getByText(/Write to us to delete it/)).toBeTruthy();
+        expect(screen.getByText(/You can delete it on our website instead/)).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Delete my account' }).props.accessibilityState?.disabled).toBe(true);
+
+        await fireEvent.press(screen.getByRole('link', { name: 'Open the account deletion page' }));
+        // The page in the app's language (English here).
+        expect(openURL).toHaveBeenCalledWith(`${API_URL}/account/delete?lang=en`);
+        openURL.mockRestore();
+    });
+
+    it('with Google in this build, there is no link to the website', async () => {
+        await renderSheet({ onDelete: jest.fn(), withGoogle: true });
+        expect(screen.queryByRole('link', { name: 'Open the account deletion page' })).toBeNull();
     });
 });
 

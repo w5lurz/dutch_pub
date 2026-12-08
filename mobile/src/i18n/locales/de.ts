@@ -717,7 +717,8 @@ const de: Translation = {
         linkButton: 'Verbinden und anmelden',
         deleteText: 'Du meldest dich mit Google an: Bestätige zuerst mit diesem Google-Konto.',
         deleteConfirmed: 'Mit Google bestätigt. Konto jetzt löschen?',
-        deleteUnavailable: 'Du meldest dich mit Google an, was diese Version der App nicht kann. Schreib uns, um dein Konto zu löschen (siehe Datenschutzerklärung).',
+        deleteUnavailable: 'Du meldest dich mit Google an, was diese Version der App nicht kann. Du kannst dein Konto stattdessen auf unserer Website löschen.',
+        deleteOnWebsite: 'Seite zur Kontolöschung öffnen',
         server: {
             unavailable: 'Die Anmeldung mit Google ist auf diesem Server nicht verfügbar.',
             failed: 'Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es noch einmal.',

@@ -717,7 +717,8 @@ const hu: Translation = {
         linkButton: 'Összekapcsolás és bejelentkezés',
         deleteText: 'A fiókodba Google-lal jelentkezel be: előbb erősítsd meg ugyanazzal a Google-fiókkal.',
         deleteConfirmed: 'Megerősítve Google-lal. Törlöd most a fiókodat?',
-        deleteUnavailable: 'A fiókodba Google-lal jelentkezel be, ezt az alkalmazás ezen verziója nem tudja. A törléshez írj nekünk (lásd az adatvédelmi tájékoztatót).',
+        deleteUnavailable: 'A fiókodba Google-lal jelentkezel be, ezt az alkalmazás ezen verziója nem tudja. Helyette a weboldalunkon törölheted.',
+        deleteOnWebsite: 'Fióktörlő oldal megnyitása',
         server: {
             unavailable: 'A Google-os bejelentkezés ezen a szerveren nem érhető el.',
             failed: 'A Google-os bejelentkezés nem sikerült. Próbáld újra.',

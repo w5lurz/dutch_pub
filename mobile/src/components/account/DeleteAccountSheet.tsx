@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { DeleteConfirmation } from '@dutch-pub/shared';
 
 import { endGoogleSession, GoogleSignInButton, googleSignInAvailable, revokeGoogleAccess } from '@/components/auth/GoogleSignInButton';
-import { BottomSheet, Button, TextField } from '@/components/ui';
+import { BottomSheet, Button, TextField, TextLink } from '@/components/ui';
+import { ACCOUNT_DELETE_URL } from '@/lib/config';
 
 export type DeleteAccountSheetProps = {
     visible: boolean;
@@ -24,7 +25,7 @@ export type DeleteAccountSheetProps = {
  * is signed in to right then (if any).
  */
 export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = false, email }: DeleteAccountSheetProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [password, setPassword] = useState('');
     // A fresh Google ID token: the Google account confirmed it is them (the server checks it is this account's).
     const [idToken, setIdToken] = useState<string | null>(null);
@@ -83,7 +84,16 @@ export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = fa
                         {error ? <Text className="text-sm text-red-600">{error}</Text> : null}
                     </>
                 ) : (
-                    <Text className="text-sm text-gray-600">{t('google.deleteUnavailable')}</Text>
+                    <>
+                        <Text className="text-sm text-gray-600">{t('google.deleteUnavailable')}</Text>
+                        <TextLink
+                            label={t('google.deleteOnWebsite')}
+                            hint={t('common.opensInBrowser')}
+                            // In the app's language: the page would follow the browser's otherwise.
+                            onPress={() => Linking.openURL(`${ACCOUNT_DELETE_URL}?lang=${encodeURIComponent(i18n.language)}`).catch(() => {})}
+                            className="self-start"
+                        />
+                    </>
                 )
             ) : (
                 <TextField

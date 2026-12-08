@@ -9,6 +9,12 @@ export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? `${API_URL}/pr
 export const RULES_URL = `${API_URL}/rules`;
 
 /**
+ * The account deletion page (backend/src/pages.js): it confirms with Google too, so a build
+ * without Google sign-in sends accounts made with Google there.
+ */
+export const ACCOUNT_DELETE_URL = `${API_URL}/account/delete`;
+
+/**
  * "Continue with Google": the Web OAuth client ID from Google Cloud (not a secret). Android asks
  * Google for ID tokens for it too (our server checks them against it), the web version uses it
  * directly. Unset: no Google button anywhere.

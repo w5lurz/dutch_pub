@@ -716,7 +716,8 @@ const zh: Translation = {
         linkButton: '关联并登录',
         deleteText: '你的账户使用 Google 登录：请先用该 Google 账号确认。',
         deleteConfirmed: '已通过 Google 确认。现在删除你的账户吗？',
-        deleteUnavailable: '你的账户使用 Google 登录，而此版本的应用不支持。如需删除，请给我们写信（见隐私政策）。',
+        deleteUnavailable: '你的账户使用 Google 登录，而此版本的应用不支持。你可以改在我们的网站上删除账户。',
+        deleteOnWebsite: '打开账户删除页面',
         server: {
             unavailable: '此服务器不支持使用 Google 登录。',
             failed: '使用 Google 登录失败，请重试。',

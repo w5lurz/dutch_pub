@@ -718,7 +718,8 @@ const es: Translation = {
         linkButton: 'Conectar e iniciar sesión',
         deleteText: 'Tu cuenta inicia sesión con Google: confírmalo primero con esa cuenta de Google.',
         deleteConfirmed: 'Confirmado con Google. ¿Eliminar tu cuenta ahora?',
-        deleteUnavailable: 'Tu cuenta inicia sesión con Google, y esta versión de la app no puede hacerlo. Escríbenos para eliminarla (consulta la política de privacidad).',
+        deleteUnavailable: 'Tu cuenta inicia sesión con Google, y esta versión de la app no puede hacerlo. Puedes eliminarla en nuestra web.',
+        deleteOnWebsite: 'Abrir la página para eliminar la cuenta',
         server: {
             unavailable: 'Iniciar sesión con Google no está disponible en este servidor.',
             failed: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',

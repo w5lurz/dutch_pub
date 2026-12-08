@@ -717,7 +717,8 @@ const fr: Translation = {
         linkButton: 'Relier et se connecter',
         deleteText: 'Ton compte se connecte avec Google : confirme d’abord avec ce compte Google.',
         deleteConfirmed: 'Confirmé avec Google. Supprimer ton compte maintenant ?',
-        deleteUnavailable: 'Ton compte se connecte avec Google, ce que cette version de l’appli ne sait pas faire. Écris-nous pour le supprimer (voir la politique de confidentialité).',
+        deleteUnavailable: 'Ton compte se connecte avec Google, ce que cette version de l’appli ne sait pas faire. Tu peux le supprimer sur notre site à la place.',
+        deleteOnWebsite: 'Ouvrir la page de suppression du compte',
         server: {
             unavailable: 'La connexion avec Google n’est pas disponible sur ce serveur.',
             failed: 'La connexion avec Google n’a pas marché. Réessaie.',
