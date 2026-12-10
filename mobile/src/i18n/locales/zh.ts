@@ -480,7 +480,6 @@ const zh: Translation = {
         swap: {
             title: '交换你的牌',
             howTo: '先点手中的一张牌，再点一张你的明牌，即可交换。完成后点“准备”。',
-            howToShort: '点两张牌来交换，然后点“准备”。',
             waiting: '你已准备好。所有人准备好后游戏开始。',
             readyCount: '{{ready}} / {{players}} 已准备',
             ready: '准备',

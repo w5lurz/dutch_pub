@@ -98,14 +98,17 @@ describe('SwapPanel', () => {
         expect(screen.queryByTestId('turn-countdown')).toBeNull();
     });
 
-    it('explains the swap in full the first time, in one line after a swap phase on this phone', async () => {
+    it('explains the swap in full every time (also after a swap phase on this phone)', async () => {
+        const fullText = 'Tap a card in your hand, then one of your face-up cards, to swap them. Tap Ready when you are done.';
         const { unmount } = await render(<SwapPanel ready={false} readyCount={0} playerCount={2} onReady={jest.fn()} />);
-        expect(screen.getByText(/Tap a card in your hand, then one of your face-up cards/)).toBeTruthy();
+        expect(screen.getByText(fullText)).toBeTruthy();
         await act(async () => unmount());
-        expect(setDeviceSetting).toHaveBeenCalledWith('swapHowToSeen', '1');
 
-        jest.mocked(getDeviceSetting).mockResolvedValueOnce('1');
+        // A phone that stored "seen" with an older version: still the full text, and nothing is remembered.
+        jest.mocked(getDeviceSetting).mockResolvedValue('1');
         await render(<SwapPanel ready={false} readyCount={0} playerCount={2} onReady={jest.fn()} />);
-        expect(await screen.findByText('Tap two cards to swap them, then Ready.')).toBeTruthy();
+        await act(async () => {});
+        expect(screen.getByText(fullText)).toBeTruthy();
+        expect(setDeviceSetting).not.toHaveBeenCalled();
     });
 });

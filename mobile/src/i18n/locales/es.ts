@@ -482,7 +482,6 @@ const es: Translation = {
         swap: {
             title: 'Cambia tus cartas',
             howTo: 'Toca una carta de tu mano y luego una de tus cartas boca arriba para cambiarlas. Toca Listo cuando termines.',
-            howToShort: 'Toca dos cartas para cambiarlas y luego Listo.',
             waiting: 'Estás listo. La partida empieza cuando lo estén todos.',
             readyCount: '{{ready}} / {{players}} listos',
             ready: 'Listo',

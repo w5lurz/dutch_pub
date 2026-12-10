@@ -357,13 +357,6 @@ export function GameTable({
     // Portrait side columns: in from the screen's edges, onto the table (its rim is a few percent
     // in). Small seats (5+ players) stay nearer the edges: the piles need the middle.
     const sidePadding = Math.round(window.width * (crowded ? CROWDED_SIDE_PADDING : SIDE_PADDING));
-    // The room between the side seats (the swap panel must not cover them).
-    const betweenSides = crowded
-        ? layout === 'portrait'
-            ? window.width - 2 * (sidePadding + smallSeatWidth) - 8
-            : // Sideways: between the side seats in the middle of the table's ends.
-              tableWidth - 2 * (Math.round((wideSpots?.[0][0] ?? 0.11) * tableWidth) + smallSeatWidth / 2 + 8)
-        : Math.round(window.width * (layout === 'wide' ? 0.42 : 0.56));
     // Portrait with seats beside the piles (4 players): the piles stand in a column between the
     // side seats (at the table's edges), so they need little width.
     const pilesColumn = layout === 'portrait' && hasSides;
@@ -383,8 +376,6 @@ export function GameTable({
             // The swap phase is timed with the room's turn timer.
             secondsLeft={secondsLeft}
             compact={layout === 'wide' && short}
-            // Between the side seats, never over them (or pushing one off the screen).
-            maxWidth={hasSides ? betweenSides : undefined}
         />
     ) : (
         <PileArea
@@ -448,7 +439,8 @@ export function GameTable({
                                     style={{ minHeight: 0, paddingHorizontal: sidePadding }}
                                 >
                                     <View style={sideColumnStyle}>{seatAt('left')}</View>
-                                    <View className="flex-1 items-center" style={{ minWidth: 0 }}>
+                                    {/* While swapping, the panel (wider than this column) is drawn over the side seats. */}
+                                    <View className="flex-1 items-center" style={{ minWidth: 0, zIndex: swapPhase ? 2 : 0, elevation: swapPhase ? 2 : 0 }}>
                                         {piles}
                                     </View>
                                     <View style={sideColumnStyle}>{seatAt('right')}</View>

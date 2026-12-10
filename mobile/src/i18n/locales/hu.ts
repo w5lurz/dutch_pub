@@ -481,7 +481,6 @@ const hu: Translation = {
         swap: {
             title: 'Cseréld a lapjaidat',
             howTo: 'Koppints egy lapra a kezedben, majd egy felfordított lapodra, hogy kicseréld őket. Ha végeztél, koppints a Kész gombra.',
-            howToShort: 'Két lapra koppintva cserélsz, aztán Kész.',
             waiting: 'Kész vagy. A játék akkor kezdődik, amikor mindenki kész.',
             readyCount: '{{ready}} / {{players}} kész',
             ready: 'Kész',

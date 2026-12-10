@@ -483,7 +483,6 @@ const en = {
         swap: {
             title: 'Swap your cards',
             howTo: 'Tap a card in your hand, then one of your face-up cards, to swap them. Tap Ready when you are done.',
-            howToShort: 'Tap two cards to swap them, then Ready.',
             waiting: 'You are ready. The game starts when everyone is.',
             readyCount: '{{ready}} / {{players}} ready',
             ready: 'Ready',

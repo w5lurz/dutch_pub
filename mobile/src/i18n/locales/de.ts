@@ -481,7 +481,6 @@ const de: Translation = {
         swap: {
             title: 'Karten tauschen',
             howTo: 'Tippe auf eine Karte in deiner Hand, dann auf eine deiner offenen Karten, um sie zu tauschen. Tippe auf Bereit, wenn du fertig bist.',
-            howToShort: 'Tippe zwei Karten an, um sie zu tauschen, dann Bereit.',
             waiting: 'Du bist bereit. Das Spiel beginnt, wenn alle bereit sind.',
             readyCount: '{{ready}} / {{players}} bereit',
             ready: 'Bereit',

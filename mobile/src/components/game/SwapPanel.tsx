@@ -1,11 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import i18n from '@/i18n';
 
 import { Button } from '@/components/ui';
-import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
 import { TurnCountdown } from './TurnCountdown';
+
+/** The panel's width: the window's less this margin on each side (dp), up to MAX_WIDTH... */
+const SIDE_MARGIN = 12;
+const MAX_WIDTH = 440;
+/** ...or, as one strip (a phone turned sideways), this share of the window's width, up to COMPACT_MAX_WIDTH. */
+const COMPACT_SHARE = 0.86;
+const COMPACT_MAX_WIDTH = 680;
+
+/** Nearly opaque: at a crowded table the panel lies over other players' cards, and its text must stay easy to read. */
+const PANEL_COLOR = 'rgba(17, 24, 39, 0.92)';
 
 type SwapPanelProps = {
     /** You are done swapping. */
@@ -16,81 +24,62 @@ type SwapPanelProps = {
     onReady: () => void;
     /** A short window (a phone turned sideways): the text on the left, the count and Ready on the right. */
     compact?: boolean;
-    /** At most this wide (dp): the room between the side seats, so it never covers or pushes them. */
-    maxWidth?: number;
     /** The swap time left (the room's turn timer), by the ready count; null / missing: not timed. */
     secondsLeft?: number | null;
 };
 
-/** Device setting: this phone has shown the full swap instructions once (a swap phase ended). */
-const SEEN_SETTING = 'swapHowToSeen';
-
-/**
- * Whether to give the swap instructions in one short line: after the first swap phase on this
- * phone (the full text was read once). Remembered when the panel goes (the swap phase is over).
- * To show the full text every time again: return false here (decided 2026-12-03, may change).
- */
-function useBriefHowTo(): boolean {
-    const [brief, setBrief] = useState(false);
-    useEffect(() => {
-        let cancelled = false;
-        getDeviceSetting(SEEN_SETTING).then(value => {
-            if (!cancelled && value === '1') setBrief(true);
-        });
-        return () => {
-            cancelled = true;
-            void setDeviceSetting(SEEN_SETTING, '1');
-        };
-    }, []);
-    return brief;
-}
-
 /**
  * The swap phase, in the middle of the table instead of the piles (a full deck, nothing laid
  * yet): how to swap a hand card with a face-up card, and the Ready button; once you are
- * ready, how many players are. Literal colours (the table has its own palette). After the first
- * swap phase on this phone the instructions shrink to one line (`useBriefHowTo`).
+ * ready, how many players are. Literal colours (the table has its own palette).
+ * Always the full instructions, and as wide as the window allows whatever the table's size: at a
+ * crowded table it reaches over the side seats (drawn above them), which is fine while nobody
+ * plays yet; it stays in the middle, clear of your own cards (you tap those to swap).
  */
-export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = false, maxWidth, secondsLeft }: SwapPanelProps) {
-    const howTo = i18n.t(useBriefHowTo() ? 'game.swap.howToShort' : 'game.swap.howTo');
+export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = false, secondsLeft }: SwapPanelProps) {
+    const window = useWindowDimensions();
+    const text = ready ? i18n.t('game.swap.waiting') : i18n.t('game.swap.howTo');
     const count = (
         <View className="flex-row items-center gap-1.5">
-            <Text style={{ color: '#d1d5db', fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: '#d1d5db', fontSize: compact ? 13 : 14, fontWeight: '600' }}>
                 {i18n.t('game.swap.readyCount', { ready: readyCount, players: playerCount })}
             </Text>
             {secondsLeft != null ? <TurnCountdown seconds={secondsLeft} mine /> : null}
         </View>
     );
+    const readyButton = ready ? null : <Button label={i18n.t('game.swap.ready')} variant="green" onPress={onReady} testID="swap-ready" />;
     if (compact) {
         return (
             <View
                 accessibilityLiveRegion="polite"
-                className="mx-4 max-w-xl flex-row items-center gap-3 rounded-2xl px-3 py-2"
-                style={{ backgroundColor: 'rgba(17, 24, 39, 0.82)', maxWidth, flexShrink: 1 }}
+                className="flex-row items-center gap-4 rounded-2xl px-4 py-1.5"
+                style={{
+                    backgroundColor: PANEL_COLOR,
+                    width: Math.min(Math.round(window.width * COMPACT_SHARE), COMPACT_MAX_WIDTH, window.width - 2 * SIDE_MARGIN),
+                }}
             >
                 <View className="flex-1 gap-0.5">
-                    <Text style={{ color: '#fde68a', fontSize: 14, fontWeight: '800' }}>{i18n.t('game.swap.title')}</Text>
-                    <Text style={{ color: '#ffffff', fontSize: 12 }}>{ready ? i18n.t('game.swap.waiting') : howTo}</Text>
+                    {/* The count beside the title: the strip stays low, clear of your face-up cards below it. */}
+                    <View className="flex-row items-center justify-between gap-3">
+                        <Text style={{ color: '#fde68a', fontSize: 17, fontWeight: '800', flexShrink: 1 }}>{i18n.t('game.swap.title')}</Text>
+                        {count}
+                    </View>
+                    <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{text}</Text>
                 </View>
-                <View className="items-center gap-1">
-                    {count}
-                    {ready ? null : <Button label={i18n.t('game.swap.ready')} variant="green" size="sm" onPress={onReady} testID="swap-ready" />}
-                </View>
+                {readyButton}
             </View>
         );
     }
     return (
         <View
             accessibilityLiveRegion="polite"
-            className="mx-2 max-w-sm items-center gap-2 rounded-2xl px-4 py-3"
-            style={{ backgroundColor: 'rgba(17, 24, 39, 0.82)', maxWidth, flexShrink: 1 }}
+            className="items-center gap-2 rounded-2xl px-5 py-4"
+            style={{ backgroundColor: PANEL_COLOR, width: Math.min(window.width - 2 * SIDE_MARGIN, MAX_WIDTH), flexShrink: 1 }}
         >
-            <Text style={{ color: '#fde68a', fontSize: 16, fontWeight: '800' }}>{i18n.t('game.swap.title')}</Text>
-            <Text style={{ color: '#ffffff', fontSize: 13, textAlign: 'center' }}>
-                {ready ? i18n.t('game.swap.waiting') : howTo}
-            </Text>
+            <Text style={{ color: '#fde68a', fontSize: 20, fontWeight: '800', textAlign: 'center' }}>{i18n.t('game.swap.title')}</Text>
+            <Text style={{ color: '#ffffff', fontSize: 16, lineHeight: 22, textAlign: 'center' }}>{text}</Text>
             {count}
-            {ready ? null : <Button label={i18n.t('game.swap.ready')} variant="green" size="sm" onPress={onReady} testID="swap-ready" />}
+            {readyButton}
         </View>
     );
 }

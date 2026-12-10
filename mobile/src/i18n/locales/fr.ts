@@ -481,7 +481,6 @@ const fr: Translation = {
         swap: {
             title: 'Échange tes cartes',
             howTo: 'Touche une carte de ta main, puis une de tes cartes visibles, pour les échanger. Touche Prêt quand tu as fini.',
-            howToShort: 'Touche deux cartes pour les échanger, puis Prêt.',
             waiting: 'Tu es prêt. La partie commence quand tout le monde l’est.',
             readyCount: '{{ready}} / {{players}} prêts',
             ready: 'Prêt',
