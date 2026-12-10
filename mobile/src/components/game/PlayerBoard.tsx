@@ -10,7 +10,7 @@ import { DraggableCard } from './DraggableCard';
 import { useDrawnCards } from './drawnCards';
 import { handArcLayout, isCrowded, spreadHandLayout } from './handArc';
 import { HandSilhouette } from './HandSilhouette';
-import { isCloseToWinning, SeatAvatar } from './Seat';
+import { BADGE_ROOM, isCloseToWinning, SeatAvatar } from './Seat';
 import { nextSelection } from './selection';
 import { TableStacks, tableSpots, upId } from './TableStacks';
 import { useTableTheme } from './tableTheme';
@@ -312,6 +312,9 @@ export function PlayerBoard({
             hitSlop={6}
             testID="you"
             className="flex-row items-center justify-center active:opacity-70"
+            // Room for the countdown hanging below your avatar, on turn or not (as at the other seats):
+            // it doesn't cover your stacks under you. Beside them (sideways) nothing is under you.
+            style={youBeside && stacks ? undefined : { marginBottom: BADGE_ROOM }}
         >
             {/* Just the avatar and the name (measured for the winner's shot glass). */}
             <View ref={avatarRef} collapsable={false} className="flex-row items-center gap-1.5">

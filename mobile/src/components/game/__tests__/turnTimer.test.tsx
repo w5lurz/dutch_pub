@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
 import { RoomSettingsFields } from '@/components/rooms/RoomSettingsFields';
-import { Seat } from '../Seat';
+import { BADGE_ROOM, Seat } from '../Seat';
 import { TurnCountdown, useTurnSecondsLeft } from '../TurnCountdown';
 
 describe('useTurnSecondsLeft', () => {
@@ -72,6 +72,15 @@ describe('the countdown at a seat', () => {
         const badge = screen.getByTestId('avatar-badge');
         expect(badge).toHaveStyle({ position: 'absolute' });
         expect(within(badge).getByTestId('turn-countdown')).toBeTruthy();
+    });
+
+    it.each(layouts)('has room kept under the avatar off turn too (%o): the seat is as tall either way', async props => {
+        // Off turn there is no badge, but the room it hangs into is there.
+        const roomUnder = () => JSON.stringify(screen.toJSON()).includes(`"marginBottom":${BADGE_ROOM}`);
+        await render(<Seat name="anna" opponent={{ ...opponent, active: false }} {...props} />);
+        expect(roomUnder()).toBe(true);
+        await render(<Seat name="anna" opponent={opponent} secondsLeft={12} {...props} />);
+        expect(roomUnder()).toBe(true);
     });
 
     it('is not shown off turn', async () => {
