@@ -24,7 +24,7 @@ const User = db.user;
 const deleteTries = limiter({ windowMs: 15 * 60 * 1000, max: 10 });
 const deleteTriesPerAddress = limiter({ windowMs: 15 * 60 * 1000, max: 50 });
 
-const POLICY_DATE = '8 December 2026';
+const POLICY_DATE = '10 December 2026';
 const RULES_DATE = '28 November 2026';
 
 /** Where people see (and remove) the apps connected to their Google account. */

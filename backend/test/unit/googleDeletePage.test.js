@@ -245,5 +245,5 @@ test('the privacy policy says deleting removes the link to Google and asks Googl
     assert.match(html, /the link to your Google account, and we ask Google to remove Holland Pub’s access to it\./);
     assert.doesNotMatch(html, /we also remove Holland Pub’s access/);
     assert.match(html, /<a href="https:\/\/myaccount\.google\.com\/connections">myaccount\.google\.com\/connections<\/a>/);
-    assert.match(html, /Last updated: 8 December 2026/);
+    assert.match(html, /Last updated: 10 December 2026/);
 });
