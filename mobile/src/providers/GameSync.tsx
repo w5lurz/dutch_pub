@@ -20,8 +20,13 @@ import { setLastGameEnd, setToast, setWinner } from '@/store/generalSlice';
 import { setRooms } from '@/store/roomsSlice';
 import { setInGame } from '@/store/userSlice';
 
-/** How long the "won the game" toast stays before the game is cleared (the winner's shot glass slides meanwhile). */
-const GAME_WON_DELAY_MS = 4500;
+/**
+ * How long the table stays after a win, showing who won (`WinBanner` and the winner's shot glass),
+ * before the game is cleared and the players leave for the leaderboard. 4.5 s was too short to
+ * take in who won, so it waits 5 s more. The server has already closed the game by then: only
+ * the app waits.
+ */
+const GAME_WON_DELAY_MS = 9500;
 
 const haptic = (type: Haptics.NotificationFeedbackType) => {
     Haptics.notificationAsync(type).catch(() => {}); // unsupported on some platforms (web)
@@ -31,7 +36,7 @@ const haptic = (type: Haptics.NotificationFeedbackType) => {
  * Mirrors every server event into the store, so screens only read the store and emit.
  * - Rooms: `rooms-listed`, `joined-room`, `left-room`, `room-deleted`.
  * - Game: `game-started` (sets `user.inGame`, which redirects to /game), `card-laid`,
- *   `cards-drawn`, `game-won` (toast and the winner's shot glass, then clears the game after 4.5 s), `game-stopped` (the
+ *   `cards-drawn`, `game-won` (who won and the winner's shot glass, then clears the game after 9.5 s), `game-stopped` (the
  *   owner ended it: toast, clears the game at once), `lay-card-rejected`, `bot-speed-changed` (a toast).
  * - Chat: `message-sent`. Re-sync: `game-state`.
  * - Friends (registered users): `friends-listed`, `friend-online`; toasts for `friend-requested`,
@@ -75,9 +80,25 @@ export function GameSync() {
 
     useEffect(() => {
         let gameWonTimer: ReturnType<typeof setTimeout> | undefined;
+        // While the table still shows who won: the newest room list, applied when the table
+        // closes. The server has removed the won room already, and the table takes its seats and
+        // avatars from it, so an earlier list would change them under the winner banner.
+        let roomsAfterWin: TRooms | undefined;
 
-        const onRooms = (rooms: TRooms) => dispatch(setRooms(rooms));
+        const onRooms = (rooms: TRooms) => {
+            if (roomsAfterWin) {
+                roomsAfterWin = rooms;
+                return;
+            }
+            dispatch(setRooms(rooms));
+        };
         const onGameState = (state: GameState) => {
+            // A re-sync while the table shows who won finds no game (the server closed it at the
+            // win): the table still stays for the rest of the wait.
+            if (roomsAfterWin && !state.game) {
+                roomsAfterWin = state.rooms;
+                return;
+            }
             dispatch(setRooms(state.rooms));
             dispatch(setMessages(state.messages));
             dispatch(updateGame(state.game ?? emptyGame));
@@ -103,8 +124,10 @@ export function GameSync() {
             dispatch(setLastGameEnd('won'));
             dispatch(setWinner(winner));
             clearTimeout(gameWonTimer);
+            roomsAfterWin = rooms;
             gameWonTimer = setTimeout(() => {
-                dispatch(setRooms(rooms));
+                dispatch(setRooms(roomsAfterWin ?? rooms));
+                roomsAfterWin = undefined;
                 dispatch(updateGame(emptyGame));
                 dispatch(setInGame(undefined));
                 dispatch(setWinner(null));
@@ -114,6 +137,7 @@ export function GameSync() {
         // minutes: leave it at once (nobody won, so nothing to wait for).
         const onGameStopped = (owner: string, rooms: TRooms, reason?: 'owner-left') => {
             clearTimeout(gameWonTimer);
+            roomsAfterWin = undefined;
             dispatch(
                 setToast({
                     id: `game-stopped-${Date.now()}`,
