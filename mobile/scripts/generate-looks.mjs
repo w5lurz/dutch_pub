@@ -263,11 +263,13 @@ async function drawAll({ logo, colors }) {
 
     /**
      * Kitchen oilcloth: a pale red-and-white gingham (two crossing bands make the darker squares)
-     * with faint weave lines, a slight gloss and print grain. Kept soft and plain on purpose: the
-     * cards and backs must stand out on it (the first version's deep reds and white flowers
-     * drowned them). An even pattern: the app covers the screen with it (cut, never stretched).
+     * with faint weave lines, a slight gloss and print grain. Kept soft on purpose: the cards and
+     * backs must stand out on it (the first version's deep reds and bright flowers drowned them).
+     * `flowers`: small white flowers on every other darker square (the flowered look), kept small
+     * and faint for the same reason. An even pattern: the app covers the screen with it (cut,
+     * never stretched).
      */
-    const oilcloth = (width, height, seed) => {
+    const oilcloth = (width, height, seed, { flowers = false } = {}) => {
         const random = seeded(seed);
         const [canvas, ctx] = canvasOf(width, height);
         const cell = Math.round(Math.max(width, height) / 56);
@@ -292,6 +294,30 @@ async function drawAll({ logo, colors }) {
             ctx.moveTo(0, y + 0.5);
             ctx.lineTo(width, y + 0.5);
             ctx.stroke();
+        }
+        if (flowers) {
+            // A five-petal flower on every other darker square (staggered rows). Before the gloss
+            // and grain, so they lie in the print like the checks. No random numbers here, so the
+            // grain matches the plain cloth's for the same seed.
+            const flower = (cx, cy, r) => {
+                ctx.fillStyle = 'rgba(255, 253, 248, 0.82)';
+                for (let p = 0; p < 5; p++) {
+                    const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.arc(cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5, r * 0.34, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = 'rgba(236, 190, 92, 0.75)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            for (let row = 0; row * cell * 2 < height + cell; row++) {
+                for (let col = 0; col * cell * 2 < width + cell; col++) {
+                    if ((row + col) % 2) continue;
+                    flower(col * cell * 2 + cell / 2, row * cell * 2 + cell / 2, cell * 0.36);
+                }
+            }
         }
         // Gloss: a broad, faint light from the top left.
         const gloss = ctx.createLinearGradient(0, 0, width, height);
@@ -375,6 +401,8 @@ async function drawAll({ logo, colors }) {
         'table-felt-portrait.jpg': felt(625, 1012, 12),
         'table-oilcloth.jpg': oilcloth(1200, 741, 21),
         'table-oilcloth-portrait.jpg': oilcloth(741, 1200, 22),
+        'table-oilcloth-flowers.jpg': oilcloth(1200, 741, 23, { flowers: true }),
+        'table-oilcloth-flowers-portrait.jpg': oilcloth(741, 1200, 24, { flowers: true }),
         'back-holland-pub.png': await hollandPubBack(),
         ...lattices,
     };

@@ -248,6 +248,7 @@ const fr: Translation = {
             garden: 'Table de jardin',
             felt: 'Tapis vert',
             oilcloth: 'Toile cirée',
+            oilclothFlowers: 'Toile cirée fleurie',
         },
         roomBack: 'Comme la table',
         backs: {

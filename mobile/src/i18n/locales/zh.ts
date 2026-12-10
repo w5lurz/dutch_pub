@@ -247,6 +247,7 @@ const zh: Translation = {
             garden: '花园桌',
             felt: '绿色台呢',
             oilcloth: '厨房油布',
+            oilclothFlowers: '碎花油布',
         },
         roomBack: '跟随牌桌',
         backs: {

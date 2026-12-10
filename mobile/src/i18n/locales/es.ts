@@ -249,6 +249,7 @@ const es: Translation = {
             garden: 'Mesa de jardín',
             felt: 'Tapete verde',
             oilcloth: 'Hule de cocina',
+            oilclothFlowers: 'Hule de flores',
         },
         roomBack: 'Como la mesa',
         backs: {

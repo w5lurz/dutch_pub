@@ -67,6 +67,27 @@ describe('LooksStore', () => {
         expect(setLooksApi).not.toHaveBeenCalled();
     });
 
+    it('marks paid looks: free during the test (no games needed), locked once they cost', async () => {
+        getLooksApi.mockResolvedValue(answer(state(3)));
+        await show(anna);
+        await waitFor(() => expect(screen.getByText('Games finished: 3')).toBeTruthy());
+        const tile = screen.getByTestId('look-table-oilclothFlowers');
+        expect(tile.props.accessibilityLabel).toBe('Oilcloth with flowers');
+        expect(tile.props.accessibilityHint).toBe('Paid · Free during the test');
+        expect(screen.getByText('Paid · Free during the test')).toBeTruthy();
+        await fireEvent.press(tile);
+        expect(setLooksApi).toHaveBeenCalledWith({ tableSkin: 'oilclothFlowers' });
+    });
+
+    it('a paid look is locked when paid looks are not free', async () => {
+        const progress = { games: 12, friendGames: 0, paidFree: false };
+        getLooksApi.mockResolvedValue(answer({ tableSkin: null, cardBack: null, ...progress, unlocked: unlockedLooks(progress) }));
+        await show(anna);
+        await waitFor(() => expect(screen.getByText('Games finished: 12')).toBeTruthy());
+        expect(screen.getByRole('radio', { name: 'Oilcloth with flowers, locked: Locked' }).props.accessibilityHint).toBe('Paid');
+        expect(screen.getByRole('radio', { name: 'Kitchen oilcloth' })).toBeTruthy();
+    });
+
     it('chooses an unlocked look: shown at once, saved on the account', async () => {
         getLooksApi.mockResolvedValue(answer(state(12)));
         setLooksApi.mockResolvedValue(answer(state(12, { tableSkin: 'felt' })));
