@@ -44,8 +44,18 @@ type SeatAvatarProps = {
     badge?: ReactNode;
 };
 
-/** How far a `badge` reaches below the avatar (dp): about the gap to the name, so it doesn't cover it. */
-const BADGE_DROP = 4;
+/**
+ * How far a `badge` reaches below the avatar (dp): low enough that it covers only the bottom of the
+ * face. It hangs into `BADGE_ROOM`, so it doesn't cover the name or the cards under the avatar.
+ */
+const BADGE_DROP = 8;
+
+/**
+ * Room kept under every avatar for its badge (dp), on turn or not, so a seat never changes size
+ * when the countdown comes and goes. The gap under an avatar left room for a drop of 4; this
+ * makes room for the rest of `BADGE_DROP`: keep the two in step.
+ */
+export const BADGE_ROOM = 4;
 
 /** One wave of the turn glow: a green ring growing out of the avatar and fading. */
 const WAVE_MS = 1400;
@@ -320,8 +330,12 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
     );
     const countdown = active && secondsLeft != null ? <TurnCountdown seconds={secondsLeft} /> : null;
     const tag = called ? <CalledTag /> : away ? <AwayTag /> : null;
+    // The room for the badge goes right under the avatar: between it and the name where the name
+    // is under it (compact and side seats), under the whole row where they sit side by side.
+    const nameUnder = !small && (side || compact);
+    const badgeRoom = { marginBottom: BADGE_ROOM };
     const avatarView = (
-        <View style={dim}>
+        <View style={[dim, nameUnder ? badgeRoom : undefined]}>
             <SeatAvatar name={name} active={active} size={avatarSize} avatarId={avatarId} avatar={avatar} danger={danger} called={called} badge={countdown} />
         </View>
     );
@@ -343,7 +357,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         // Upright and narrow (the stacks' width): avatar and hand count, the name, the stacks.
         return (
             <View className="items-center gap-1" style={{ width: smallWidth }}>
-                <View className="flex-row items-center gap-1.5">
+                <View className="flex-row items-center gap-1.5" style={badgeRoom}>
                     {avatarView}
                     <View style={dim}>
                         <HandCount count={opponent.hand} size={sizes.stacks} />
@@ -374,7 +388,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         // at the top, one above the other in the narrower top-left / top-right seats).
         return (
             <View className="items-center gap-1">
-                <View className="flex-row items-center gap-1.5">
+                <View className="flex-row items-center gap-1.5" style={badgeRoom}>
                     {avatarView}
                     {nameText}
                 </View>
