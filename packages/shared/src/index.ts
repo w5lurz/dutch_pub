@@ -5,5 +5,6 @@ export * from './socketEvents';
 export * from './api';
 export * from './roomSettings';
 export * from './avatars';
+export * from './looks';
 export * from './emotes';
 export * from './validation';

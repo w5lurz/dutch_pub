@@ -1,6 +1,7 @@
 // REST client for the backend. Platform-agnostic: only relies on the global `fetch`.
 
 import type { AvatarId } from './avatars';
+import type { LooksUpdate } from './looks';
 
 /** Body of a successful `loginUser` / `addGuest` response. */
 export type AuthResponse = {
@@ -134,6 +135,18 @@ export function createApi(baseUrl: string, { getToken, appVersion, onUpdateRequi
      */
     const setAvatar = (avatar: AvatarId | null) => send('PUT', '/api/auth/me/avatar', { avatar });
 
+    /**
+     * The logged-in player's looks: 200 + `LooksState` (guests: the defaults); 404 from an older
+     * server (no looks there: the app keeps the defaults and hides what is locked).
+     */
+    const getLooks = () => get('/api/users/me/looks');
+
+    /**
+     * Chooses a table skin and / or card back (null: back to the default). 200 + `LooksState`;
+     * 400 unknown id, 403 locked look / guest, 404 older server.
+     */
+    const setLooks = (update: LooksUpdate) => send('PUT', '/api/users/me/looks', update);
+
     return {
         registration,
         loginUser,
@@ -151,6 +164,8 @@ export function createApi(baseUrl: string, { getToken, appVersion, onUpdateRequi
         deletePushToken,
         getLeaderBoard,
         setAvatar,
+        getLooks,
+        setLooks,
     };
 }
 
