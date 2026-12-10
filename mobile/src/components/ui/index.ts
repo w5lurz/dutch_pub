@@ -15,4 +15,3 @@ export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } fr
 export { SettingRow, type SettingRowProps } from './SettingRow';
 export { TextField, type TextFieldProps } from './TextField';
 export { TextLink, type TextLinkProps } from './TextLink';
-export { TopBar, type TopBarProps } from './TopBar';

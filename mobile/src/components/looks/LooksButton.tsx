@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui';
 
 /**
- * Opens the looks store (/looks: table skins and card backs). An icon only, for a bar's corner
- * (the tab screens' top-right corner); white by default, for the dark bar.
+ * Opens the looks store (/looks: table skins and card backs). An icon only, for the tab screens'
+ * top-right corner. It sits on the screen's own background, so by default it takes IconButton's
+ * theme colour (readable in light and dark mode).
  */
-export function LooksButton({ color = '#ffffff' }: { color?: string }) {
+export function LooksButton({ color }: { color?: string }) {
     const { t } = useTranslation();
     return (
         <IconButton

@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 
 import { FriendsHost } from '@/components/friends';
 import { LooksButton } from '@/components/looks';
-import { TopBar } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -29,10 +28,31 @@ const tabIcon = (name: IoniconName, focusedName: IoniconName) =>
 const DESKTOP_WIDTH = 720;
 
 /**
+ * The looks store's icon in the top-right corner, on a row of the screens' own background
+ * (`bg-gray-50`, as every tab screen's `Screen background="gray"`: no bar). A row in the header
+ * rather than floating over the screen: the tab screens start with full-width cards right under
+ * their top padding (offline hint, guest form, friends bar, the account card), which a floating
+ * icon would cover, and scrolled content would slide under it. On a desktop browser the row is
+ * as wide as the centred column, so the icon sits at its corner.
+ */
+function LooksCorner({ maxWidth }: { maxWidth?: number }) {
+    const insets = useSafeAreaInsets();
+    return (
+        <View
+            className="flex-row justify-end bg-gray-50"
+            style={{ width: '100%', maxWidth, alignSelf: 'center', paddingLeft: insets.left, paddingRight: insets.right + 4 }}
+        >
+            <LooksButton />
+        </View>
+    );
+}
+
+/**
  * Bottom tabs. No title bar: the highlighted tab already says where you are. A dark strip behind
  * the status bar (gray-700, as the root Stack's header), so its light icons stay readable, and
- * under it a slim bar with the app's name and, in the top-right corner, the looks store. Friends (registered users) is no screen: it
- * opens the friends sheet over the current tab, with the number of new requests on it.
+ * under it only the looks store's icon in the top-right corner (`LooksCorner`). Friends
+ * (registered users) is no screen: it opens the friends sheet over the current tab, with the
+ * number of new requests on it.
  */
 export default function TabsLayout() {
     const colors = useTheme();
@@ -49,12 +69,12 @@ export default function TabsLayout() {
         <>
         <Tabs
             screenOptions={{
-                // The status bar's strip, the top bar, and under it "a new version is ready" when there is one.
+                // The status bar's strip, "a new version is ready" when there is one, and the looks corner.
                 header: () => (
                     <View>
                         <View style={{ height: insets.top, backgroundColor: '#374151' }} />
-                        <TopBar right={<LooksButton />} maxWidth={desktop ? DESKTOP_WIDTH : undefined} />
                         <UpdateBanner />
+                        <LooksCorner maxWidth={desktop ? DESKTOP_WIDTH : undefined} />
                     </View>
                 ),
                 tabBarActiveTintColor: colors.accent,
