@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { canLayCard, EMOTES, type BotSpeed, type Cards, type ChatMessage, type Game, type Opponents, type TCard } from '@dutch-pub/shared';
+import { previewLamp, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -17,7 +18,9 @@ import { botSpeedNotice } from '@/components/game/botSpeed';
  * first chip says which one is shown. The starting state can be set in the URL (for
  * screenshots), e.g. /dev/table?opponents=3&hand=2&many=1&turn=other&panel=0. `bots=1`: the opponents
  * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other);
- * `timer=1`: the turn timer runs (15 s).
+ * `timer=1`: the turn timer runs (15 s). `lamp=night` (or `day`): the table's lamp fixed; `empty=0,1`: those
+ * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
+ * bots' long names (`withPreviewParams`).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -95,7 +98,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -108,7 +111,8 @@ export default function TablePreview() {
     // `?timer=1`: the turn timer runs from the start (to check that it moves nothing at the table).
     const [game, setGame] = useState<Game>(() => {
         const timer = params.timer === '1' ? { turnTimeLeft: 15000, turnTime: 15000 } : {};
-        const dealt = { ...mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), streak: Number(params.streak) || 1, ...timer };
+        const mock = withPreviewParams(mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), params);
+        const dealt = { ...mock, streak: Number(params.streak) || 1, ...timer };
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
     const [winner, setWinner] = useState<string | null>(null);
@@ -252,13 +256,13 @@ export default function TablePreview() {
     };
 
     return (
-        <TableThemeProvider>
+        <TableThemeProvider mode={previewLamp(params.lamp)}>
             <GameTable
                 game={game}
                 active={!!game.active}
                 username="test"
                 playerOrder={PLAYER_ORDER}
-                bots={botsOn ? OPPONENT_NAMES : undefined}
+                bots={botsOn ? Object.keys(game.opponents) : undefined}
                 avatars={AVATARS}
                 onLayCard={layCard}
                 tableSeed={tableSeed}

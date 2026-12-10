@@ -88,6 +88,24 @@ describe('the countdown at a seat', () => {
         expect(screen.queryByTestId('turn-countdown')).toBeNull();
         expect(screen.queryByTestId('avatar-badge')).toBeNull();
     });
+
+    it.each(layouts)('and the "Called" tag lie over the seat, taking no room (%o): a called seat keeps its size', async props => {
+        // Everything in the flow, without the glow's colours (amber when called), its animation and the seat's label
+        // (it says "Called"): the same called or not.
+        const flow = () =>
+            JSON.stringify(screen.toJSON(), (key, value) => {
+                if (Array.isArray(value)) return value.filter(child => child?.props?.testID !== 'called-tag-spot');
+                if (key === 'testID' && /turn-glow$/.test(value)) return 'glow';
+                return ['backgroundColor', 'borderColor', 'accessibilityLabel', 'jestAnimatedStyle'].includes(key) ? undefined : value;
+            }).replace(/_r_[a-z0-9]+_/g, '_id_'); // the card backs' SVG pattern ids (\`useId\`) differ per render
+        await render(<Seat name="anna" opponent={opponent} secondsLeft={12} {...props} />);
+        const plain = flow();
+        await render(<Seat name="anna" opponent={opponent} secondsLeft={12} called {...props} />);
+        const spot = screen.getByTestId('called-tag-spot');
+        expect(spot).toHaveStyle({ position: 'absolute' });
+        expect(within(spot).getByText('📣 Called', { includeHiddenElements: true })).toBeTruthy();
+        expect(flow()).toBe(plain);
+    });
 });
 
 describe('turn timer room setting', () => {

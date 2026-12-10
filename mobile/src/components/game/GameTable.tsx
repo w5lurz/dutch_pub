@@ -26,7 +26,7 @@ import { WinBanner } from './WinBanner';
 import { PileArea } from './PileArea';
 import { addOnValue } from './addOn';
 import { PlayerBoard } from './PlayerBoard';
-import { Seat, useSmallSeatWidth } from './Seat';
+import { CALLED_RISE, Seat, useSmallSeatWidth } from './Seat';
 import { thinkingBot, ThinkingBubble } from './ThinkingBubble';
 import { ShotGlass, type Point } from './ShotGlass';
 import { TableMenu } from './TableMenu';
@@ -122,6 +122,17 @@ const CROWDED_PAIR_GAP = 40;
 const CROWDED_TOP_DROP = 0.04;
 /** Portrait, 5 players: the single side seats sit this much below the middle (share of the screen's height): about the table's middle (0.2 until 2026-12-03 was too near you). */
 const CROWDED_SIDE_DROP = 0.06;
+/** The table menu's button (`TableMenu`, 40dp): its distance from the safe area's top and left edges. */
+const MENU_TOP = 6;
+const MENU_LEFT = 8;
+/**
+ * Portrait with a top-left seat (2, 4, 6 players) and the table menu shown: the top row starts this
+ * far in (dp), right of the menu's button and a small gap, so no seat sits under the button (a long
+ * name put the top-left avatar under it). The top row's other side keeps its normal padding.
+ */
+const MENU_ROOM = MENU_LEFT + 40 + 4;
+/** Portrait, two seats side by side at the top (3 players): the least gap between them (dp). */
+const TOP_PAIR_GAP = 8;
 /** The shot glass's diameter, and its gap to the winner's seat. */
 const GLASS_SIZE = 52;
 const GLASS_GAP = 10;
@@ -310,6 +321,14 @@ export function GameTable({
     const smallSeatWidth = useSmallSeatWidth();
     // Play goes up the left side: the first left seat is the lowest (drawn last).
     const leftUpward = [...seats].reverse();
+    // Portrait, the table menu over the top-left corner: the top row starts right of its button.
+    const menuRoom = !!onStopGame && layout === 'portrait' && seats.some(seat => seat.position === 'top-left');
+    // Portrait, two seats at the top (3 players): each gets at most half the row (its padding and a gap
+    // taken off), so two long names end in "…" instead of the seats running into each other or off the screen.
+    const topPairWidth =
+        layout === 'portrait' && !crowded && seats.some(seat => seat.position === 'top-left')
+            ? Math.floor((window.width - insets.left - insets.right - (menuRoom ? MENU_ROOM : 8) - 8 - TOP_PAIR_GAP) / 2)
+            : undefined;
     const renderSeat = (seat: SeatAssignment, style?: StyleProp<ViewStyle>) => (
         // Measured for the winner's shot glass.
         <View
@@ -336,6 +355,7 @@ export function GameTable({
                 // A phone turned sideways: the top seat in one row, close to the table's edge.
                 compact={layout === 'wide' && short}
                 small={crowded}
+                maxWidth={seat.position === 'top-left' || seat.position === 'top-right' ? topPairWidth : undefined}
             />
         </View>
     );
@@ -348,10 +368,15 @@ export function GameTable({
     const [seatLayer, setSeatLayer] = useState<{ width: number; height: number } | null>(null);
     const tableWidth = seatLayer?.width ?? window.width;
     const tableHeight = seatLayer?.height ?? window.height;
+    // The top seats stay below the status bar, with room for a "Called" tag over the avatars.
     const spotStyle = ([x, top]: SeatSpot): ViewStyle => {
         const margin = Math.max(insets.left, insets.right) + WIDE_CROWDED_EDGE;
         const left = Math.round(x * tableWidth - smallSeatWidth / 2);
-        return { position: 'absolute', top: Math.round(top * tableHeight), left: Math.min(tableWidth - margin - smallSeatWidth, Math.max(margin, left)) };
+        return {
+            position: 'absolute',
+            top: Math.max(insets.top + CALLED_RISE, Math.round(top * tableHeight)),
+            left: Math.min(tableWidth - margin - smallSeatWidth, Math.max(margin, left)),
+        };
     };
     const hasSides = seats.some(seat => seat.position === 'left' || seat.position === 'right');
     // Portrait side columns: in from the screen's edges, onto the table (its rim is a few percent
@@ -423,13 +448,50 @@ export function GameTable({
                 <Screen edges={['top', 'bottom', 'left', 'right']} padded={false} background="none">
                     <CardSettingsProvider settings={cardSettings}>
                         <CardDragProvider>
+                            {/* Seats placed on their own (sideways): drawn first, under everything else, so the
+                            call banner and the turn pill (with the piles) are drawn over the top seats' cards. */}
+                            {wideSpots ? (
+                                // Sideways, 5+ players: every seat at its spot around the table, measured from the screen's real edges.
+                                <View
+                                    pointerEvents="box-none"
+                                    className="absolute"
+                                    style={{ top: -insets.top, bottom: -insets.bottom, left: -insets.left, right: -insets.right }}
+                                    onLayout={event => {
+                                        const { width, height } = event.nativeEvent.layout;
+                                        if (width !== seatLayer?.width || height !== seatLayer?.height) setSeatLayer({ width, height });
+                                    }}
+                                    accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
+                                >
+                                    {seats.map((seat, i) => renderSeat(seat, spotStyle(wideSpots[i])))}
+                                </View>
+                            ) : layout === 'wide' && hasSides ? (
+                                // Wide: the side seats at the edges, centred on the whole screen (the safe-area padding
+                                // undone), so they stay put while your hand grows or shrinks and sit at the table's middle.
+                                // Measured from the screen's real edges (the safe-area padding undone on all sides), with the
+                                // same margin left and right: a camera cut-out on one side made the seats lopsided.
+                                <View
+                                    pointerEvents="box-none"
+                                    className="absolute flex-row items-center justify-between"
+                                    style={{
+                                        top: -insets.top,
+                                        bottom: -insets.bottom,
+                                        left: -insets.left,
+                                        right: -insets.right,
+                                        paddingHorizontal: Math.max(insets.left, insets.right) + Math.round(window.width * 0.012),
+                                    }}
+                                >
+                                    <View pointerEvents="box-none">{seatAt('left')}</View>
+                                    <View pointerEvents="box-none">{seatAt('right')}</View>
+                                </View>
+                            ) : null}
+
                             {wideSpots ? (
                                 // Sideways, 5+ players: the seats have their own spots (below); the piles start under the top ones.
                                 <View style={{ height: Math.max(0, Math.round(tableHeight * WIDE_TOP_BAND) - insets.top) }} />
                             ) : (
                                 <View
                                     className={`flex-row items-start justify-around px-2 ${layout === 'wide' && short ? 'pt-2' : 'pt-1'}`}
-                                    style={topDrop > 0 ? { marginTop: topDrop } : undefined}
+                                    style={[topDrop > 0 ? { marginTop: topDrop } : undefined, menuRoom ? { paddingLeft: MENU_ROOM } : undefined]}
                                     accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
                                 >
                                     {seatAt('top-left')}
@@ -448,7 +510,8 @@ export function GameTable({
                                     style={{ minHeight: 0, paddingHorizontal: sidePadding }}
                                 >
                                     <View style={sideColumnStyle}>{seatAt('left')}</View>
-                                    <View className="flex-1 items-center" style={{ minWidth: 0 }}>
+                                    {/* zIndex: a call banner wider than the column is drawn over the side seats (the right one comes later). */}
+                                    <View className="flex-1 items-center" style={{ minWidth: 0, zIndex: 1 }}>
                                         {piles}
                                     </View>
                                     <View style={sideColumnStyle}>{seatAt('right')}</View>
@@ -490,40 +553,6 @@ export function GameTable({
                                 secondsLeft={secondsLeft}
                             />
 
-                            {wideSpots ? (
-                                // Sideways, 5+ players: every seat at its spot around the table, measured from the screen's real edges.
-                                <View
-                                    pointerEvents="box-none"
-                                    className="absolute"
-                                    style={{ top: -insets.top, bottom: -insets.bottom, left: -insets.left, right: -insets.right }}
-                                    onLayout={event => {
-                                        const { width, height } = event.nativeEvent.layout;
-                                        if (width !== seatLayer?.width || height !== seatLayer?.height) setSeatLayer({ width, height });
-                                    }}
-                                    accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
-                                >
-                                    {seats.map((seat, i) => renderSeat(seat, spotStyle(wideSpots[i])))}
-                                </View>
-                            ) : layout === 'wide' && hasSides ? (
-                                // Wide: the side seats at the edges, centred on the whole screen (the safe-area padding
-                                // undone), so they stay put while your hand grows or shrinks and sit at the table's middle.
-                                // Measured from the screen's real edges (the safe-area padding undone on all sides), with the
-                                // same margin left and right: a camera cut-out on one side made the seats lopsided.
-                                <View
-                                    pointerEvents="box-none"
-                                    className="absolute flex-row items-center justify-between"
-                                    style={{
-                                        top: -insets.top,
-                                        bottom: -insets.bottom,
-                                        left: -insets.left,
-                                        right: -insets.right,
-                                        paddingHorizontal: Math.max(insets.left, insets.right) + Math.round(window.width * 0.012),
-                                    }}
-                                >
-                                    <View pointerEvents="box-none">{seatAt('left')}</View>
-                                    <View pointerEvents="box-none">{seatAt('right')}</View>
-                                </View>
-                            ) : null}
                         </CardDragProvider>
                     </CardSettingsProvider>
 
@@ -561,7 +590,7 @@ export function GameTable({
                 </Screen>
                 {/* The owner's table menu (bot speed, Stop game), in the top-left corner: out of the way of the cards and the chat. */}
                 {onStopGame ? (
-                    <View style={{ position: 'absolute', top: insets.top + 6, left: insets.left + 8 }}>
+                    <View style={{ position: 'absolute', top: insets.top + MENU_TOP, left: insets.left + MENU_LEFT }}>
                         <TableMenu onStop={onStopGame} botSpeed={botSpeed} onBotSpeed={onSetBotSpeed} />
                     </View>
                 ) : null}

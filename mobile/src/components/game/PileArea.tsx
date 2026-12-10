@@ -411,7 +411,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
 
     return (
         <View ref={areaRef} collapsable={false} className="items-center gap-1.5">
-            <View className="flex-row flex-wrap items-center justify-center gap-1.5">
+            {/* zIndex: the call banner (pulsing bigger) and the turn pill are drawn over the piles' titles. */}
+            <View className="flex-row flex-wrap items-center justify-center gap-1.5" style={{ zIndex: 1 }}>
                 {calledYou ? (
                     <CalledBanner text={turnText} />
                 ) : calling ? (
