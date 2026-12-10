@@ -31,7 +31,7 @@ export default function LeaderboardScreen() {
 
     if (status === 'idle' || status === 'loading') {
         return (
-            <Screen contentClassName="items-center justify-center">
+            <Screen background="gray" contentClassName="items-center justify-center">
                 <ActivityIndicator size="large" color={colors.accent} accessibilityLabel={t('leaderboard.loading')} />
             </Screen>
         );
@@ -39,7 +39,7 @@ export default function LeaderboardScreen() {
 
     if (status === 'error') {
         return (
-            <Screen contentClassName="items-center justify-center gap-4">
+            <Screen background="gray" contentClassName="items-center justify-center gap-4">
                 <Text className="text-center text-base text-gray-800">{t('leaderboard.error')}</Text>
                 <Button label={t('common.retry')} variant="blue" onPress={reload} />
             </Screen>
