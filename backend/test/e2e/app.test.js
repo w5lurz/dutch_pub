@@ -1218,16 +1218,18 @@ describe('bots', () => {
         b.emit('start-practice', { name: 'Practice', bots: 9 });
         assert.equal((await waitFor(b, 'action-rejected'))[0], 'A practice table has 1 to 3 bots.');
 
+        // The room list and the room id come with game-started, as the app takes them. A separate
+        // room list may never come: a throttled broadcast goes out after the game has started,
+        // and the players of running games are left out of it.
         const started = waitFor(b, 'game-started');
-        const list = nextList(b);
         b.emit('start-practice', { name: 'Practice', bots: 2 });
-        const [view] = await started;
+        const [view, rooms, practiceId] = await started;
         const opponents = Object.keys(view.opponents);
         assert.equal(opponents.length, 2);
         assert.ok(opponents.every(name => name.startsWith('🤖 ')), opponents.join());
         assert.equal(view.phase, 'swap');
-        const rooms = await list;
-        const [practiceId, room] = Object.entries(rooms).find(([, each]) => each.owner === guestName);
+        const room = rooms[practiceId];
+        assert.equal(room.owner, guestName);
         assert.equal(room.visibility, 'private', 'nobody else sees or joins it');
         assert.equal(room.slots, 3);
 
