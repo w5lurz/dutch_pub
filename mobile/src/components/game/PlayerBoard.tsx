@@ -321,6 +321,8 @@ export function PlayerBoard({
                     danger={isCloseToWinning(hand.length + tableFlipped.length + table)}
                     size={Math.max(24, Math.round(avatarCard * 0.8))}
                     avatarId={avatar}
+                    // Over the avatar, as at the other seats: beside the name it moved you sideways on each turn.
+                    badge={active && secondsLeft != null ? <TurnCountdown seconds={secondsLeft} mine /> : null}
                 />
                 <Text
                     numberOfLines={1}
@@ -329,7 +331,6 @@ export function PlayerBoard({
                 >
                     {username ?? ''}
                 </Text>
-                {active && secondsLeft != null ? <TurnCountdown seconds={secondsLeft} mine /> : null}
                 {groupSize > 1 ? (
                     // Literal colours: the table's palette doesn't follow the app's colours.
                     <View style={{ backgroundColor: '#2563eb', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>

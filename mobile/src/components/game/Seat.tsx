@@ -37,7 +37,15 @@ type SeatAvatarProps = {
     danger?: boolean;
     /** Called by an Ace and on turn: the glow turns amber (before `danger`). */
     called?: boolean;
+    /**
+     * Over the avatar's lower edge, centred (the turn countdown). Laid over it rather than beside or
+     * under it: a seat must keep its size while on turn, or the seats around it move.
+     */
+    badge?: ReactNode;
 };
+
+/** How far a `badge` reaches below the avatar (dp): about the gap to the name, so it doesn't cover it. */
+const BADGE_DROP = 4;
 
 /** One wave of the turn glow: a green ring growing out of the avatar and fading. */
 const WAVE_MS = 1400;
@@ -111,7 +119,7 @@ function DangerHalo({ size }: { size: number }) {
  * player is on turn (amber when called by an Ace). When the player shows an emotion (`useEmotes`) the face changes; the table
  * shows it big over this avatar (`EmoteFace`, placed by the view registered in `AvatarAnchors`).
  */
-export function SeatAvatar({ name, active, size, avatarId, avatar, danger = false, called = false }: SeatAvatarProps) {
+export function SeatAvatar({ name, active, size, avatarId, avatar, danger = false, called = false, badge }: SeatAvatarProps) {
     const shown = useEmotes()[name];
     const tone: GlowTone = called ? 'called' : danger ? 'danger' : 'turn';
     const register = useContext(AvatarAnchors);
@@ -130,6 +138,16 @@ export function SeatAvatar({ name, active, size, avatarId, avatar, danger = fals
             >
                 {avatar ?? <Avatar username={name} avatar={avatarId} size={size - 4} mood={shown?.emote ?? null} />}
             </View>
+            {badge ? (
+                // Wider than the avatar (left / right below 0), so a badge wider than it stays centred.
+                <View
+                    testID="avatar-badge"
+                    pointerEvents="box-none"
+                    style={{ position: 'absolute', left: -size, right: -size, bottom: -BADGE_DROP, alignItems: 'center' }}
+                >
+                    {badge}
+                </View>
+            ) : null}
             {shown ? (
                 // Read out by screen readers (Android announces it); not seen.
                 <Text key={shown.key} accessibilityLiveRegion="polite" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>
@@ -153,7 +171,7 @@ type SeatProps = {
     compact?: boolean;
     /** Swap phase: whether the player is done swapping (a tick before the name); undefined after it. */
     ready?: boolean;
-    /** Turn timer: seconds left while the player is on turn (a countdown by the name); null: not timed. */
+    /** Turn timer: seconds left while the player is on turn (a countdown over the avatar's lower edge); null: not timed. */
     secondsLeft?: number | null;
     /** Called by an Ace (and on turn now): an amber glow and a "Called" tag under the name. */
     called?: boolean;
@@ -304,7 +322,7 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
     const tag = called ? <CalledTag /> : away ? <AwayTag /> : null;
     const avatarView = (
         <View style={dim}>
-            <SeatAvatar name={name} active={active} size={avatarSize} avatarId={avatarId} avatar={avatar} danger={danger} called={called} />
+            <SeatAvatar name={name} active={active} size={avatarSize} avatarId={avatarId} avatar={avatar} danger={danger} called={called} badge={countdown} />
         </View>
     );
     const fan = (
@@ -332,7 +350,6 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                     </View>
                 </View>
                 {nameText}
-                {countdown}
                 {tag}
                 {stacks}
             </View>
@@ -345,7 +362,6 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                 <View className="items-center gap-0.5">
                     {avatarView}
                     {nameText}
-                    {countdown}
                     {tag}
                 </View>
                 {fan}
@@ -361,7 +377,6 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                 <View className="flex-row items-center gap-1.5">
                     {avatarView}
                     {nameText}
-                    {countdown}
                 </View>
                 {tag}
                 <View className={`items-center gap-2 ${position === 'top' ? 'flex-row' : ''}`}>
@@ -376,7 +391,6 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         <View className="items-center gap-0.5" style={{ width: sideWidth }}>
             {avatarView}
             {nameText}
-            {countdown}
             {tag}
         </View>
     );

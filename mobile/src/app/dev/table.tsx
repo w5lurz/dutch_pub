@@ -16,7 +16,8 @@ import { botSpeedNotice } from '@/components/game/botSpeed';
  * Turn the phone or resize the browser window to see the portrait and the wide layout; the
  * first chip says which one is shown. The starting state can be set in the URL (for
  * screenshots), e.g. /dev/table?opponents=3&hand=2&many=1&turn=other&panel=0. `bots=1`: the opponents
- * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other).
+ * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other);
+ * `timer=1`: the turn timer runs (15 s).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -94,7 +95,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -104,8 +105,10 @@ export default function TablePreview() {
     const [cardBack, setCardBack] = useState<'red' | 'blue'>('red');
     const [panelOpen, setPanelOpen] = useState(params.panel !== '0');
     // `?swap=1`: opens in the swap phase (as right after the deal). `?streak=5`: five games in a row (cans).
+    // `?timer=1`: the turn timer runs from the start (to check that it moves nothing at the table).
     const [game, setGame] = useState<Game>(() => {
-        const dealt = { ...mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), streak: Number(params.streak) || 1 };
+        const timer = params.timer === '1' ? { turnTimeLeft: 15000, turnTime: 15000 } : {};
+        const dealt = { ...mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), streak: Number(params.streak) || 1, ...timer };
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
     const [winner, setWinner] = useState<string | null>(null);
