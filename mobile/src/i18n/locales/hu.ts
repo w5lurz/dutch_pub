@@ -248,6 +248,7 @@ const hu: Translation = {
             garden: 'Kerti asztal',
             felt: 'Zöld posztó',
             oilcloth: 'Konyhai viaszosvászon',
+            oilclothFlowers: 'Virágos viaszosvászon',
         },
         roomBack: 'Az asztalé',
         backs: {

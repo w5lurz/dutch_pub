@@ -77,6 +77,9 @@ describe('parseLooksUpdate', () => {
         assert.equal(parseLooksUpdate({ tableSkin: 'felt' }, progress(500, 0, false), rules).status, 403);
         assert.equal(parseLooksUpdate({ cardBack: 'green' }, progress(40, 2), rules).status, 403);
         assert.deepEqual(parseLooksUpdate({ cardBack: 'green' }, progress(3, 3), rules), { update: { cardBack: 'green' } });
+        // The real paid look (added after the first release).
+        assert.deepEqual(parseLooksUpdate({ tableSkin: 'oilclothFlowers' }, progress(0, 0, true)), { update: { tableSkin: 'oilclothFlowers' } });
+        assert.equal(parseLooksUpdate({ tableSkin: 'oilclothFlowers' }, progress(500, 0, false)).status, 403);
     });
 
     for (const body of [undefined, null, [], {}, { avatar: 'fox' }, { tableSkin: 'red' }, { cardBack: 'felt' }, { cardBack: 'constructor' }, { tableSkin: 3 }, { cardBack: '' }]) {
@@ -141,14 +144,16 @@ describe('GET /api/users/me/looks', () => {
         });
     });
 
-    test('a player with 3 games: progress, the defaults unlocked', async () => {
+    test('a player with 3 games: progress, the defaults (and the paid looks while free) unlocked', async () => {
         fakeDb({ games: 3, withFriend: true });
         const res = fakeRes();
         await getMyLooks({ auth: {}, userId: 1 }, res);
         assert.equal(res.statusCode, 200);
         assert.equal(res.body.games, 3);
         assert.equal(res.body.friendGames, 1, 'one game with bob');
-        assert.deepEqual(res.body.unlocked, { tables: ['garden'], backs: ['red', 'blue'] });
+        // The flowered oilcloth is paid: open without games only while PAID_LOOKS_FREE is on.
+        const tables = paidLooksFree() ? ['garden', 'oilclothFlowers'] : ['garden'];
+        assert.deepEqual(res.body.unlocked, { tables, backs: ['red', 'blue'] });
         assert.equal(res.body.tableSkin, null);
     });
 

@@ -4,7 +4,7 @@
 // app (mobile/src/components/looks).
 
 /** Table skins, by id. Only append: saved choices refer to these. 'garden' is the default. */
-export const TABLE_SKIN_IDS = ['garden', 'felt', 'oilcloth'] as const;
+export const TABLE_SKIN_IDS = ['garden', 'felt', 'oilcloth', 'oilclothFlowers'] as const;
 export type TableSkinId = (typeof TABLE_SKIN_IDS)[number];
 
 /**
@@ -49,6 +49,8 @@ export const TABLE_SKIN_UNLOCKS: Record<TableSkinId, UnlockRule> = {
     garden: 'default',
     felt: { games: FIRST_RELEASE_GAMES },
     oilcloth: { games: FIRST_RELEASE_GAMES },
+    // Added after the first release: paid (the owner's rule), so free only while PAID_LOOKS_FREE is on.
+    oilclothFlowers: 'paid',
 };
 
 export const CARD_BACK_UNLOCKS: Record<CardBackId, UnlockRule> = {

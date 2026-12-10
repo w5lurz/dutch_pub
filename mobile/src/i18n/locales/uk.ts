@@ -249,6 +249,7 @@ const uk: Translation = {
             garden: 'Садовий стіл',
             felt: 'Зелене сукно',
             oilcloth: 'Кухонна клейонка',
+            oilclothFlowers: 'Клейонка з квітами',
         },
         roomBack: 'Як у столу',
         backs: {

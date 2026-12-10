@@ -100,6 +100,12 @@ export type TableSkin = {
     tones: readonly string[];
 };
 
+/** Both oilcloths: a checked pattern needs a stronger pill than the plain white table. */
+const OILCLOTH_MODES: Record<TableMode, TableTheme> = {
+    day: { ...DAY, labelStyle: { ...DAY.labelStyle, backgroundColor: 'rgba(255, 255, 255, 0.88)' } },
+    night: { ...NIGHT, labelStyle: { ...NIGHT.labelStyle, backgroundColor: 'rgba(3, 7, 18, 0.66)' } },
+};
+
 export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
     // A white plastic garden table on grass (a photo).
     garden: {
@@ -141,15 +147,26 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
             portrait: require('../../../assets/images/looks/table-oilcloth-portrait.jpg'),
             fit: 'cover',
         },
-        modes: {
-            // A checked pattern: a stronger pill than on the plain white table.
-            day: { ...DAY, labelStyle: { ...DAY.labelStyle, backgroundColor: 'rgba(255, 255, 255, 0.88)' } },
-            night: { ...NIGHT, labelStyle: { ...NIGHT.labelStyle, backgroundColor: 'rgba(3, 7, 18, 0.66)' } },
-        },
+        modes: OILCLOTH_MODES,
         decor: { visitors: false, cans: true, ashtray: true },
         // The darker (double red) squares, the light red bands, the white squares (gloss and grain
         // included: the shaded corner's darkest, the lit corner's lightest).
         tones: ['#c98682', '#eec2bf', '#fff9f2'],
+    },
+    // The same oilcloth with small white flowers on every other darker square (scripts/generate-looks.mjs).
+    oilclothFlowers: {
+        id: 'oilclothFlowers',
+        nameKey: 'looks.tables.oilclothFlowers',
+        background: {
+            wide: require('../../../assets/images/looks/table-oilcloth-flowers.jpg'),
+            portrait: require('../../../assets/images/looks/table-oilcloth-flowers-portrait.jpg'),
+            fit: 'cover',
+        },
+        modes: OILCLOTH_MODES,
+        decor: { visitors: false, cans: true, ashtray: true },
+        // Sampled from its JPGs: the darker squares, the light bands, the white squares and petals
+        // (lightest), and the flowers' small yellow centres.
+        tones: ['#c98682', '#eec2bf', '#fffdf4', '#bca196'],
     },
 };
 

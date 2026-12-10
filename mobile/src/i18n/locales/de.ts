@@ -248,6 +248,7 @@ const de: Translation = {
             garden: 'Gartentisch',
             felt: 'Grüner Filz',
             oilcloth: 'Küchenwachstuch',
+            oilclothFlowers: 'Geblümtes Wachstuch',
         },
         roomBack: 'Wie der Tisch',
         backs: {
