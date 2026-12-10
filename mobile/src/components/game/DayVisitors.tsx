@@ -289,12 +289,13 @@ function Visits() {
 /**
  * Bees, butterflies and (rarely) a frisbee passing over the table by day. Above the cards
  * (they fly over them), only decoration: no touches, hidden from screen readers. Not at
- * night (there is the moth then), and not when the system's "reduce motion" is on.
+ * night (there is the moth then), not when the system's "reduce motion" is on, and only on an
+ * outdoor table skin (`decor.visitors`).
  */
 export function DayVisitors() {
-    const day = useTableTheme().mode === 'day';
+    const { mode, skin } = useTableTheme();
     const still = useReducedMotion();
-    if (!day || still) return null;
+    if (mode !== 'day' || still || !skin.decor.visitors) return null;
     return (
         <View
             pointerEvents="none"

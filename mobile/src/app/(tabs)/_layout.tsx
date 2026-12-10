@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { FriendsHost } from '@/components/friends';
+import { LooksButton } from '@/components/looks';
+import { TopBar } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -27,9 +29,9 @@ const tabIcon = (name: IoniconName, focusedName: IoniconName) =>
 const DESKTOP_WIDTH = 720;
 
 /**
- * Bottom tabs. No title bar: the highlighted tab already says where you are. Only a dark strip
- * behind the status bar stays (gray-700, as the root Stack's header), so its light icons stay
- * readable and the screens keep the app's look. Friends (registered users) is no screen: it
+ * Bottom tabs. No title bar: the highlighted tab already says where you are. A dark strip behind
+ * the status bar (gray-700, as the root Stack's header), so its light icons stay readable, and
+ * under it a slim bar with the app's name and, in the top-right corner, the looks store. Friends (registered users) is no screen: it
  * opens the friends sheet over the current tab, with the number of new requests on it.
  */
 export default function TabsLayout() {
@@ -47,10 +49,11 @@ export default function TabsLayout() {
         <>
         <Tabs
             screenOptions={{
-                // The status bar's strip, and under it "a new version is ready" when there is one.
+                // The status bar's strip, the top bar, and under it "a new version is ready" when there is one.
                 header: () => (
                     <View>
                         <View style={{ height: insets.top, backgroundColor: '#374151' }} />
+                        <TopBar right={<LooksButton />} maxWidth={desktop ? DESKTOP_WIDTH : undefined} />
                         <UpdateBanner />
                     </View>
                 ),

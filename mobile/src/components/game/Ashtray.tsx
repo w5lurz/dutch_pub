@@ -258,10 +258,11 @@ function puffStyle(progress: SharedValue<number>, path: { rise: number; drift: n
  * `seed` (the room id) picks the cigarettes (factory or hand-rolled), the same on every device.
  */
 export function Ashtray({ size, style, seed = 0 }: { size: number; style?: StyleProp<ViewStyle>; seed?: number }) {
-    const night = useTableTheme().mode === 'night';
+    const { mode, skin } = useTableTheme();
     const still = useReducedMotion();
     const look = useMemo(() => cigaretteLook(seed), [seed]);
-    if (!night) return null;
+    // Not on a table skin without one (`decor.ashtray`).
+    if (mode !== 'night' || !skin.decor.ashtray) return null;
     return (
         <Animated.View
             entering={FadeIn.duration(400)}

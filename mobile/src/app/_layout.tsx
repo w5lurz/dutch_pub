@@ -20,12 +20,14 @@ import { useSession } from '@/hooks/useSession';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
 import { InviteLinks } from '@/providers/InviteLinks';
+import { LooksSync } from '@/providers/LooksSync';
 import { NotificationTaps } from '@/providers/NotificationTaps';
 import { navigationTheme, useTheme } from '@/lib/theme';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
 import { initNotifications } from '@/lib/notifications';
 import { initLampFlicker } from '@/lib/lampFlicker';
+import { initLooks } from '@/lib/looks';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
 import { store, useAppSelector } from '@/store';
@@ -42,6 +44,7 @@ initCrashReporting();
 initLanguage();
 initSounds();
 initLampFlicker();
+initLooks();
 initNotifications();
 initChatRules();
 
@@ -87,6 +90,7 @@ function RootLayout() {
                     <SocketProvider>
                         <RestoreSession />
                         <GameSync />
+                        <LooksSync />
                         <InGameRedirect />
                         {/* After GameSync: its clearing on a new user must run before a tap's sheet opens. */}
                         <NotificationTaps />
@@ -109,6 +113,8 @@ function RootLayout() {
                                 <Stack.Screen name="login" options={{ title: t('screens.login') }} />
                                 <Stack.Screen name="registration" options={{ title: t('screens.registration') }} />
                                 <Stack.Screen name="forgot-password" options={{ title: t('screens.forgotPassword') }} />
+                                {/* The looks store (table skins, card backs), from the tab screens' top-right corner. */}
+                                <Stack.Screen name="looks" options={{ title: t('looks.title') }} />
                                 {/* Draws its own header (ScreenHeader), so the keyboard measurements hold. */}
                                 <Stack.Screen name="chat/[username]" options={{ headerShown: false }} />
                                 {/* An invitation link: goes straight on to the Play tab. */}
@@ -118,6 +124,7 @@ function RootLayout() {
                                 <Stack.Screen name="dev/cards" options={{ title: 'Card preview' }} />
                                 <Stack.Screen name="dev/avatars" options={{ title: 'Avatar preview' }} />
                                 <Stack.Screen name="dev/rooms" options={{ title: 'Room card preview' }} />
+                                <Stack.Screen name="dev/looks" options={{ title: 'Looks preview' }} />
                                 {/* No way back out of a running game: no header (so no back button), no swipe-back. */}
                                 <Stack.Screen
                                     name="game"

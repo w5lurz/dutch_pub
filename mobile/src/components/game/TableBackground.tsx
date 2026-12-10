@@ -1,24 +1,24 @@
 import { Image, StyleSheet } from 'react-native';
 
-import type { TableLayout } from './cardSize';
+import type { TableSkin } from '@/components/looks/tableSkins';
 
-const TABLE = {
-    wide: require('../../../assets/images/table.jpg'),
-    // The same photo turned by 90 degrees.
-    portrait: require('../../../assets/images/table-portrait.jpg'),
-};
+import type { TableLayout } from './cardSize';
+import { useTableTheme } from './tableTheme';
 
 /**
- * Top view of a white plastic garden table on grass, the game's background: the landscape
- * photo for the wide layout, the same photo turned upright for portrait. It is cropped
- * close to the table and stretched to the screen, so the table always fills it. Fills its
- * parent; put it first, behind the game content.
+ * The game's background: the player's table skin (`TableThemeProvider`; the white garden table
+ * on grass by default), its landscape picture for the wide layout and the upright one for
+ * portrait. A table with an edge is stretched to the screen, so the table always fills it; an
+ * even pattern covers it instead (cut, never out of shape). Fills its parent; put it first,
+ * behind the game content. `skin` overrides the theme's (the store's previews).
  */
-export function TableBackground({ layout = 'wide' }: { layout?: TableLayout }) {
+export function TableBackground({ layout = 'wide', skin: skinProp }: { layout?: TableLayout; skin?: TableSkin }) {
+    const themeSkin = useTableTheme().skin;
+    const { background } = skinProp ?? themeSkin;
     return (
         <Image
-            source={TABLE[layout]}
-            resizeMode="stretch"
+            source={background[layout]}
+            resizeMode={background.fit}
             // Explicit 100% size: on web and native the image otherwise keeps the photo's own size.
             style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
             accessibilityElementsHidden

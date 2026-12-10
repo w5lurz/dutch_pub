@@ -1,38 +1,67 @@
 import { memo, useId } from 'react';
+import { Image } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
+import type { CardBackId } from '@dutch-pub/shared';
 
 import { iconA11y } from '@/components/icons/types';
+import { cardBackFor } from '@/components/looks/cardBacks';
 
-import { BACK_COLORS, CARD_COLORS, CARD_VIEWBOX, type CardBackColor } from './palette';
+import { CARD_COLORS, CARD_VIEWBOX, type CardBackColor } from './palette';
 
 export type CardBackArtProps = {
     width: number;
     height: number;
-    /** Classic red or blue back. Default red. */
+    /** Which back (the looks registry); unknown: the default red. Wins over `color`. */
+    back?: CardBackId | null;
+    /** A lattice colour (red, blue, ...): the same as `back` for those. Default red. */
     color?: CardBackColor;
-    /** Thin grey edge line around the card. Default true. */
+    /** Thin grey edge line around the card. Default true (the picture backs always have it). */
     edge?: boolean;
     /** Exposes the art as an image with this label. Without it the art is hidden from screen readers. */
     accessibilityLabel?: string;
 };
 
 /**
- * A classic card back: a fine diamond lattice in a coloured field, framed by a white border and
- * a thin inner line, all inside the card's edge. Same 240 x 336 viewBox as `CardFaceArt`.
+ * A card back from the looks registry (`cardBackFor`): the classic diamond lattice in a coloured
+ * field, framed by a white border and a thin inner line (an SVG), or a back drawn as a picture
+ * (the whole card, its border included). Same 240 x 336 card as `CardFaceArt`.
  */
-export const CardBackArt = memo(function CardBackArt({
-    width,
-    height,
-    color = 'red',
-    edge = true,
-    accessibilityLabel,
-}: CardBackArtProps) {
+export const CardBackArt = memo(function CardBackArt({ width, height, back, color, edge = true, accessibilityLabel }: CardBackArtProps) {
+    const look = cardBackFor(back ?? color);
+    if (look.art.kind === 'image') {
+        return (
+            <Image
+                source={look.art.source}
+                resizeMode="stretch"
+                style={{ width, height }}
+                testID={`card-back-${look.id}`}
+                {...(accessibilityLabel
+                    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
+                    : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true })}
+            />
+        );
+    }
+    return (
+        <LatticeBack
+            width={width}
+            height={height}
+            field={look.art.field}
+            line={look.art.line}
+            edge={edge}
+            accessibilityLabel={accessibilityLabel}
+            testID={`card-back-${look.id}`}
+        />
+    );
+});
+
+type LatticeBackProps = { width: number; height: number; field: string; line: string; edge: boolean; accessibilityLabel?: string; testID?: string };
+
+/** The classic back: a fine diamond lattice in `field` / `line`, white border, a thin inner line. */
+function LatticeBack({ width, height, field, line, edge, accessibilityLabel, testID }: LatticeBackProps) {
     // Pattern ids are global on web: unique per instance.
     const patternId = `cardback${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-    const { field, line } = BACK_COLORS[color];
-
     return (
-        <Svg width={width} height={height} viewBox={CARD_VIEWBOX} preserveAspectRatio="none" {...iconA11y(accessibilityLabel)}>
+        <Svg width={width} height={height} viewBox={CARD_VIEWBOX} preserveAspectRatio="none" testID={testID} {...iconA11y(accessibilityLabel)}>
             <Defs>
                 <Pattern id={patternId} x={0} y={0} width={12} height={12} patternUnits="userSpaceOnUse">
                     <Rect width={12} height={12} fill={field} />
@@ -56,6 +85,6 @@ export const CardBackArt = memo(function CardBackArt({
             <Rect x={-106} y={-154} width={212} height={308} rx={7} fill="none" stroke={field} strokeWidth={2.5} />
         </Svg>
     );
-});
+}
 
 export default CardBackArt;

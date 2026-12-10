@@ -53,12 +53,12 @@ function CardFace({ card, width, height }: { card: TCard; width: number; height:
     return <CardFaceArt card={card} width={width} height={height} showStamp={showCardPowers} />;
 }
 
-/** The back in the room's colour, with an optional "+N" overlay. */
+/** The back (the room's, or the seat owner's own: `SeatCardBack`), with an optional "+N" overlay. */
 function CardBack({ width, height, plusCount }: { width: number; height: number; plusCount: number }) {
     const { cardBack } = useCardSettings();
     return (
         <View className="flex-1 overflow-hidden rounded-md">
-            <CardBackArt width={width} height={height} color={cardBack} />
+            <CardBackArt width={width} height={height} back={cardBack} />
             {plusCount > 0 ? (
                 <View className="absolute inset-0 items-center justify-center">
                     <View className="rounded-full bg-gray-900/75 px-2 py-0.5">

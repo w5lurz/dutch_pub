@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { CARD_SUITS, type CardRank, type CardSuit, type TCard } from '@dutch-pub/shared';
+import { CARD_BACK_IDS, CARD_SUITS, isCardBackId, type CardBackId, type CardRank, type CardSuit, type TCard } from '@dutch-pub/shared';
 
-import { CardBackArt, CardFaceArt, type CardBackColor } from '@/components/cards';
+import { CardBackArt, CardFaceArt } from '@/components/cards';
 import { cardDimensions, type CardSize } from '@/components/game/cardSize';
 import { PlayingCard } from '@/components/game/PlayingCard';
 import { SegmentedControl } from '@/components/ui';
@@ -77,15 +77,15 @@ function NewCard({ c, dims, showStamp }: { c: TCard; dims: Dims; showStamp: bool
     return <CardFaceArt card={c} width={dims.width} height={dims.height} showStamp={showStamp} />;
 }
 
-function NewBack({ dims, color }: { dims: Dims; color: CardBackColor }) {
-    return <CardBackArt width={dims.width} height={dims.height} color={color} />;
+function NewBack({ dims, color }: { dims: Dims; color: CardBackId }) {
+    return <CardBackArt width={dims.width} height={dims.height} back={color} />;
 }
 
 export default function CardsPreview() {
     const [suit, setSuit] = useState<CardSuit>('hearts');
-    const [backColor, setBackColor] = useState<CardBackColor>('red');
+    const params = useLocalSearchParams<{ phone?: string; back?: string }>();
+    const [backColor, setBackColor] = useState<CardBackId>(() => (isCardBackId(params.back) ? params.back : 'red'));
     const [stamps, setStamps] = useState<'on' | 'off'>('on');
-    const params = useLocalSearchParams<{ phone?: string }>();
     const [basis, setBasis] = useState<'window' | 'phone'>(params.phone === '1' ? 'phone' : 'window');
     const window = useWindowDimensions();
     const dims = (size: CardSize) => cardDimensions(basis === 'phone' ? PHONE : window, size);
@@ -123,7 +123,7 @@ export default function CardsPreview() {
                     {SAMPLES.map(([r, s]) => (
                         <CardFaceArt key={r + s} rank={r} suit={s} width={36} height={50} />
                     ))}
-                    <CardBackArt width={36} height={50} color={backColor} />
+                    <CardBackArt width={36} height={50} back={backColor} />
                 </Row>
             </Section>
 
@@ -172,10 +172,8 @@ export default function CardsPreview() {
                 <SegmentedControl
                     className="mb-3 self-start"
                     accessibilityLabel="Back colour"
-                    options={[
-                        { label: 'red', value: 'red' },
-                        { label: 'blue', value: 'blue' },
-                    ]}
+                    // Every back of the looks registry (`?back=` picks one for screenshots).
+                    options={CARD_BACK_IDS.map(id => ({ label: id, value: id }))}
                     value={backColor}
                     onChange={setBackColor}
                 />

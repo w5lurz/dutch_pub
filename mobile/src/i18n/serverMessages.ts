@@ -73,6 +73,11 @@ const EXACT: Record<string, ServerKey> = {
     'Too many reports. Please try again later.': 'tooManyReports',
     'Unauthorized!': 'unauthorized',
     'Unknown avatar.': 'unknownAvatar',
+    // Looks (backend/src/looks.js, controllers/looks.controller.js).
+    'Guests cannot choose looks. Log in to collect them.': 'guestLooks',
+    'This look is locked.': 'lookLocked',
+    'Unknown look.': 'unknownLook',
+    'Please choose a look.': 'chooseLook',
     'Use letters, numbers, spaces, "_", "." or "-", starting and ending with a letter or number.': 'usernameCharacters',
     'Wait a moment before the next message.': 'chatWait',
     'Wait a moment, the pile is being picked up.': 'pileBeingPickedUp',

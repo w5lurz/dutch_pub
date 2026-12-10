@@ -13,7 +13,7 @@ import { AceCallSheet } from './AceCallSheet';
 import { Ashtray } from './Ashtray';
 import { BIG_PICK_UP, useBigPickUp } from './bigPickUp';
 import { CardDragProvider, measure, type Rect, type ViewRef } from './CardDrag';
-import { CardSettingsProvider, type CardSettings } from './cardSettings';
+import { CardSettingsProvider, SeatCardBack, type CardSettings } from './cardSettings';
 import { tableLayout, useCardSize, type CardSize } from './cardSize';
 import { ChatButton } from './ChatButton';
 import { ChatModal } from './ChatModal';
@@ -58,6 +58,12 @@ export type GameTableProps = {
      * missing from it (or with null) get the avatar generated from their name.
      */
     avatars?: Readonly<Record<string, string | null | undefined>>;
+    /**
+     * Each player's own card back by username (you included), e.g. from the room's player list: their
+     * hand and face-down table cards show it to everyone. Missing or null (guests, bots, older
+     * servers): the room's back (`cardSettings`), which the deck and the piles always use.
+     */
+    cardBacks?: Readonly<Record<string, string | null | undefined>>;
     /**
      * Plays a card (or several of the same value at once); returns whether the move was legal (see
      * `useGameActions.layCard`). `call`: with an Ace, the player who must lay a magic card next.
@@ -174,6 +180,7 @@ export function GameTable({
     username,
     playerOrder,
     avatars,
+    cardBacks,
     onLayCard,
     onCallPlayer,
     messages: allMessages,
@@ -341,22 +348,25 @@ export function GameTable({
                 else seatRefs.current.delete(seat.name);
             }}
         >
-            <Seat
-                name={seat.name}
-                opponent={swapPhase || game.pickedUp ? { ...game.opponents[seat.name], active: false } : game.opponents[seat.name]}
-                ready={swapPhase ? !!game.opponents[seat.name].ready : undefined}
-                secondsLeft={secondsLeft}
-                // Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
-                called={!game.blindMiss && game.call?.target === seat.name}
-                thinking={thinking === seat.name}
-                position={seat.position}
-                layout={layout}
-                avatarId={avatars?.[seat.name]}
-                // A phone turned sideways: the top seat in one row, close to the table's edge.
-                compact={layout === 'wide' && short}
-                small={crowded}
-                maxWidth={seat.position === 'top-left' || seat.position === 'top-right' ? topPairWidth : undefined}
-            />
+            {/* Drawn by seat, never by card: their cards show their own back (or the room's). */}
+            <SeatCardBack back={cardBacks?.[seat.name]}>
+                <Seat
+                    name={seat.name}
+                    opponent={swapPhase || game.pickedUp ? { ...game.opponents[seat.name], active: false } : game.opponents[seat.name]}
+                    ready={swapPhase ? !!game.opponents[seat.name].ready : undefined}
+                    secondsLeft={secondsLeft}
+                    // Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
+                    called={!game.blindMiss && game.call?.target === seat.name}
+                    thinking={thinking === seat.name}
+                    position={seat.position}
+                    layout={layout}
+                    avatarId={avatars?.[seat.name]}
+                    // A phone turned sideways: the top seat in one row, close to the table's edge.
+                    compact={layout === 'wide' && short}
+                    small={crowded}
+                    maxWidth={seat.position === 'top-left' || seat.position === 'top-right' ? topPairWidth : undefined}
+                />
+            </SeatCardBack>
         </View>
     );
     const seatAt = (position: SeatPosition) =>
@@ -518,31 +528,34 @@ export function GameTable({
                                 </View>
                             )}
 
-                            <PlayerBoard
-                                userCards={game.userCards}
-                                laidCards={game.laidCards}
-                                active={active && !swapPhase}
-                                addOnValue={addOn}
-                                username={username}
-                                avatar={username ? avatars?.[username] : undefined}
-                                onLayCard={layCard}
-                                cardRules={cardRules}
-                                handSize={layout === 'wide' ? 'lg' : 'md'}
-                                overlapStacks={window.height < SHORT_HEIGHT}
-                                // Sideways with 5+ players: the seats around the table need the height.
-                                lowHand={!!wideSpots}
-                                stackSize={roomy ? 'smPlus' : 'sm'}
-                                deckEmpty={game.deck === 0}
-                                youBeside={layout === 'wide'}
-                                // Sideways with side seats: room between them for your face-up cards while swapping.
-                                swapStackSize={layout === 'wide' && hasSides ? 'sm' : 'md'}
-                                corner={<ChatButton unread={unread} onPress={() => toggleChat(true)} />}
-                                cornerRight={<LampButton />}
-                                avatarRef={avatarRef}
-                                onPressYou={onSendEmote ? () => setEmotePicker(true) : undefined}
-                                onSwap={swapPhase && !game.ready ? onSwapCards : undefined}
-                                secondsLeft={secondsLeft}
-                            />
+                            {/* Your face-down table cards show your own back to everyone else too. */}
+                            <SeatCardBack back={username ? cardBacks?.[username] : undefined}>
+                                <PlayerBoard
+                                    userCards={game.userCards}
+                                    laidCards={game.laidCards}
+                                    active={active && !swapPhase}
+                                    addOnValue={addOn}
+                                    username={username}
+                                    avatar={username ? avatars?.[username] : undefined}
+                                    onLayCard={layCard}
+                                    cardRules={cardRules}
+                                    handSize={layout === 'wide' ? 'lg' : 'md'}
+                                    overlapStacks={window.height < SHORT_HEIGHT}
+                                    // Sideways with 5+ players: the seats around the table need the height.
+                                    lowHand={!!wideSpots}
+                                    stackSize={roomy ? 'smPlus' : 'sm'}
+                                    deckEmpty={game.deck === 0}
+                                    youBeside={layout === 'wide'}
+                                    // Sideways with side seats: room between them for your face-up cards while swapping.
+                                    swapStackSize={layout === 'wide' && hasSides ? 'sm' : 'md'}
+                                    corner={<ChatButton unread={unread} onPress={() => toggleChat(true)} />}
+                                    cornerRight={<LampButton />}
+                                    avatarRef={avatarRef}
+                                    onPressYou={onSendEmote ? () => setEmotePicker(true) : undefined}
+                                    onSwap={swapPhase && !game.ready ? onSwapCards : undefined}
+                                    secondsLeft={secondsLeft}
+                                />
+                            </SeatCardBack>
 
                         </CardDragProvider>
                     </CardSettingsProvider>

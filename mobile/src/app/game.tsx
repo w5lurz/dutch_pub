@@ -7,6 +7,7 @@ import { AddFriendButton } from '@/components/friends';
 import { GameTable, TableThemeProvider, useAnyOrientationWhileFocused } from '@/components/game';
 import { useGameActions } from '@/hooks/useGameActions';
 import { useRoomSettings } from '@/hooks/useRoomSettings';
+import { useLooksSnapshot } from '@/lib/looks';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setToast } from '@/store/generalSlice';
 
@@ -58,6 +59,15 @@ export default function GameScreen() {
         );
         return ownAvatar !== undefined && username ? { ...byName, [username]: ownAvatar } : byName;
     }, [roomPlayers, ownAvatar, username]);
+    // Each player's own card back from the room (kept current by the server; older servers send
+    // none: the room's back); yours from your looks, so a change shows at once.
+    const ownBack = useLooksSnapshot().cardBack;
+    const cardBacks = useMemo(() => {
+        const byName: Record<string, string | null | undefined> = Object.fromEntries(
+            (roomPlayers ?? []).map(player => [player.username, player.cardBack]),
+        );
+        return username && !isGuest ? { ...byName, [username]: ownBack } : byName;
+    }, [roomPlayers, ownBack, username, isGuest]);
     const roomSettings = useRoomSettings();
     const cardRules = useMemo(() => ({ nineOnMagic: roomSettings.nineOnMagic }), [roomSettings.nineOnMagic]);
     const running = inGame !== undefined;
@@ -98,6 +108,7 @@ export default function GameScreen() {
                 playerOrder={playerOrder}
                 bots={bots}
                 avatars={avatars}
+                cardBacks={cardBacks}
                 cardSettings={roomSettings}
                 onLayCard={layCard}
                 onCallPlayer={callPlayer}

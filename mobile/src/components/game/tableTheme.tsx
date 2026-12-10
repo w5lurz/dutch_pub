@@ -1,84 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme, type TextStyle } from 'react-native';
+import { useColorScheme } from 'react-native';
 
+import { TABLE_SKINS, tableSkinFor, type TableMode, type TableSkin, type TableTheme } from '@/components/looks/tableSkins';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
+import { useChosenTableSkin } from '@/lib/looks';
 
-export type TableMode = 'day' | 'night';
+export type { TableMode, TableTheme };
 /** The lamp switch: follow the phone's dark mode (`auto`, the default), or always day / night. */
 export type LampPreference = 'auto' | TableMode;
 
-/**
- * Colours of the game table, which has its own look independent of the app's colour
- * scheme: a white garden table by day, at night lit by an outdoor lamp (see `TableLighting`).
- */
-export type TableTheme = {
-    mode: TableMode;
-    /** Class that sets the CSS colour palette for everything on the table (global.css). */
-    paletteClass: string;
-    /** Overlay colour that fades cards you cannot play (an overlay, not opacity: see PlayingCard). */
-    fadeColor: string;
-    /** How strongly `fadeColor` covers a card: dimmed (cannot be laid now) or faded (not playable yet). */
-    fadeAlpha: { dimmed: number; faded: number };
-    /**
-     * Extra style for labels lying on the table (names, pile titles): a pill behind the text, so a
-     * name that reaches past the table onto the grass (day) or into the dark (night) still reads.
-     */
-    labelStyle: TextStyle;
-    /**
-     * The players' name colours: whoever is on turn, everyone else. A style, not a text class
-     * switched with the turn: in the browser a seat's name sometimes kept the green after the
-     * turn had passed on.
-     */
-    nameColors: { active: string; other: string };
-    /** The soft shadow under every card (`boxShadow`), so cards lie on the table instead of floating flat. */
-    cardShadow: string;
-};
-
-const DAY: TableTheme = {
-    mode: 'day',
-    paletteClass: 'light-palette',
-    fadeColor: '#f9fafb', // card-face
-    fadeAlpha: { dimmed: 0.6, faded: 0.3 },
-    // Hardly visible on the white table, a light pill where a name lies on the grass.
-    labelStyle: {
-        backgroundColor: 'rgba(255, 255, 255, 0.78)',
-        paddingHorizontal: 6,
-        borderRadius: 8,
-        overflow: 'hidden',
-    },
-    // gray-900 and green-800 of the light palette.
-    nameColors: { active: 'rgb(22, 101, 52)', other: 'rgb(17, 24, 39)' },
-    cardShadow: '0px 1px 3px rgba(0, 0, 0, 0.3)',
-};
-
-const NIGHT: TableTheme = {
-    mode: 'night',
-    // Light text (the dark palette), on a dark pill so it reads on the lit table too.
-    paletteClass: 'night-palette',
-    // A softer fade than by day: dark on a dark table reads much heavier than white on white.
-    fadeColor: '#1e293b',
-    fadeAlpha: { dimmed: 0.38, faded: 0.22 },
-    labelStyle: {
-        backgroundColor: 'rgba(3, 7, 18, 0.55)',
-        paddingHorizontal: 6,
-        borderRadius: 8,
-        overflow: 'hidden',
-    },
-    // gray-900 and green-800 of the night palette (global.css).
-    nameColors: { active: 'rgb(187, 247, 208)', other: 'rgb(243, 244, 246)' },
-    // The lamp hangs at the top edge: shadows fall further downward, away from it, and darker.
-    cardShadow: '0px 3px 5px rgba(0, 0, 0, 0.45)',
-};
-
-export const TABLE_THEMES: Record<TableMode, TableTheme> = { day: DAY, night: NIGHT };
+/** The garden table's themes (the default skin), e.g. for tests. */
+export const TABLE_THEMES: Record<TableMode, TableTheme> = TABLE_SKINS.garden.modes;
 
 type TableThemeValue = TableTheme & {
+    /** The table skin on this player's screen (its picture and decorations). */
+    skin: TableSkin;
     /** The lamp switch's setting (remembered on this device). */
     preference: LampPreference;
     setPreference: (preference: LampPreference) => void;
 };
 
-const TableThemeContext = createContext<TableThemeValue>({ ...DAY, preference: 'auto', setPreference: () => {} });
+const TableThemeContext = createContext<TableThemeValue>({ ...TABLE_THEMES.day, skin: TABLE_SKINS.garden, preference: 'auto', setPreference: () => {} });
 
 const SETTING = 'lamp';
 const isPreference = (value: unknown): value is LampPreference => value === 'auto' || value === 'day' || value === 'night';
@@ -92,12 +34,15 @@ export function tableModeFor(preference: LampPreference, systemDark: boolean): T
 }
 
 /**
- * Sets the table theme for the game screen (and the preview screen). By default it follows
+ * Sets the table theme for the game screen (and the preview screens). By default it follows
  * the lamp switch (`useLampSwitch`), which follows the phone's dark mode until switched; `mode`
- * fixes it instead (tests).
+ * fixes it instead (tests, previews). The table skin is the player's own choice (lib/looks.ts,
+ * only on their screen); `skin` fixes it instead (an unknown id: the default table).
  */
-export function TableThemeProvider({ mode, children }: { mode?: TableMode; children: ReactNode }) {
+export function TableThemeProvider({ mode, skin: skinId, children }: { mode?: TableMode; skin?: string; children: ReactNode }) {
     const systemDark = useColorScheme() === 'dark';
+    const chosen = useChosenTableSkin();
+    const skin = tableSkinFor(skinId ?? chosen);
     const [preference, setPreferenceState] = useState<LampPreference>(remembered ?? 'auto');
 
     useEffect(() => {
@@ -119,14 +64,14 @@ export function TableThemeProvider({ mode, children }: { mode?: TableMode; child
     }, []);
 
     const value = useMemo(
-        () => ({ ...TABLE_THEMES[mode ?? tableModeFor(preference, systemDark)], preference, setPreference }),
-        [mode, preference, systemDark, setPreference],
+        () => ({ ...skin.modes[mode ?? tableModeFor(preference, systemDark)], skin, preference, setPreference }),
+        [mode, skin, preference, systemDark, setPreference],
     );
     return <TableThemeContext.Provider value={value}>{children}</TableThemeContext.Provider>;
 }
 
-/** The current table theme (day outside a provider, e.g. in component tests). */
-export function useTableTheme(): TableTheme {
+/** The current table theme (the garden by day outside a provider, e.g. in component tests). */
+export function useTableTheme(): TableTheme & { skin: TableSkin } {
     return useContext(TableThemeContext);
 }
 
