@@ -1,4 +1,4 @@
-import type { Game } from '@dutch-pub/shared';
+import { isCardBackId, isTableSkinId, type CardBackId, type Game, type TableSkinId } from '@dutch-pub/shared';
 
 /**
  * URL parameters of the dev table preview (/dev/table) that set up a situation for screenshots,
@@ -13,7 +13,38 @@ export type PreviewParams = {
     lamp?: string;
     /** `bots`: the opponents have the bots' long names (the seats get as wide as they do in a real game). */
     names?: string;
+    /** A table skin id (looks): the table shown instead of the player's own. */
+    skin?: string;
+    /** A card back id: the room's back (deck, piles, everyone without their own). */
+    back?: string;
+    /** The opponents' own card backs, by seat order (comma-separated ids; empty or unknown: the room's). */
+    backs?: string;
+    /** Your own card back (your face-down table cards). */
+    myBack?: string;
 };
+
+/** The table skin for `?skin=`, or undefined (the player's own). */
+export function previewSkin(skin?: string): TableSkinId | undefined {
+    return isTableSkinId(skin) ? skin : undefined;
+}
+
+/** The room's back for `?back=` (unknown: red, the default). */
+export function previewRoomBack(back?: string): CardBackId {
+    return isCardBackId(back) ? back : 'red';
+}
+
+/**
+ * Each player's own back for `?backs=` (opponents, in `names`' order) and `?myBack=` (`you`): only
+ * known ids; the others keep the room's.
+ */
+export function previewPlayerBacks(names: readonly string[], you: string, { backs, myBack }: Pick<PreviewParams, 'backs' | 'myBack'>): Record<string, CardBackId> {
+    const byName: Record<string, CardBackId> = {};
+    (backs ?? '').split(',').forEach((id, i) => {
+        if (names[i] && isCardBackId(id)) byName[names[i]] = id;
+    });
+    if (isCardBackId(myBack)) byName[you] = myBack;
+    return byName;
+}
 
 /** The server's bot names (backend `BOT_NAMES`), the longest names a table usually sees: the longest first. */
 export const BOT_NAMES = [

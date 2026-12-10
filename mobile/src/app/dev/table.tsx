@@ -1,8 +1,21 @@
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { canLayCard, EMOTES, type BotSpeed, type Cards, type ChatMessage, type Game, type Opponents, type TCard } from '@dutch-pub/shared';
-import { previewLamp, withPreviewParams } from '@/lib/devTable';
+import {
+    canLayCard,
+    CARD_BACK_IDS,
+    EMOTES,
+    TABLE_SKIN_IDS,
+    type BotSpeed,
+    type CardBackId,
+    type Cards,
+    type ChatMessage,
+    type Game,
+    type Opponents,
+    type TableSkinId,
+    type TCard,
+} from '@dutch-pub/shared';
+import { previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -20,7 +33,8 @@ import { botSpeedNotice } from '@/components/game/botSpeed';
  * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other);
  * `timer=1`: the turn timer runs (15 s). `lamp=night` (or `day`): the table's lamp fixed; `empty=0,1`: those
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
- * bots' long names (`withPreviewParams`).
+ * bots' long names (`withPreviewParams`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
+ * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours (lib/devTable.ts).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -98,14 +112,16 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; back?: string; backs?: string; myBack?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
     const [yourTurn, setYourTurn] = useState(params.turn !== 'other');
     const [many, setMany] = useState(params.many === '1');
     const [showCardPowers, setShowCardPowers] = useState(true);
-    const [cardBack, setCardBack] = useState<'red' | 'blue'>('red');
+    const [cardBack, setCardBack] = useState<CardBackId>(() => previewRoomBack(params.back));
+    // The table skin: `?skin=`, else the player's own (undefined).
+    const [skin, setSkin] = useState<TableSkinId | undefined>(() => previewSkin(params.skin));
     const [panelOpen, setPanelOpen] = useState(params.panel !== '0');
     // `?swap=1`: opens in the swap phase (as right after the deal). `?streak=5`: five games in a row (cans).
     // `?timer=1`: the turn timer runs from the start (to check that it moves nothing at the table).
@@ -256,7 +272,7 @@ export default function TablePreview() {
     };
 
     return (
-        <TableThemeProvider mode={previewLamp(params.lamp)}>
+        <TableThemeProvider mode={previewLamp(params.lamp)} skin={skin}>
             <GameTable
                 game={game}
                 active={!!game.active}
@@ -264,6 +280,7 @@ export default function TablePreview() {
                 playerOrder={PLAYER_ORDER}
                 bots={botsOn ? Object.keys(game.opponents) : undefined}
                 avatars={AVATARS}
+                cardBacks={previewPlayerBacks(Object.keys(game.opponents), 'test', params)}
                 onLayCard={layCard}
                 tableSeed={tableSeed}
                 messages={messages}
@@ -316,7 +333,14 @@ export default function TablePreview() {
                             }}
                         />
                         <Chip label={showCardPowers ? 'Powers: shown' : 'Powers: hidden'} onPress={() => setShowCardPowers(!showCardPowers)} />
-                        <Chip label={`Backs: ${cardBack}`} onPress={() => setCardBack(cardBack === 'red' ? 'blue' : 'red')} />
+                        <Chip
+                            label={`Backs: ${cardBack}`}
+                            onPress={() => setCardBack(CARD_BACK_IDS[(CARD_BACK_IDS.indexOf(cardBack) + 1) % CARD_BACK_IDS.length])}
+                        />
+                        <Chip
+                            label={`Table: ${skin ?? 'own'}`}
+                            onPress={() => setSkin(TABLE_SKIN_IDS[(skin ? TABLE_SKIN_IDS.indexOf(skin) + 1 : 0) % TABLE_SKIN_IDS.length])}
+                        />
                         <Chip label="Pick up pile" onPress={pickUp} />
                         <Chip label={tapToPickUp ? 'Pick-up: tap' : 'Pick-up: auto'} onPress={() => setTapToPickUp(on => !on)} />
                         <Chip label="Swap phase" onPress={startSwap} />

@@ -265,8 +265,16 @@ export const modifyRooms = newRooms => {
     roomsList = newRooms;
 };
 
-/** A room player entry for `socket`'s user, with their chosen avatar (null: generated on the clients). */
-const roomPlayer = (socket, username) => ({ username, socketId: socket?.id, avatar: socket?.data?.user?.avatar ?? null });
+/**
+ * A room player entry for `socket`'s user, with their chosen avatar (null: generated on the clients)
+ * and card back (null: the room's; looks.js). Older apps ignore `cardBack`.
+ */
+export const roomPlayer = (socket, username) => ({
+    username,
+    socketId: socket?.id,
+    avatar: socket?.data?.user?.avatar ?? null,
+    cardBack: socket?.data?.user?.cardBack ?? null,
+});
 
 let ioServer = null;
 
@@ -308,11 +316,20 @@ export const broadcastRooms = (io, event = 'rooms-listed') => {
  * once (also on the game screen, which takes avatars from the room). Returns whether a
  * room changed.
  */
-export const applyAvatarChange = (userId, username, avatar, io = ioServer) => {
+export const applyAvatarChange = (userId, username, avatar, io = ioServer) => applyPlayerChange(userId, username, { avatar }, io);
+
+/**
+ * After user `userId` chose a new card back (REST, looks.controller.js): as `applyAvatarChange`, so
+ * everyone at their table sees their cards with it at once (during a game too).
+ */
+export const applyLooksChange = (userId, username, cardBack, io = ioServer) => applyPlayerChange(userId, username, { cardBack }, io);
+
+/** Sets `fields` on the user's sockets and room entries and sends the rooms that changed. */
+const applyPlayerChange = (userId, username, fields, io) => {
     io?.of('/').sockets.forEach(socket => {
         const user = socket.data.user;
         if (user && !user.isGuest && user.id === userId) {
-            socket.data.user = { ...user, avatar };
+            socket.data.user = { ...user, ...fields };
         }
     });
     let changed = false;
@@ -320,7 +337,7 @@ export const applyAvatarChange = (userId, username, avatar, io = ioServer) => {
         Object.entries(roomsList).map(([roomId, room]) => {
             if (!room.players.some(player => player.username === username)) return [roomId, room];
             changed = true;
-            const players = room.players.map(player => (player.username === username ? { ...player, avatar } : player));
+            const players = room.players.map(player => (player.username === username ? { ...player, ...fields } : player));
             return [roomId, { ...room, players }];
         }),
     );

@@ -1,6 +1,7 @@
 // Domain types shared by the backend contract and the mobile client.
 
 import type { AvatarId } from './avatars';
+import type { CardBackId } from './looks';
 
 export type User = {
     id: number;
@@ -20,8 +21,12 @@ export type User = {
  * A player in a room. `avatar` is their chosen avatar (null or missing: not chosen, or a
  * guest; show the one generated from the name, see `avatarFor`). Older servers omit it.
  */
-/** A room player; `bot`: a seat the owner filled with a bot (no socket: `socketId` is null). */
-export type Player = { username: string; socketId: string | null; avatar?: AvatarId | null; bot?: boolean };
+/**
+ * A room player; `bot`: a seat the owner filled with a bot (no socket: `socketId` is null).
+ * `cardBack`: the back everyone sees on this player's cards (null / missing: none chosen, a
+ * guest or a bot, or an older server: the room's back).
+ */
+export type Player = { username: string; socketId: string | null; avatar?: AvatarId | null; bot?: boolean; cardBack?: CardBackId | null };
 
 /** Colour of the card backs. */
 export type CardBackColor = 'red' | 'blue';

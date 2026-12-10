@@ -14,6 +14,9 @@ const ADDED_COLUMNS = [
     { table: 'users', column: 'age_confirmed_at', definition: { type: DataTypes.DATE, allowNull: true } },
     // 2026-12-08: signing in with Google (googleAuth.js); made unique below.
     { table: 'users', column: 'google_id', definition: { type: DataTypes.STRING, allowNull: true } },
+    // 2026-12-10: looks (looks.js): the chosen table skin and card back.
+    { table: 'user_profiles', column: 'table_skin', definition: { type: DataTypes.STRING(32), allowNull: true } },
+    { table: 'user_profiles', column: 'card_back', definition: { type: DataTypes.STRING(32), allowNull: true } },
 ];
 
 /** Columns that became optional: their NOT NULL is dropped. */

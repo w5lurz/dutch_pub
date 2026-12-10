@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewLamp, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -50,5 +50,16 @@ describe('dev table URL parameters', () => {
         const plain = withPreviewParams(game(), { call: 'nobody', empty: '' });
         expect(plain.call).toBeUndefined();
         expect(plain.opponents).toEqual(game().opponents);
+    });
+
+    it('sets the looks: a table skin, the room back, the players\' own backs (unknown ids ignored)', () => {
+        expect(previewSkin('felt')).toBe('felt');
+        expect(previewSkin('disco')).toBeUndefined();
+        expect(previewRoomBack('hollandPub')).toBe('hollandPub');
+        expect(previewRoomBack(undefined)).toBe('red');
+        expect(previewPlayerBacks(['Julcsi', 'lacika', 'Bence'], 'test', { backs: 'green,,nope', myBack: 'charcoal' })).toEqual({
+            Julcsi: 'green',
+            test: 'charcoal',
+        });
     });
 });

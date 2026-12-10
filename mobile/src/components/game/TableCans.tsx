@@ -4,6 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { TableLayout } from './cardSize';
+import { useTableTheme } from './tableTheme';
 
 /** The most cans on the table, however long the evening. */
 export const MAX_CANS = 8;
@@ -152,7 +153,9 @@ type TableCansProps = {
  */
 export function TableCans({ streak, layout, size, seed = 0 }: TableCansProps) {
     const cans = cansFor(streak);
-    if (cans.length === 0) return null;
+    // Not on a table skin without them (`decor.cans`).
+    const { skin } = useTableTheme();
+    if (cans.length === 0 || !skin.decor.cans) return null;
     return (
         <View
             pointerEvents="none"
