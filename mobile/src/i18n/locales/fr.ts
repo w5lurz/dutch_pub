@@ -721,6 +721,10 @@ const fr: Translation = {
         deleteConfirmed: 'Confirmé avec Google. Supprimer ton compte maintenant ?',
         deleteUnavailable: 'Ton compte se connecte avec Google, ce que cette version de l’appli ne sait pas faire. Tu peux le supprimer sur notre site à la place.',
         deleteOnWebsite: 'Ouvrir la page de suppression du compte',
+        connect: 'Relier un compte Google',
+        connectText: 'Connecte-toi aussi avec « Continuer avec Google » : relie un compte Google à ce compte (son adresse e-mail peut être différente).',
+        connected: 'Relié à Google',
+        connectDone: 'Ton compte Google est relié. Tu peux maintenant te connecter avec lui aussi.',
         server: {
             unavailable: 'La connexion avec Google n’est pas disponible sur ce serveur.',
             failed: 'La connexion avec Google n’a pas marché. Réessaie.',
@@ -732,6 +736,7 @@ const fr: Translation = {
             otherGoogleAccount: 'Ce compte est relié à un autre compte Google.',
             googleAccountTaken: 'Ce compte Google est relié à un autre compte.',
             notYourGoogleAccount: 'Confirme avec le compte Google avec lequel tu te connectes.',
+            guestGoogle: 'Les invités ne peuvent pas relier de compte Google.',
         },
     },
     server: {

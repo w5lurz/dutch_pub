@@ -19,8 +19,14 @@ const userSlice = createSlice({
                 state.avatar = action.payload;
             }
         },
+        /** A Google account was connected on the Account tab. Registered users only. */
+        setHasGoogle(state, action: PayloadAction<boolean>) {
+            if (state && !state.isGuest) {
+                state.hasGoogle = action.payload;
+            }
+        },
     },
 });
 
-export const { setUser, setInGame, setAvatar } = userSlice.actions;
+export const { setUser, setInGame, setAvatar, setHasGoogle } = userSlice.actions;
 export default userSlice.reducer;

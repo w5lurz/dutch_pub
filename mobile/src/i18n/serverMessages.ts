@@ -115,6 +115,7 @@ const GOOGLE: Record<string, GoogleServerKey> = {
     'This account is connected to another Google account.': 'otherGoogleAccount',
     'This Google account is connected to another account.': 'googleAccountTaken',
     'Confirm with the Google account you sign in with.': 'notYourGoogleAccount',
+    'Guests cannot connect a Google account.': 'guestGoogle',
 };
 
 const PATTERNS: [RegExp, ServerKey, (match: RegExpMatchArray) => Record<string, string>][] = [

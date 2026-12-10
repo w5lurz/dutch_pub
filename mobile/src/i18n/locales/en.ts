@@ -723,6 +723,10 @@ const en = {
         deleteConfirmed: 'Confirmed with Google. Delete your account now?',
         deleteUnavailable: 'Your account signs in with Google, which this version of the app can’t do. You can delete it on our website instead.',
         deleteOnWebsite: 'Open the account deletion page',
+        connect: 'Connect Google account',
+        connectText: 'Sign in with “Continue with Google” too: connect a Google account to this account (its email address may differ).',
+        connected: 'Connected to Google',
+        connectDone: 'Your Google account is connected. You can sign in with it now too.',
         server: {
             unavailable: 'Signing in with Google is not available on this server.',
             failed: 'Signing in with Google did not work. Please try again.',
@@ -734,6 +738,7 @@ const en = {
             otherGoogleAccount: 'This account is connected to another Google account.',
             googleAccountTaken: 'This Google account is connected to another account.',
             notYourGoogleAccount: 'Confirm with the Google account you sign in with.',
+            guestGoogle: 'Guests cannot connect a Google account.',
         },
     },
     server: {

@@ -722,6 +722,10 @@ const es: Translation = {
         deleteConfirmed: 'Confirmado con Google. ¿Eliminar tu cuenta ahora?',
         deleteUnavailable: 'Tu cuenta inicia sesión con Google, y esta versión de la app no puede hacerlo. Puedes eliminarla en nuestra web.',
         deleteOnWebsite: 'Abrir la página para eliminar la cuenta',
+        connect: 'Conectar cuenta de Google',
+        connectText: 'Inicia sesión también con «Continuar con Google»: conecta una cuenta de Google a esta cuenta (puede tener otro correo electrónico).',
+        connected: 'Conectada con Google',
+        connectDone: 'Tu cuenta de Google está conectada. Ahora también puedes iniciar sesión con ella.',
         server: {
             unavailable: 'Iniciar sesión con Google no está disponible en este servidor.',
             failed: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
@@ -733,6 +737,7 @@ const es: Translation = {
             otherGoogleAccount: 'Esta cuenta está conectada a otra cuenta de Google.',
             googleAccountTaken: 'Esta cuenta de Google está conectada a otra cuenta.',
             notYourGoogleAccount: 'Confírmalo con la cuenta de Google con la que inicias sesión.',
+            guestGoogle: 'Los invitados no pueden conectar una cuenta de Google.',
         },
     },
     server: {

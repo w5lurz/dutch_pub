@@ -720,6 +720,10 @@ const zh: Translation = {
         deleteConfirmed: '已通过 Google 确认。现在删除你的账户吗？',
         deleteUnavailable: '你的账户使用 Google 登录，而此版本的应用不支持。你可以改在我们的网站上删除账户。',
         deleteOnWebsite: '打开账户删除页面',
+        connect: '关联 Google 账号',
+        connectText: '也可以用“使用 Google 继续”登录：将一个 Google 账号关联到此账户（邮箱可以不同）。',
+        connected: '已关联 Google',
+        connectDone: '你的 Google 账号已关联，现在也可以用它登录了。',
         server: {
             unavailable: '此服务器不支持使用 Google 登录。',
             failed: '使用 Google 登录失败，请重试。',
@@ -731,6 +735,7 @@ const zh: Translation = {
             otherGoogleAccount: '此账户已关联另一个 Google 账号。',
             googleAccountTaken: '此 Google 账号已关联另一个账户。',
             notYourGoogleAccount: '请用你登录时使用的 Google 账号确认。',
+            guestGoogle: '访客无法关联 Google 账号。',
         },
     },
     server: {

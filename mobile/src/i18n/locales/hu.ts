@@ -721,6 +721,10 @@ const hu: Translation = {
         deleteConfirmed: 'Megerősítve Google-lal. Törlöd most a fiókodat?',
         deleteUnavailable: 'A fiókodba Google-lal jelentkezel be, ezt az alkalmazás ezen verziója nem tudja. Helyette a weboldalunkon törölheted.',
         deleteOnWebsite: 'Fióktörlő oldal megnyitása',
+        connect: 'Google-fiók összekapcsolása',
+        connectText: 'Jelentkezz be a „Folytatás a Google-lal” gombbal is: kapcsolj össze egy Google-fiókot ezzel a fiókkal (más e-mail-címe is lehet).',
+        connected: 'Összekapcsolva a Google-lal',
+        connectDone: 'A Google-fiókod összekapcsolva. Mostantól azzal is bejelentkezhetsz.',
         server: {
             unavailable: 'A Google-os bejelentkezés ezen a szerveren nem érhető el.',
             failed: 'A Google-os bejelentkezés nem sikerült. Próbáld újra.',
@@ -732,6 +736,7 @@ const hu: Translation = {
             otherGoogleAccount: 'Ez a fiók egy másik Google-fiókhoz kapcsolódik.',
             googleAccountTaken: 'Ez a Google-fiók egy másik fiókhoz kapcsolódik.',
             notYourGoogleAccount: 'Azzal a Google-fiókkal erősítsd meg, amellyel bejelentkezel.',
+            guestGoogle: 'Vendégként nem kapcsolhatsz össze Google-fiókot.',
         },
     },
     server: {

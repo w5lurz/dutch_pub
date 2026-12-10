@@ -722,6 +722,10 @@ const uk: Translation = {
         deleteConfirmed: 'Підтверджено через Google. Видалити профіль зараз?',
         deleteUnavailable: 'Ти входиш у профіль через Google, а ця версія застосунку цього не вміє. Натомість ти можеш видалити його на нашому сайті.',
         deleteOnWebsite: 'Відкрити сторінку видалення профілю',
+        connect: 'Підʼєднати акаунт Google',
+        connectText: 'Входь також через «Продовжити з Google»: підʼєднай акаунт Google до цього профілю (його email може бути іншим).',
+        connected: 'Підʼєднано до Google',
+        connectDone: 'Твій акаунт Google підʼєднано. Тепер можеш входити й через нього.',
         server: {
             unavailable: 'Вхід через Google на цьому сервері недоступний.',
             failed: 'Не вдалося увійти через Google. Спробуй ще раз.',
@@ -733,6 +737,7 @@ const uk: Translation = {
             otherGoogleAccount: 'Цей профіль підʼєднано до іншого акаунта Google.',
             googleAccountTaken: 'Цей акаунт Google підʼєднано до іншого профілю.',
             notYourGoogleAccount: 'Підтвердь акаунтом Google, через який ти входиш.',
+            guestGoogle: 'Гості не можуть підʼєднати акаунт Google.',
         },
     },
     server: {

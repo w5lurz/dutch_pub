@@ -7,6 +7,10 @@
 // - `POST /google/register` + `{ username, ageConfirmed }`: a new account without a password.
 // - `POST /google/link` + `{ username, password }`: connects the Google account to that account
 //   (only one with the same email address) and logs in.
+//
+// And for a logged-in player: `POST /api/users/me/google` with `{ idToken }` connects any Google
+// account to their account (`connectGoogle`: the session proves the account is theirs, so the
+// emails need not match).
 
 import { AGE_NOT_CONFIRMED, usernameError } from '@dutch-pub/shared';
 
@@ -15,7 +19,7 @@ import { googleAccountOf, sameEmail } from '../googleAuth.js';
 import { suspensionOf } from '../moderation.js';
 import db from '../models/index.js';
 import { serverError } from '../utils/utils.js';
-import { findByLogin, passwordMatches, sessionOf, WRONG_LOGIN } from './auth.controller.js';
+import { accountOf, findByLogin, passwordMatches, sessionOf, WRONG_LOGIN } from './auth.controller.js';
 
 const User = db.user;
 
@@ -24,6 +28,7 @@ export const NO_ACCOUNT = 'No account uses this Google account yet. Choose a use
 export const OTHER_EMAIL = 'This Google account has another email address than this account.';
 export const OTHER_GOOGLE_ACCOUNT = 'This account is connected to another Google account.';
 export const GOOGLE_ACCOUNT_TAKEN = 'This Google account is connected to another account.';
+export const GUEST_GOOGLE = 'Guests cannot connect a Google account.';
 const USERNAME_IN_USE = 'Registration Failed! Username is already in use!';
 
 /** The Google account of the request's `idToken`, or null once the refusal was sent. */
@@ -136,5 +141,38 @@ export const googleLink = async (req, res) => {
         return res.status(200).send(await sessionOf(user));
     } catch (error) {
         return serverError(res, error, 'GOOGLE LINK');
+    }
+};
+
+/**
+ * `POST /api/users/me/google` with `{ idToken }`: connects that Google account to the logged-in
+ * player's account, so "Continue with Google" signs in to it from then on. Any Google email: the
+ * session proves whose account it is (the account's own email stays as it is). 200 + `accountOf`
+ * (also when it is connected to this Google account already: a retry); 403 guest; 409 this account
+ * is connected to another Google account, or that Google account to another account;
+ * 400/401/403/503 (googleAccountOf).
+ */
+export const connectGoogle = async (req, res) => {
+    // A guest's id is not a users row (it could even be someone else's): never look it up.
+    if (req.auth?.guest) return res.status(403).send({ message: GUEST_GOOGLE });
+    try {
+        const account = await googleAccount(req, res);
+        if (!account) return;
+        const user = await User.findByPk(req.userId);
+        if (!user) return res.status(404).send({ message: 'No user with this username found.' });
+        if (user.google_id === account.sub) return res.status(200).send(await accountOf(user));
+        if (user.google_id) return res.status(409).send({ message: OTHER_GOOGLE_ACCOUNT });
+        const connected = await User.findOne({ where: { google_id: account.sub }, attributes: ['id'] });
+        if (connected) return res.status(409).send({ message: GOOGLE_ACCOUNT_TAKEN });
+        try {
+            await user.update({ google_id: account.sub });
+        } catch (error) {
+            // Another account got this Google account in the meantime (google_id is unique).
+            if (error.name !== 'SequelizeUniqueConstraintError') throw error;
+            return res.status(409).send({ message: GOOGLE_ACCOUNT_TAKEN });
+        }
+        return res.status(200).send(await accountOf(user));
+    } catch (error) {
+        return serverError(res, error, 'GOOGLE CONNECT');
     }
 };

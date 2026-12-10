@@ -721,6 +721,10 @@ const de: Translation = {
         deleteConfirmed: 'Mit Google bestätigt. Konto jetzt löschen?',
         deleteUnavailable: 'Du meldest dich mit Google an, was diese Version der App nicht kann. Du kannst dein Konto stattdessen auf unserer Website löschen.',
         deleteOnWebsite: 'Seite zur Kontolöschung öffnen',
+        connect: 'Google-Konto verbinden',
+        connectText: 'Melde dich auch mit „Weiter mit Google“ an: Verbinde ein Google-Konto mit diesem Konto (es darf eine andere E-Mail-Adresse haben).',
+        connected: 'Mit Google verbunden',
+        connectDone: 'Dein Google-Konto ist verbunden. Du kannst dich jetzt auch damit anmelden.',
         server: {
             unavailable: 'Die Anmeldung mit Google ist auf diesem Server nicht verfügbar.',
             failed: 'Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es noch einmal.',
@@ -732,6 +736,7 @@ const de: Translation = {
             otherGoogleAccount: 'Dieses Konto ist mit einem anderen Google-Konto verbunden.',
             googleAccountTaken: 'Dieses Google-Konto ist mit einem anderen Konto verbunden.',
             notYourGoogleAccount: 'Bestätige mit dem Google-Konto, mit dem du dich anmeldest.',
+            guestGoogle: 'Gäste können kein Google-Konto verbinden.',
         },
     },
     server: {

@@ -93,6 +93,8 @@ export const accountOf = async user => ({
     avatar: await getAvatarSafe(user.id),
     // False for an account made with Google: deleting it is confirmed with Google, not a password.
     hasPassword: Boolean(user.password),
+    // Only whether one is connected (not which): the Account tab offers to connect one otherwise.
+    hasGoogle: Boolean(user.google_id),
 });
 
 /**

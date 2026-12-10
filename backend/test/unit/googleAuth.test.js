@@ -6,8 +6,19 @@ import assert from 'node:assert/strict';
 import { deleteAccount } from '../../src/account.js';
 import { GOOGLE_ACCOUNT, googleAccountOf, sameEmail, setGoogleVerifier } from '../../src/googleAuth.js';
 import { loginUser } from '../../src/controllers/auth.controller.js';
-import { googleLink, googleRegister, googleSignIn, LINK_REQUIRED, OTHER_EMAIL } from '../../src/controllers/google.controller.js';
-import { deleteMe, NOT_YOUR_GOOGLE_ACCOUNT } from '../../src/controllers/user.controller.js';
+import {
+    connectGoogle,
+    GOOGLE_ACCOUNT_TAKEN,
+    googleLink,
+    googleRegister,
+    googleSignIn,
+    GUEST_GOOGLE,
+    LINK_REQUIRED,
+    OTHER_EMAIL,
+    OTHER_GOOGLE_ACCOUNT,
+} from '../../src/controllers/google.controller.js';
+import { deleteMe, NOT_YOUR_GOOGLE_ACCOUNT, userBoard } from '../../src/controllers/user.controller.js';
+import userRoutes from '../../src/routes/user.routes.js';
 import db from '../../src/models/index.js';
 import { privacyPolicyHtml } from '../../src/pages.js';
 import { googleMailFor } from '../../src/passwordReset.js';
@@ -295,5 +306,118 @@ describe('Continue with Google', () => {
         const res = await call(deleteMe, { idToken: token('g1', 'julcsi@example.com') }, auth);
         assert.equal(res.statusCode, 204);
         assert.deepEqual(deleted, [row.id]);
+    });
+});
+
+describe('Connecting Google on the Account tab (POST /api/users/me/google)', () => {
+    let users;
+    let restoreEnv;
+    before(() => {
+        restoreEnv = setEnv({ GOOGLE_CLIENT_IDS: TEST_CLIENT_ID });
+        setGoogleVerifier(fakeVerifier);
+    });
+    after(() => {
+        restoreEnv();
+        setGoogleVerifier(null);
+    });
+    beforeEach(() => {
+        mock.method(console, 'log', () => {});
+        users = fakeUsers();
+    });
+    afterEach(() => {
+        mock.restoreAll();
+        setGoogleVerifier(fakeVerifier);
+    });
+
+    /** The request of logged-in user `row` (what verifyToken leaves on it). */
+    const loggedIn = row => ({ userId: row.id, auth: { id: row.id, username: row.username } });
+
+    test('the route needs a login', () => {
+        const layer = userRoutes.stack.find(entry => entry.route?.path === '/me/google');
+        assert.ok(layer?.route.methods.post);
+        assert.ok(layer.route.stack.some(entry => entry.name === 'verifyToken'));
+    });
+
+    test('any Google account (another email too) gets connected; the email stays; then it signs in with Google', async () => {
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash' });
+        assert.equal((await call(userBoard, {}, loggedIn(row))).body.hasGoogle, false);
+
+        const idToken = token('g1', 'anna.other@gmail.com');
+        const res = await call(connectGoogle, { idToken }, loggedIn(row));
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.username, 'Anna');
+        assert.equal(res.body.email, 'anna@example.com');
+        assert.equal(res.body.hasGoogle, true);
+        assert.equal(res.body.hasPassword, true);
+        assert.equal(res.body.google_id, undefined, 'the Google id stays on the server');
+        assert.equal(row.google_id, 'g1');
+        assert.equal(row.email, 'anna@example.com');
+        assert.equal((await call(userBoard, {}, loggedIn(row))).body.hasGoogle, true);
+
+        // A retry (the same Google account): fine.
+        assert.equal((await call(connectGoogle, { idToken }, loggedIn(row))).statusCode, 200);
+
+        const signIn = await call(googleSignIn, { idToken });
+        assert.equal(signIn.statusCode, 200);
+        assert.equal(signIn.body.username, 'Anna');
+    });
+
+    test('a Google account connected to another account is refused', async () => {
+        users.add({ username: 'Bob', email: 'bob@example.com', password: 'hash', google_id: 'g1' });
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash' });
+        const res = await call(connectGoogle, { idToken: token('g1', 'bob@example.com') }, loggedIn(row));
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.body.message, GOOGLE_ACCOUNT_TAKEN);
+        assert.equal(row.google_id, null);
+    });
+
+    test('an account connected to another Google account is refused', async () => {
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash', google_id: 'g-other' });
+        const res = await call(connectGoogle, { idToken: token('g1', 'anna@example.com') }, loggedIn(row));
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.body.message, OTHER_GOOGLE_ACCOUNT);
+        assert.equal(row.google_id, 'g-other');
+    });
+
+    test('a bad token is refused, and the refusal is logged without the token’s email or account id', async () => {
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash' });
+        assert.equal((await call(connectGoogle, { idToken: 'garbage' }, loggedIn(row))).statusCode, 400);
+        assert.equal((await call(connectGoogle, {}, loggedIn(row))).statusCode, 400);
+
+        setGoogleVerifier(async () => {
+            throw new Error('Token used too late, 1 > 0: {"sub":"g-secret","email":"secret@example.com"}');
+        });
+        const res = await call(connectGoogle, { idToken: token('g1', 'anna@example.com') }, loggedIn(row));
+        assert.equal(res.statusCode, 401);
+        assert.equal(res.body.message, 'Google sign-in failed. Please try again.');
+        assert.equal(row.google_id, null);
+        const logged = console.log.mock.calls.map(c => c.arguments.join(' ')).join('\n');
+        assert.match(logged, /GOOGLE TOKEN REFUSED Token used too late/);
+        assert.doesNotMatch(logged, /g-secret|secret@example\.com/);
+    });
+
+    test('without GOOGLE_CLIENT_IDS it is "not available"', async () => {
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash' });
+        const restore = setEnv({ GOOGLE_CLIENT_IDS: '' });
+        try {
+            const res = await call(connectGoogle, { idToken: token('g1', 'anna@example.com') }, loggedIn(row));
+            assert.equal(res.statusCode, 503);
+            assert.equal(res.body.message, 'Signing in with Google is not available on this server.');
+            assert.equal(row.google_id, null);
+        } finally {
+            restore();
+        }
+    });
+
+    test('guests have no account to connect it to (their id is never looked up)', async () => {
+        const row = users.add({ username: 'Anna', email: 'anna@example.com', password: 'hash' });
+        const res = await call(connectGoogle, { idToken: token('g1', 'anna@example.com') }, { userId: row.id, auth: { id: row.id, username: 'Guest', guest: true } });
+        assert.equal(res.statusCode, 403);
+        assert.equal(res.body.message, GUEST_GOOGLE);
+        assert.equal(row.google_id, null);
+    });
+
+    test('the privacy policy says Google can be connected on the Account tab', () => {
+        assert.match(privacyPolicyHtml(), /Account<\/strong> tab → <strong>Connect Google account/);
     });
 });

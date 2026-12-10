@@ -12,6 +12,8 @@ export type User = {
     avatar?: AvatarId | null;
     /** False for an account made with Google (it has no password). Missing from older servers: true. */
     hasPassword?: boolean;
+    /** Whether a Google account is connected to it. Missing from older servers (which can't connect one): nothing is offered. */
+    hasGoogle?: boolean;
 } | null;
 
 /**

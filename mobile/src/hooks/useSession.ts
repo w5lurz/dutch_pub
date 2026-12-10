@@ -8,7 +8,7 @@ import { forgetPush } from '@/lib/notifications';
 import { endSession } from '@/lib/session';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch } from '@/store';
-import { setUser } from '@/store/userSlice';
+import { setHasGoogle, setUser } from '@/store/userSlice';
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -42,7 +42,15 @@ export function useSession() {
         async (auth: AuthResponse) => {
             await setToken(auth.token, auth.refreshToken);
             dispatch(
-                setUser({ id: auth.id, username: auth.username, email: auth.email, isGuest: auth.isGuest, avatar: auth.avatar ?? null, hasPassword: auth.hasPassword }),
+                setUser({
+                    id: auth.id,
+                    username: auth.username,
+                    email: auth.email,
+                    isGuest: auth.isGuest,
+                    avatar: auth.avatar ?? null,
+                    hasPassword: auth.hasPassword,
+                    hasGoogle: auth.hasGoogle,
+                }),
             );
             reconnect();
         },
@@ -110,6 +118,24 @@ export function useSession() {
         [googleAnswer],
     );
 
+    /**
+     * Connects the Google account of `idToken` to the logged-in account (the Account tab; any Google
+     * email): "Continue with Google" signs in to it from then on.
+     */
+    const connectGoogle = useCallback(
+        async (idToken: string): Promise<Result> => {
+            try {
+                const res = await api.connectGoogle(idToken);
+                if (!res.ok) return { ok: false, message: await errorMessage(res, i18n.t('google.failed')) };
+            } catch {
+                return { ok: false, message: i18n.t('errors.noServer') };
+            }
+            dispatch(setHasGoogle(true));
+            return { ok: true };
+        },
+        [dispatch],
+    );
+
     const joinAsGuest = useCallback(
         async (username: string): Promise<Result> => {
             try {
@@ -169,5 +195,5 @@ export function useSession() {
         [dispatch, reconnect],
     );
 
-    return { logIn, register, joinAsGuest, googleSignIn, googleRegister, googleLink, logOut, deleteAccount, restoreSession };
+    return { logIn, register, joinAsGuest, googleSignIn, googleRegister, googleLink, connectGoogle, logOut, deleteAccount, restoreSession };
 }

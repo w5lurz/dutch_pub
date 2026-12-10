@@ -8,6 +8,7 @@ import { AvatarSection } from '@/components/account/AvatarSection';
 import { useMyStats } from '@/components/account/useMyStats';
 import { LanguageSetting } from '@/components/account/LanguageSetting';
 import { DeleteAccountSheet } from '@/components/account/DeleteAccountSheet';
+import { GoogleConnect } from '@/components/account/GoogleConnect';
 import { GuestBadge } from '@/components/auth';
 import { AppLogo } from '@/components/icons';
 import { Button, HomeLink, Screen, SettingRow, TextLink } from '@/components/ui';
@@ -102,6 +103,8 @@ export default function AccountScreen() {
 							{stats ? t('account.stats', { count: stats.wins, rank: stats.rank }) : t('account.noWins')}
 						</Text>
 					) : null}
+					{/* Older servers don't say (and can't connect one): nothing then. */}
+					{!user.isGuest && user.hasGoogle !== undefined ? <GoogleConnect connected={user.hasGoogle} /> : null}
 					{user.isGuest ? (
 						<Text className="text-center text-sm text-gray-500">{t('account.guestRooms')}</Text>
 					) : null}

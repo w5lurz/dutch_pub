@@ -12,6 +12,8 @@ export type AuthResponse = {
     avatar?: AvatarId | null;
     /** Registered users: false for an account made with Google (no password). Missing from older servers. */
     hasPassword?: boolean;
+    /** Registered users: whether a Google account is connected ("Continue with Google" signs in to it). Missing from older servers. */
+    hasGoogle?: boolean;
     /** JWT (2 h); send back as `Authorization: Bearer <token>` and in the socket handshake (`auth.token`). */
     token: string;
     /** Trade it for new tokens before `token` expires (`refreshSession`). Missing from older servers. */
@@ -87,6 +89,13 @@ export function createApi(baseUrl: string, { getToken, appVersion, onUpdateRequi
     /** Connects the Google account to the account with its email, after that account's password. 200 + `AuthResponse`; 401; 403; 409. */
     const googleLink = (idToken: string, username: string, password: string) => post('/api/auth/google/link', { idToken, username, password });
 
+    /**
+     * Connects the Google account to the logged-in account (any Google email). 200 + the account
+     * (`AuthResponse` without the tokens, `hasGoogle: true`); 403 guest; 409 either side is connected
+     * to another one already; 400/401 invalid token; 503 not set up on the server (`{ message }`).
+     */
+    const connectGoogle = (idToken: string) => post('/api/users/me/google', { idToken });
+
     // Sent without the access token: it may be expired, and getting one may be what calls these.
     const sendAnonymous = (method: 'POST' | 'DELETE', path: string, body: unknown) =>
         request(path, { method, headers: plainHeaders, body: JSON.stringify(body) });
@@ -133,6 +142,7 @@ export function createApi(baseUrl: string, { getToken, appVersion, onUpdateRequi
         googleSignIn,
         googleRegister,
         googleLink,
+        connectGoogle,
         refreshSession,
         logOut,
         requestPasswordReset,
