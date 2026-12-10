@@ -131,7 +131,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         // The rail, the shaded felt by it, the lightest felt.
         tones: ['#2a190d', '#163d24', '#2f7a4c'],
     },
-    // Red-and-white gingham oilcloth on a kitchen table (scripts/generate-looks.mjs).
+    // Pale red-and-white gingham oilcloth on a kitchen table, plain so the cards stand out
+    // (scripts/generate-looks.mjs).
     oilcloth: {
         id: 'oilcloth',
         nameKey: 'looks.tables.oilcloth',
@@ -141,13 +142,14 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
             fit: 'cover',
         },
         modes: {
-            // A busy pattern: a stronger pill than on the plain white table.
+            // A checked pattern: a stronger pill than on the plain white table.
             day: { ...DAY, labelStyle: { ...DAY.labelStyle, backgroundColor: 'rgba(255, 255, 255, 0.88)' } },
             night: { ...NIGHT, labelStyle: { ...NIGHT.labelStyle, backgroundColor: 'rgba(3, 7, 18, 0.66)' } },
         },
         decor: { visitors: false, cans: true, ashtray: true },
-        // The dark (double red) squares, the light red bands, the white squares.
-        tones: ['#b5383a', '#e08a87', '#f9f4ea'],
+        // The darker (double red) squares, the light red bands, the white squares (gloss and grain
+        // included: the shaded corner's darkest, the lit corner's lightest).
+        tones: ['#c98682', '#eec2bf', '#fff9f2'],
     },
 };
 

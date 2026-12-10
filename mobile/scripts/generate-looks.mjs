@@ -262,21 +262,22 @@ async function drawAll({ logo, colors }) {
     };
 
     /**
-     * Kitchen oilcloth: red-and-white gingham (two crossing bands make the dark squares) with small
-     * white flowers on the dark squares, a slight gloss and print grain. An even pattern with
-     * round details: the app covers the screen with it (cut, never stretched).
+     * Kitchen oilcloth: a pale red-and-white gingham (two crossing bands make the darker squares)
+     * with faint weave lines, a slight gloss and print grain. Kept soft and plain on purpose: the
+     * cards and backs must stand out on it (the first version's deep reds and white flowers
+     * drowned them). An even pattern: the app covers the screen with it (cut, never stretched).
      */
     const oilcloth = (width, height, seed) => {
         const random = seeded(seed);
         const [canvas, ctx] = canvasOf(width, height);
         const cell = Math.round(Math.max(width, height) / 56);
-        ctx.fillStyle = '#f8f3e8';
+        ctx.fillStyle = '#faf6ee';
         ctx.fillRect(0, 0, width, height);
-        ctx.fillStyle = 'rgba(196, 40, 44, 0.55)';
+        ctx.fillStyle = 'rgba(214, 84, 82, 0.30)';
         for (let x = 0; x < width; x += cell * 2) ctx.fillRect(x, 0, cell, height);
         for (let y = 0; y < height; y += cell * 2) ctx.fillRect(0, y, width, cell);
         // Fine weave lines inside the bands (printed oilcloth imitates woven gingham).
-        ctx.strokeStyle = 'rgba(150, 20, 25, 0.12)';
+        ctx.strokeStyle = 'rgba(170, 40, 40, 0.07)';
         ctx.lineWidth = 1;
         for (let x = 0; x < width; x += 3) {
             if (Math.floor(x / cell) % 2) continue;
@@ -291,26 +292,6 @@ async function drawAll({ logo, colors }) {
             ctx.moveTo(0, y + 0.5);
             ctx.lineTo(width, y + 0.5);
             ctx.stroke();
-        }
-        // A five-petal flower on every other dark square (staggered rows).
-        const flower = (cx, cy, r) => {
-            ctx.fillStyle = 'rgba(255, 252, 245, 0.95)';
-            for (let p = 0; p < 5; p++) {
-                const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
-                ctx.beginPath();
-                ctx.arc(cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5, r * 0.36, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.fillStyle = '#f2b632';
-            ctx.beginPath();
-            ctx.arc(cx, cy, r * 0.24, 0, Math.PI * 2);
-            ctx.fill();
-        };
-        for (let row = 0; row * cell * 2 < height + cell; row++) {
-            for (let col = 0; col * cell * 2 < width + cell; col++) {
-                if ((row + col) % 2) continue;
-                flower(col * cell * 2 + cell / 2, row * cell * 2 + cell / 2, cell * 0.42);
-            }
         }
         // Gloss: a broad, faint light from the top left.
         const gloss = ctx.createLinearGradient(0, 0, width, height);
