@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
-import { CARD_SUITS, type CardRank, type TCard } from '@dutch-pub/shared';
+import { CARD_BACK_IDS, CARD_SUITS, type CardRank, type TCard } from '@dutch-pub/shared';
+
+import { CARD_BACKS } from '@/components/looks/cardBacks';
 
 import { CardBackArt, CardFaceArt, CardStamp, shortStampText, stampText } from '..';
 
@@ -63,9 +65,20 @@ describe('CardStamp', () => {
 });
 
 describe('CardBackArt', () => {
+    it('draws every back as its picture, stretched to the card', async () => {
+        for (const id of CARD_BACK_IDS) {
+            await render(<CardBackArt width={60} height={84} back={id} />);
+            const art = screen.getByTestId(`card-back-${id}`, HIDDEN);
+            expect(art.props.source).toBe(CARD_BACKS[id].art.source);
+            expect(art.props.style).toEqual({ width: 60, height: 84 });
+        }
+    });
+
     it('renders red and blue backs, hidden from screen readers by default', async () => {
         await render(<CardBackArt width={60} height={84} />);
+        expect(screen.getByTestId('card-back-red', HIDDEN)).toBeTruthy();
         await render(<CardBackArt width={60} height={84} color="blue" />);
+        expect(screen.getByTestId('card-back-blue', HIDDEN)).toBeTruthy();
         expect(screen.queryByRole('image')).toBeNull();
 
         await render(<CardBackArt width={60} height={84} accessibilityLabel="Face-down card" />);

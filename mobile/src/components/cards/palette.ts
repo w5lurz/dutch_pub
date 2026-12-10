@@ -16,7 +16,10 @@ export const CARD_COLORS = {
 
 export const courtColor = (color: CourtColor) => CARD_COLORS[color];
 
-/** The lattice card backs' colours (the looks registry, components/looks/cardBacks.ts, names them). */
+/**
+ * The lattice card backs' colours (the looks registry, components/looks/cardBacks.ts, names them).
+ * The backs are pictures drawn in these by scripts/generate-looks.mjs: rerun it after a change.
+ */
 export const BACK_COLORS = {
     red: { field: '#a3162a', line: '#f3c7cd' },
     blue: { field: '#1f3f8f', line: '#c9d6f5' },

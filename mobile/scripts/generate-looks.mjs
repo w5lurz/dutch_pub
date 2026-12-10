@@ -1,4 +1,4 @@
-// Renders the looks' raster art (table textures, the Holland Pub card back) into
+// Renders the looks' raster art (table textures, every card back) into
 // assets/images/looks/. Run from mobile/:  node scripts/generate-looks.mjs
 //
 // The art is drawn on a <canvas> in headless Chrome (DevTools protocol on port 9336, or
@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '..', 'assets', 'images', 'looks');
@@ -41,10 +42,95 @@ function logoSvg(color) {
     return { viewBox, body: shapes.join('') };
 }
 
+/**
+ * The lattice backs' colours and the card's paper / edge, read from src/components/cards/palette.ts
+ * (the source of truth: BACK_COLORS names the backs, CARD_COLORS has the paper and its edge).
+ */
+function latticeColors() {
+    const source = fs.readFileSync(path.join(here, '..', 'src', 'components', 'cards', 'palette.ts'), 'utf8');
+    const block = name => {
+        const start = source.indexOf(`export const ${name} = {`);
+        return source.slice(start, source.indexOf('} as const;', start));
+    };
+    const card = block('CARD_COLORS');
+    const face = card.match(/\bface: '(#[0-9a-f]{6})'/i)?.[1];
+    const edge = card.match(/\bedge: '(#[0-9a-f]{6})'/i)?.[1];
+    const backs = Object.fromEntries(
+        [...block('BACK_COLORS').matchAll(/(\w+): \{ field: '(#[0-9a-f]{6})', line: '(#[0-9a-f]{6})' \}/gi)].map(([, id, field, line]) => [id, { field, line }]),
+    );
+    if (!face || !edge || Object.keys(backs).length < 4) throw new Error('palette.ts changed: update latticeColors in generate-looks.mjs');
+    return { face, edge, backs };
+}
+
+// ---- PNG -----------------------------------------------------------------------------------
+
+/** CRC-32 of a PNG chunk's type and data. */
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+});
+function crc32(bytes) {
+    let c = 0xffffffff;
+    for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+function chunk(type, data) {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, 'ascii');
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+    return Buffer.concat([head, data, crc]);
+}
+
+/**
+ * RGBA pixels as a small PNG (truecolour with alpha). Canvas's own PNGs are barely compressed:
+ * here each row gets the filter with the smallest sum of (signed) bytes, the usual heuristic,
+ * and the strongest deflate. A lattice back: about 7 KB.
+ */
+function encodePng(width, height, rgba) {
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(width, 0);
+    header.writeUInt32BE(height, 4);
+    header[8] = 8; // bit depth
+    header[9] = 6; // RGBA
+    const stride = width * 4;
+    const rows = Buffer.alloc((stride + 1) * height);
+    const candidate = Buffer.alloc(stride);
+    for (let y = 0; y < height; y++) {
+        const line = rgba.subarray(y * stride, (y + 1) * stride);
+        const prev = y ? rgba.subarray((y - 1) * stride, y * stride) : Buffer.alloc(stride);
+        let best = Infinity;
+        for (let filter = 0; filter < 5; filter++) {
+            let sum = 0;
+            for (let i = 0; i < stride; i++) {
+                const a = i >= 4 ? line[i - 4] : 0;
+                const b = prev[i];
+                const c = i >= 4 ? prev[i - 4] : 0;
+                const p = a + b - c;
+                const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+                const value = (line[i] - [0, a, b, (a + b) >> 1, paeth][filter]) & 0xff;
+                candidate[i] = value;
+                sum += value < 128 ? value : 256 - value;
+            }
+            if (sum < best) {
+                best = sum;
+                rows[y * (stride + 1)] = filter;
+                candidate.copy(rows, y * (stride + 1) + 1);
+            }
+        }
+    }
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const data = zlib.deflateSync(rows, { level: 9, memLevel: 9 });
+    return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', data), chunk('IEND', Buffer.alloc(0))]);
+}
+
 // ---- Drawing (runs in the page) ---------------------------------------------------------
 
 /** Every picture, drawn in the page: `{ name: dataUrl }`. */
-async function drawAll({ logo }) {
+async function drawAll({ logo, colors }) {
     /** A seeded random generator (mulberry32): the same pictures every run. */
     const seeded = seed => () => {
         seed |= 0;
@@ -267,12 +353,49 @@ async function drawAll({ logo }) {
         return canvas.toDataURL('image/png');
     };
 
+    /**
+     * A classic back: a fine diamond lattice in the back's field / line colours (12 x 12 cells:
+     * diagonals both ways, a small diamond on each crossing), white border with the thin grey
+     * edge, a thin inner line and the field's own stroke around the lattice. This drawing is the
+     * source of truth (it replaced the app's SVG back, which drew the same for every card). The
+     * same card and scale as the Holland Pub back; transparent outside the rounded card. Returns
+     * the raw RGBA pixels: Node writes the PNG (much smaller than canvas's own).
+     */
+    const latticeBack = async ({ field, line }) => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="-120 -168 240 336">
+            <defs>
+                <pattern id="lattice" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
+                    <rect width="12" height="12" fill="${field}"/>
+                    <path d="M0 0L12 12M12 0L0 12" stroke="${line}" stroke-width="1.1" stroke-opacity="0.7"/>
+                    <path d="M6 3.6L8.4 6L6 8.4L3.6 6Z" fill="${line}" fill-opacity="0.8"/>
+                </pattern>
+            </defs>
+            <rect x="-119.5" y="-167.5" width="239" height="335" rx="12" fill="${colors.face}" stroke="${colors.edge}" stroke-width="1.5"/>
+            <rect x="-106" y="-154" width="212" height="308" rx="7" fill="url(#lattice)"/>
+            <rect x="-99" y="-147" width="198" height="294" rx="4" fill="none" stroke="${line}" stroke-width="2" stroke-opacity="0.9"/>
+            <rect x="-106" y="-154" width="212" height="308" rx="7" fill="none" stroke="${field}" stroke-width="2.5"/>
+        </svg>`;
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        await image.decode();
+        const [, ctx] = canvasOf(300, 420);
+        ctx.drawImage(image, 0, 0);
+        const bytes = ctx.getImageData(0, 0, 300, 420).data;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return { width: 300, height: 420, rgba: btoa(binary) };
+    };
+
+    const lattices = {};
+    for (const [id, back] of Object.entries(colors.backs)) lattices[`back-${id}.png`] = await latticeBack(back);
+
     return {
         'table-felt.jpg': felt(1012, 625, 11),
         'table-felt-portrait.jpg': felt(625, 1012, 12),
         'table-oilcloth.jpg': oilcloth(1200, 741, 21),
         'table-oilcloth-portrait.jpg': oilcloth(741, 1200, 22),
         'back-holland-pub.png': await hollandPubBack(),
+        ...lattices,
     };
 }
 
@@ -316,7 +439,7 @@ async function main() {
                 ws.send(JSON.stringify({ id, method, params }));
             });
 
-        const args = { logo: logoSvg('#93c5fd') };
+        const args = { logo: logoSvg('#93c5fd'), colors: latticeColors() };
         const { result, exceptionDetails } = await send('Runtime.evaluate', {
             expression: `(${drawAll.toString()})(${JSON.stringify(args)})`,
             awaitPromise: true,
@@ -324,8 +447,12 @@ async function main() {
         }).then(message => message.result);
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
         fs.mkdirSync(OUT, { recursive: true });
-        for (const [name, dataUrl] of Object.entries(result.value)) {
-            const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+        for (const [name, picture] of Object.entries(result.value)) {
+            // A data URL (canvas's own JPG / PNG) or raw pixels (the lattice backs).
+            const bytes =
+                typeof picture === 'string'
+                    ? Buffer.from(picture.slice(picture.indexOf(',') + 1), 'base64')
+                    : encodePng(picture.width, picture.height, Buffer.from(picture.rgba, 'base64'));
             fs.writeFileSync(path.join(OUT, name), bytes);
             console.log(`${name}: ${Math.round(bytes.length / 1024)} KB`);
         }

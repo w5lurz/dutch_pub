@@ -11,26 +11,29 @@ export type CardBackLook = {
     /** i18n key of its name. */
     nameKey: `looks.backs.${CardBackId}`;
     /**
-     * How it is drawn (`CardBackArt`): the diamond lattice in two colours (a small SVG), or a
-     * picture with the whole card in it (one bitmap shared by every card: detail without cost).
+     * How it is drawn (`CardBackArt`): a picture with the whole card in it, border included
+     * (scripts/generate-looks.mjs). One bitmap shared by every card: an 8-player table draws up
+     * to ~100 backs, and an SVG pattern per card was slow on low-end phones.
      */
-    art: { kind: 'lattice'; field: string; line: string } | { kind: 'image'; source: ImageSourcePropType };
+    art: { kind: 'image'; source: ImageSourcePropType };
     /** Its main colour (a swatch, the contrast checks). */
     swatch: string;
 };
 
-const lattice = (id: keyof typeof BACK_COLORS): CardBackLook => ({
+/** A classic diamond-lattice back, drawn in `BACK_COLORS[id]` by the script (back-<id>.png). */
+const lattice = (id: keyof typeof BACK_COLORS, source: ImageSourcePropType): CardBackLook => ({
     id,
     nameKey: `looks.backs.${id}`,
-    art: { kind: 'lattice', ...BACK_COLORS[id] },
+    art: { kind: 'image', source },
     swatch: BACK_COLORS[id].field,
 });
 
+// Metro needs each require() with a literal path.
 export const CARD_BACKS: Record<CardBackId, CardBackLook> = {
-    red: lattice('red'),
-    blue: lattice('blue'),
-    green: lattice('green'),
-    charcoal: lattice('charcoal'),
+    red: lattice('red', require('../../../assets/images/looks/back-red.png')),
+    blue: lattice('blue', require('../../../assets/images/looks/back-blue.png')),
+    green: lattice('green', require('../../../assets/images/looks/back-green.png')),
+    charcoal: lattice('charcoal', require('../../../assets/images/looks/back-charcoal.png')),
     // The app's lettering in an oval on slate (scripts/generate-looks.mjs).
     hollandPub: {
         id: 'hollandPub',

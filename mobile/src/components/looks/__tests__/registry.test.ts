@@ -27,6 +27,11 @@ describe('looks registry', () => {
         for (const id of CARD_BACK_IDS) expect(CARD_BACKS[id].id).toBe(id);
     });
 
+    it('draws every back as a picture (cheap at a full table), each its own', () => {
+        for (const back of CARD_BACK_LIST) expect(back.art.kind).toBe('image');
+        expect(new Set(CARD_BACK_LIST.map(back => back.art.source)).size).toBe(CARD_BACK_LIST.length);
+    });
+
     it('falls back to the defaults for unknown ids', () => {
         expect(tableSkinFor('disco').id).toBe('garden');
         expect(tableSkinFor(undefined).id).toBe('garden');
@@ -73,6 +78,11 @@ describe('looks registry', () => {
             ['table-oilcloth.jpg', 300],
             ['table-oilcloth-portrait.jpg', 300],
             ['back-holland-pub.png', 80],
+            // The lattice backs: plain patterns, a few KB each.
+            ['back-red.png', 20],
+            ['back-blue.png', 20],
+            ['back-green.png', 20],
+            ['back-charcoal.png', 20],
         ] as const) {
             const kb = Math.ceil(fs.statSync(path.join(dir, name)).size / 1024);
             expect(kb <= limit ? 'ok' : `${name}: ${kb} KB`).toBe('ok');
