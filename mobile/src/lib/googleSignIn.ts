@@ -7,25 +7,34 @@
 // shows again (phones with several Google accounts, shared phones). Except when deleting the
 // account: the session stays until the deletion, so the app's access can be revoked with it.
 
-import { Platform } from 'react-native';
+import { Platform, TurboModuleRegistry } from 'react-native';
 
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from './config';
 
 type GoogleLibrary = typeof import('@react-native-google-signin/google-signin');
 let library: GoogleLibrary | null | undefined;
 
+/** The library's native module: its JS looks it up (and throws without it) as soon as it is loaded. */
+const NATIVE_MODULE = 'RNGoogleSignin';
+
 /**
  * The library, or null where its native part is missing (Expo Go, a development build from before
- * it): it looks the native module up as soon as it is loaded, which would throw at app start.
+ * it). The native module is looked up first: a try/catch around the require alone is not enough,
+ * because Metro reports an error thrown while loading a module after app start as a fatal error
+ * (the red screen) and hands the caller undefined instead of throwing.
  */
 const googleLibrary = (): GoogleLibrary | null => {
     if (library === undefined) {
-        try {
-            // A require on first use, not an import: an import would load it (and throw) at app start.
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
-            library = require('@react-native-google-signin/google-signin') as GoogleLibrary;
-        } catch {
-            library = null;
+        // Decided once: a failed load is not tried again on every render.
+        library = null;
+        if (TurboModuleRegistry.get(NATIVE_MODULE) != null) {
+            try {
+                // A require on first use, not an import: an import would load it at app start.
+                // eslint-disable-next-line @typescript-eslint/no-require-imports
+                library = (require('@react-native-google-signin/google-signin') as GoogleLibrary | undefined) ?? null;
+            } catch {
+                library = null;
+            }
         }
     }
     return library;

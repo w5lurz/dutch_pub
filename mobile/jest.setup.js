@@ -40,7 +40,9 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en',
 require('./src/i18n');
 
 // No Google Play services in Jest: the tests say what the account picker answers (GoogleSignin.signIn)
-// and whether the phone is signed in to Google (hasPreviousSignIn).
+// and whether the phone is signed in to Google (hasPreviousSignIn). The app checks for the library's
+// native module before loading it (Expo Go has none): here it is there, unless a test removes it.
+require('react-native/Libraries/BatchedBridge/NativeModules').default.RNGoogleSignin = {};
 jest.mock('@react-native-google-signin/google-signin', () => ({
     GoogleSignin: {
         configure: jest.fn(),
