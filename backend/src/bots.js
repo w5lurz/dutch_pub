@@ -6,7 +6,7 @@
 
 import { AVATAR_IDS, canLayCard, isCallNext, normalizeRoomSettings } from '@dutch-pub/shared';
 
-import { activeName, checkAddOn, checkCards, combinesWithFaceUp, markReady, performDraw, performLay, present, sendUiDataToSocket, startTurnClock, swapCards } from './game.js';
+import { activeName, checkAddOn, checkCards, combinesWithFaceUp, markReady, performCall, performDraw, performLay, present, sendUiDataToSocket, startTurnClock, swapCards } from './game.js';
 import { games, roomsList } from './rooms.js';
 
 /** The bots' names (the robot keeps them apart from real names, which can't contain emoji). */
@@ -115,7 +115,8 @@ const leader = (game, username) =>
 /**
  * The bot's move: from its hand while it has cards, then its face-up cards (the lowest card that
  * fits, all its copies together; magic cards kept for when nothing else fits), then a face-down
- * card blind. `{ draw: true }` when nothing fits. An Ace calls the opponent closest to winning.
+ * card blind. `{ draw: true }` when nothing fits. An Ace calls the opponent closest to winning
+ * (a face-down one once it is turned up, see `scheduleBotTurn`).
  */
 export const botMove = (game, username) => {
     const { hand, tableFlipped, table } = game.players[username].userCards;
@@ -148,6 +149,11 @@ export const scheduleBotTurn = (io, roomId, game) => {
     setTimeout(async () => {
         if (games[roomId] !== game || game.phase === 'swap' || game.blindMiss || game.pickedUp || activeName(game) !== username) return;
         try {
+            // Its face-down card was an Ace: it calls the opponent closest to winning, as with any Ace.
+            if (game.callPick === username) {
+                performCall(io, roomId, username, leader(game, username));
+                return;
+            }
             const move = botMove(game, username);
             const validation = move.draw ? { error: 'draw' } : checkCards(game, game.players[username], move);
             if (validation.error) performDraw(io, roomId, username);

@@ -100,6 +100,29 @@ describe('useGameActions.layCard', () => {
     });
 });
 
+describe('useGameActions.callPlayer (a face-down Ace)', () => {
+    const ace = { ...card(14), name: 'Call Next', isMagicCard: true };
+
+    it('sends whom your face-down Ace calls, or nobody named (the next player)', async () => {
+        const { hook } = await setup({ laidCards: [ace], callPick: 'me', userCards: { hand: [], tableFlipped: [], table: 2 } });
+        await act(async () => hook.result.current.callPlayer('Julcsi'));
+        expect(mockSocket.emit).toHaveBeenCalledWith('call-player', { roomId: ROOM, username: 'me', call: 'Julcsi' });
+        await act(async () => hook.result.current.callPlayer());
+        expect(mockSocket.emit).toHaveBeenLastCalledWith('call-player', { roomId: ROOM, username: 'me' });
+    });
+
+    it('does nothing when the server is not waiting for your choice', async () => {
+        const { hook } = await setup({ laidCards: [ace], callPick: 'Julcsi' });
+        await act(async () => hook.result.current.callPlayer('Lacika'));
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('call-player', expect.anything());
+    });
+
+    it('never picks up the pile while you choose', async () => {
+        await setup({ laidCards: [ace], callPick: 'me', userCards: { hand: [card(5)], tableFlipped: [], table: 0 } });
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
+    });
+});
+
 describe('useGameActions add-ons', () => {
     it('lays another card of the value you just laid out of turn, even if it would not fit by the rules', async () => {
         const { hook } = await setup({ active: false, addOnBy: 'me', userCards: { hand: [card(9, 'spades'), card(12)], tableFlipped: [], table: 3 }, laidCards: [card(9)] });

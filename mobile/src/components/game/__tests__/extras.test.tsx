@@ -31,6 +31,12 @@ describe('soundFor', () => {
         expect(soundFor(view(3), view(0))).toBe('pickup');
         expect(soundFor(view(2), view(2))).toBeNull();
     });
+
+    it("a face-down Ace's call, chosen after it was laid", () => {
+        expect(soundFor(view(2, 0, { callPick: 'a' }), view(2, 0, { call: { by: 'a', target: 'b' } }))).toBe('call');
+        // Laid while still choosing: only the card.
+        expect(soundFor(view(1), view(2, 0, { callPick: 'a' }))).toBe('lay');
+    });
 });
 
 describe('sounds', () => {

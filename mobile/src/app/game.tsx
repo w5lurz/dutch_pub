@@ -31,6 +31,7 @@ export default function GameScreen() {
     const bots = useMemo(() => roomPlayers?.filter(player => player.bot).map(player => player.username), [roomPlayers]);
     const {
         layCard,
+        callPlayer,
         sendMessage,
         sendEmote,
         reportPlayer,
@@ -99,6 +100,7 @@ export default function GameScreen() {
                 avatars={avatars}
                 cardSettings={roomSettings}
                 onLayCard={layCard}
+                onCallPlayer={callPlayer}
                 messages={messages}
                 onSendMessage={sendMessage}
                 onReportPlayer={reportPlayer}

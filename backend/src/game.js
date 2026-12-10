@@ -15,6 +15,12 @@ const BLIND_REVEAL_MS = Number(process.env.BLIND_REVEAL_MS ?? 3000);
 const TURN_SECOND_MS = Number(process.env.TURN_SECOND_MS ?? 1000);
 /** How long everyone sees who picked up the pile before the next turn starts (env for tests; 0 = no pause). */
 const PICK_UP_PAUSE_MS = Number(process.env.PICK_UP_PAUSE_MS ?? 5000);
+/**
+ * At a table without a turn timer: how long the player of an Ace turned up from a face-down card
+ * has to choose whom it calls (`game.callPick`), then the next player is called (env for tests).
+ * Apps from before that choice can't make it, and must not hold up the table for ever.
+ */
+const ACE_PICK_MS = Number(process.env.ACE_PICK_MS ?? 30000);
 
 /** The running turn clock of each game (cleared when the turn changes, the game ends or is stopped). */
 const turnClocks = new WeakMap();
@@ -82,6 +88,11 @@ export const watchAwayPlayers = (io, roomId, game) => {
                     if (markReady(game, username)) startTurnClock(io, roomId, game);
                 } else {
                     if (activeName(game) !== username) return;
+                    // Their face-down Ace still calls someone: the next player, as nobody chose.
+                    if (game.callPick === username) {
+                        performCall(io, roomId, username);
+                        return;
+                    }
                     // Nothing of theirs fits: they pick up the pile (as the app would do for them).
                     if (mustPickUp(game, username)) {
                         performDraw(io, roomId, username);
@@ -159,6 +170,7 @@ export const timeOutTurn = game => {
     const entry = Object.entries(game.players).find(([, player]) => player.active);
     if (!entry) return undefined;
     game.call = null;
+    game.callPick = null;
     game.addOnBy = null;
     // A skipped turn is the last move now, not the burn or pick-up before it.
     game.pileGone = null;
@@ -182,7 +194,9 @@ export const startTurnClock = (io, roomId, game) => {
     // An absent player on turn is skipped in a moment (if the table says so).
     watchAwayPlayers(io, roomId, game);
     const room = roomsList[roomId];
-    const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    const turnLimit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    // No turn timer: a face-down Ace's choice is still timed (`ACE_PICK_MS`).
+    const limit = turnLimit > 0 ? turnLimit : game.callPick ? ACE_PICK_MS : 0;
     if (!room || games[roomId] !== game || game.phase === 'swap' || game.blindMiss || game.pickedUp || limit <= 0) return;
     game.turnEndsAt = Date.now() + limit;
     game.turnTime = limit;
@@ -191,6 +205,11 @@ export const startTurnClock = (io, roomId, game) => {
         setTimeout(() => {
             turnClocks.delete(game);
             if (games[roomId] !== game || game.blindMiss || game.pickedUp) return;
+            // A face-down Ace nobody was chosen for: it calls the next player (as before there was a choice).
+            if (game.callPick) {
+                performCall(io, roomId, game.callPick);
+                return;
+            }
             // Nothing of theirs fits (a table where the pile is picked up by hand): time picks it up.
             const onTurn = activeName(game);
             if (onTurn && mustPickUp(game, onTurn)) {
@@ -302,10 +321,11 @@ const validateTurn = (socket, { roomId, username }) => {
     return { player };
 };
 
-/** Why nobody can move in `game` now (the swap phase, a missed blind card, the pause after a pick-up), or null. */
+/** Why nobody can move in `game` now (the swap phase, a missed blind card, the pause after a pick-up, a face-down Ace's choice), or null. */
 const noMovesError = game => {
     if (game.phase === 'swap') return 'Swap your cards first, then tap Ready.';
     if (game.blindMiss || game.pickedUp) return 'Wait a moment, the pile is being picked up.';
+    if (game.callPick) return 'First choose whom the Ace calls.';
     return null;
 };
 
@@ -517,6 +537,18 @@ export const performDraw = (io, roomId, username) => {
     sendUiDataToSocket(io, roomsList[roomId], currentGame, 'cards-drawn');
 };
 
+/**
+ * `username`'s Ace turned up from a face-down card (`game.callPick`) calls `call` in room `roomId`
+ * (`callPlayer`; missing or invalid: the next player), whose turn starts. Players' `call-player`,
+ * the timers and bots all come here.
+ */
+export const performCall = (io, roomId, username, call) => {
+    const currentGame = games[roomId];
+    if (!currentGame || callPlayer(currentGame, username, call)) return;
+    startTurnClock(io, roomId, currentGame);
+    sendUiDataToSocket(io, roomsList[roomId], currentGame, 'game-updated');
+};
+
 export const game = io => {
     io.on('connection', socket => {
         // Back at the table (a reconnect, the app opened again): no longer faded.
@@ -570,6 +602,18 @@ export const game = io => {
 
         socket.on('get-game-state', () => {
             socket.emit('game-state', buildGameState(socket.data.user?.username));
+        });
+
+        // The player of an Ace turned up from a face-down card names whom it calls.
+        socket.on('call-player', payload => {
+            const { roomId, username, call } = payload ?? {};
+            const { error, game: currentGame } = validatePlayer(socket, { roomId, username });
+            const callError = error ?? (currentGame.callPick === username ? null : 'It is not your turn.');
+            if (callError) {
+                socket.emit('action-rejected', callError);
+                return;
+            }
+            performCall(io, roomId, username, call);
         });
 
         socket.on('draw-cards', payload => {
@@ -666,7 +710,9 @@ const topRun = pile => {
  * deck, then puts them on the pile one after the other (the last one on top). A 10, or four
  * of a kind on top of the pile, burns it and the same player goes again; otherwise the turn
  * passes on: with an Ace ("Call Next") to the player `call` names (any other player; missing or
- * invalid: the next one), who must lay a magic card; with a 6 and the room's "6 reverses" rule,
+ * invalid: the next one), who must lay a magic card; an Ace turned up from a face-down card
+ * (`fromTable`), with two or more others to choose from, keeps the turn until its player chooses
+ * (`game.callPick`, `callPlayer`); with a 6 and the room's "6 reverses" rule,
  * after the direction flips (once, however many 6s). Until the next move, the player may still add
  * cards of the same value (`game.addOnBy`, `checkAddOn`). `addOn`: such cards, laid out of turn: they
  * go on the pile and the turn stays where it was (with its call and direction), unless they burn
@@ -708,10 +754,36 @@ export const applyLay = (game, username, cards, cardIndex = 0, { fromTable = fal
     if (game.rules?.sixReverses && isReverse(cards[0])) {
         game.direction = game.direction === -1 ? 1 : -1;
     }
-    // Only a player of this game (not a built-in property name like `__proto__`, which would leave nobody on turn).
-    const target = isCallNext(cards[0]) && call !== username && typeof call === 'string' && Object.hasOwn(game.players, call) ? call : undefined;
+    const others = Object.keys(game.players).length - 1;
+    const cardsLeft = userCards.hand.length + present(userCards.tableFlipped).length + present(userCards.table).length;
+    if (isCallNext(cards[0]) && fromTable && others > 1 && cardsLeft > 0) {
+        // Nobody could be named before the card was turned up: its player chooses now, and the
+        // turn waits (a call they answered with it is over). With their last card they win instead.
+        game.call = null;
+        game.callPick = username;
+        return;
+    }
+    const target = isCallNext(cards[0]) ? callTarget(game, username, call) : undefined;
     setActivePlayerNext(game, target);
     game.call = isCallNext(cards[0]) ? { by: username, target: activeName(game) } : null;
+};
+
+/** Whom `username`'s Ace may call: `call` when it names another player of `game`, else undefined (the next player). */
+const callTarget = (game, username, call) =>
+    // Only a player of this game (not a built-in property name like `__proto__`, which would leave nobody on turn).
+    call !== username && typeof call === 'string' && Object.hasOwn(game.players, call) ? call : undefined;
+
+/**
+ * `username` chooses whom their Ace turned up from a face-down card calls (`game.callPick`):
+ * `call` (missing or invalid: the next player) is on turn and must lay a magic card. Returns an
+ * error message (not their choice to make), or null.
+ */
+export const callPlayer = (game, username, call) => {
+    if (!game.callPick || game.callPick !== username) return 'It is not your turn.';
+    game.callPick = null;
+    setActivePlayerNext(game, callTarget(game, username, call));
+    game.call = { by: username, target: activeName(game) };
+    return null;
 };
 
 /** Who is on turn in `game`. */
@@ -756,6 +828,7 @@ export const buildPlayerView = (room, game, username) => {
         pickedUp: game.pickedUp ?? null,
         direction: game.direction === -1 ? -1 : 1,
         call: game.call ?? null,
+        callPick: game.callPick ?? null,
         addOnBy: game.addOnBy ?? null,
         turnTimeLeft: game.turnEndsAt ? Math.max(0, game.turnEndsAt - Date.now()) : null,
         turnTime: game.turnEndsAt ? game.turnTime : null,

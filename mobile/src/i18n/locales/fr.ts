@@ -447,6 +447,8 @@ const fr: Translation = {
             text: 'Qui doit poser une carte magique ensuite ? S’il ne peut pas, il ramasse la pile.',
             callLabel: 'Appeler {{name}}',
             keep: 'Garder l’as',
+            blindTitle: 'Ta carte face cachée est un as !',
+            callNext: 'Appeler le joueur suivant',
         },
         chat: {
             guestNote: 'Connecte-toi pour écrire dans la discussion.',
@@ -805,6 +807,7 @@ const fr: Translation = {
         usernameCharacters: 'Utilise des lettres, des chiffres, des espaces, « _ », « . » ou « - », en commençant et finissant par une lettre ou un chiffre.',
         chatWait: 'Attends un instant avant le prochain message.',
         pileBeingPickedUp: 'Un instant, la pile est en train d’être ramassée.',
+        aceCallFirst: 'Choisis d’abord qui l’as appelle.',
         wrongPassword: 'Mauvais mot de passe.',
         inRoomAlready: 'Tu es déjà à une table.',
         deleteInGame: 'Tu es dans une partie en cours. Tu pourras supprimer ton compte une fois terminée.',

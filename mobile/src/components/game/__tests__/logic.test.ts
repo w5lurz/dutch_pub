@@ -279,6 +279,10 @@ describe('pileDrawSignature (auto pick-up)', () => {
         expect(pileDrawSignature(1, game({ ...stuck, blindMiss: { username: 'me', card: card(4) } }))).toBeNull();
     });
 
+    it('is null while you choose whom your face-down Ace calls', () => {
+        expect(pileDrawSignature(1, game({ laidCards: [card(13)], callPick: 'me' }))).toBeNull();
+    });
+
     it('is set when nothing can be laid, and the same for the same state', () => {
         const stuck = game({ laidCards: [card(13)] });
         const signature = pileDrawSignature(1, stuck);

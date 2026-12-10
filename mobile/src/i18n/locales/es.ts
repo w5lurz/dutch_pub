@@ -448,6 +448,8 @@ const es: Translation = {
             text: '¿Quién debe jugar una carta mágica ahora? Si no puede, recoge el montón.',
             callLabel: 'Desafiar a {{name}}',
             keep: 'Quedarme el As',
+            blindTitle: '¡Tu carta boca abajo es un As!',
+            callNext: 'Desafiar al siguiente jugador',
         },
         chat: {
             guestNote: 'Inicia sesión para escribir en el chat.',
@@ -806,6 +808,7 @@ const es: Translation = {
         usernameCharacters: 'Usa letras, números, espacios, "_", "." o "-", empezando y terminando con una letra o un número.',
         chatWait: 'Espera un momento antes del siguiente mensaje.',
         pileBeingPickedUp: 'Espera un momento, se está recogiendo el montón.',
+        aceCallFirst: 'Primero elige a quién desafía el As.',
         wrongPassword: 'Contraseña incorrecta.',
         inRoomAlready: 'Ya estás en una mesa.',
         deleteInGame: 'Estás en una partida en curso. Podrás eliminar tu cuenta cuando termine.',

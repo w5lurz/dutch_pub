@@ -22,6 +22,8 @@ export const EMOTE_COOLDOWN_MS = 2000;
  *   of the same value (laid together), or the index of a face-down card. Checked locally first (turn, `touchable`, `canLayCard`); the server
  *   validates again and answers `lay-card-rejected` (toasted by GameSync). Returns whether
  *   the card was sent (false: refused locally, with a toast).
+ * - `callPlayer(call?)`: your Ace turned up from a face-down card (`game.callPick`) calls `call`
+ *   (none: the next player).
  * - Auto pick-up: on your turn with no playable card it emits `draw-cards` once per state. A table
  *   set to pick up by hand (`pickUp: 'manual'`) waits instead: `mustPickUp` is true and `pickUpPile()`
  *   (a tap on the pile) emits it.
@@ -103,6 +105,17 @@ export function useGameActions() {
             return true;
         },
         [active, addOn, laidCards, roomId, username, socket, dispatch, game.phase, game.blindMiss, game.pickedUp, cardRules],
+    );
+
+    // Your face-down card was an Ace: whom it calls (none: the next player). Only while the server waits for it.
+    const choosingCall = !!username && game.callPick === username;
+    const callPlayer = useCallback(
+        (call?: string) => {
+            if (roomId === undefined || !choosingCall) return;
+            socket.emit('call-player', { roomId, username, ...(call ? { call } : {}) });
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        },
+        [roomId, choosingCall, username, socket],
     );
 
     // Swap phase: trade a hand card with a face-up card, and say when you are done.
@@ -196,6 +209,7 @@ export function useGameActions() {
 
     return {
         layCard,
+        callPlayer,
         sendMessage,
         sendEmote,
         reportPlayer,

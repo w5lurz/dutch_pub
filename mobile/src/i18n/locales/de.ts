@@ -447,6 +447,8 @@ const de: Translation = {
             text: 'Wer muss als Nächstes eine Zauberkarte legen? Kann er es nicht, nimmt er den Stapel auf.',
             callLabel: '{{name}} aufrufen',
             keep: 'Ass behalten',
+            blindTitle: 'Deine verdeckte Karte ist ein Ass!',
+            callNext: 'Nächsten Spieler aufrufen',
         },
         chat: {
             guestNote: 'Melde dich an, um im Chat zu schreiben.',
@@ -805,6 +807,7 @@ const de: Translation = {
         usernameCharacters: 'Verwende Buchstaben, Zahlen, Leerzeichen, „_“, „.“ oder „-“, mit einem Buchstaben oder einer Zahl am Anfang und Ende.',
         chatWait: 'Warte kurz vor der nächsten Nachricht.',
         pileBeingPickedUp: 'Einen Moment, der Stapel wird aufgenommen.',
+        aceCallFirst: 'Wähle zuerst, wen das Ass aufruft.',
         wrongPassword: 'Falsches Passwort.',
         inRoomAlready: 'Du sitzt schon an einem Tisch.',
         deleteInGame: 'Du bist in einem laufenden Spiel. Du kannst dein Konto löschen, sobald es vorbei ist.',

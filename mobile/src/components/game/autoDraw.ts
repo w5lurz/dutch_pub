@@ -12,7 +12,8 @@ import { hasAnyPlayableCard, type CardRules, type Game } from '@dutch-pub/shared
  */
 export function pileDrawSignature(roomId: number | undefined, game: Game, rules: CardRules = {}): string | null {
     const { userCards, laidCards, active } = game;
-    if (roomId === undefined || !active || game.phase === 'swap' || game.blindMiss || game.pickedUp) return null;
+    // Choosing whom your face-down Ace calls is no turn to pick up on.
+    if (roomId === undefined || !active || game.phase === 'swap' || game.blindMiss || game.pickedUp || game.callPick) return null;
     if (userCards.hand.length === 0 && userCards.tableFlipped.length === 0 && userCards.table === 0) return null;
     if (hasAnyPlayableCard(userCards, laidCards, rules)) return null;
     return JSON.stringify([roomId, userCards.hand, userCards.tableFlipped, userCards.table, laidCards]);

@@ -11,23 +11,26 @@ export type AceCallSheetProps = {
     avatars?: Record<string, string | null | undefined>;
     /** The player who must lay a magic card next. */
     onCall: (player: string) => void;
-    /** Closed without choosing: the Ace isn't laid (it goes back to your hand). */
+    /** Closed without choosing: the Ace isn't laid (it goes back to your hand); `blind`: the next player is called. */
     onCancel: () => void;
+    /** The Ace was a face-down card, already on the pile: it can't go back, so no "Keep the Ace". */
+    blind?: boolean;
 };
 
 /** From this many other players (5+ at the table) the names stand in two columns. */
 const TWO_COLUMNS_FROM = 4;
 
 /**
- * After an Ace ("Call Next") is dropped on the pile: pick the player who must lay a magic card
- * (or pick up the pile). Play then goes on from them. With many players the names stand in two
+ * After an Ace ("Call Next") is dropped on the pile, or turned up from a face-down card (`blind`):
+ * pick the player who must lay a magic card (or pick up the pile). Play then goes on from them. With many players the names stand in two
  * columns and scroll when the window is short (a phone turned sideways).
  */
-export function AceCallSheet({ visible, players, avatars, onCall, onCancel }: AceCallSheetProps) {
+export function AceCallSheet({ visible, players, avatars, onCall, onCancel, blind = false }: AceCallSheetProps) {
     const { height } = useWindowDimensions();
     const twoColumns = players.length >= TWO_COLUMNS_FROM;
+    const cancelLabel = i18n.t(blind ? 'game.ace.callNext' : 'game.ace.keep');
     return (
-        <BottomSheet visible={visible} title={i18n.t('game.ace.title')} onClose={onCancel} closeLabel={i18n.t('game.ace.keep')}>
+        <BottomSheet visible={visible} title={i18n.t(blind ? 'game.ace.blindTitle' : 'game.ace.title')} onClose={onCancel} closeLabel={cancelLabel}>
             <Text className="text-sm text-gray-700">{i18n.t('game.ace.text')}</Text>
             <ScrollView
                 style={{ maxHeight: Math.round(height * 0.45), flexGrow: 0 }}
@@ -50,7 +53,7 @@ export function AceCallSheet({ visible, players, avatars, onCall, onCancel }: Ac
                     </Pressable>
                 ))}
             </ScrollView>
-            <Button label={i18n.t('game.ace.keep')} variant="gray" onPress={onCancel} />
+            <Button label={cancelLabel} variant="gray" onPress={onCancel} />
         </BottomSheet>
     );
 }

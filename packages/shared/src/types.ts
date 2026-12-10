@@ -190,6 +190,11 @@ export type Game = {
     /** The last Ace's call: `by` laid it, `target` must lay a magic card (cleared by the next move). */
     call?: { by: string; target: string } | null;
     /**
+     * Who turned up an Ace from a face-down card and still chooses whom it calls (`call-player`):
+     * their turn waits until then. Missing (older servers): nobody.
+     */
+    callPick?: string | null;
+    /**
      * Who laid the top of the pile, while nobody has moved since: they may add more cards of its value
      * out of turn (e.g. another 7 drawn right after laying a 7). Missing (older servers): nobody.
      */

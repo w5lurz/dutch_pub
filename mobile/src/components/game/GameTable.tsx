@@ -63,6 +63,11 @@ export type GameTableProps = {
      * `useGameActions.layCard`). `call`: with an Ace, the player who must lay a magic card next.
      */
     onLayCard: (card: TCard | number | Cards, cardIndex: number, touchable: boolean, call?: string) => boolean;
+    /**
+     * Your face-down card turned out to be an Ace (`game.callPick`): the player it calls (none: the
+     * next player). Missing: no choice is offered (the dev preview).
+     */
+    onCallPlayer?: (call?: string) => void;
     /** The room's house rules that change which cards fit (dimmed cards, the Ace check). */
     cardRules?: CardRules;
     /** Picks the table's random details the same on every device (the room id): e.g. the cigarettes. */
@@ -159,6 +164,7 @@ export function GameTable({
     playerOrder,
     avatars,
     onLayCard,
+    onCallPlayer,
     messages: allMessages,
     onSendMessage,
     onReportPlayer,
@@ -273,6 +279,17 @@ export function GameTable({
         if (!needsAceCall(card, situation)) return onLayCard(card, cardIndex, touchable);
         setAceCall({ card: card as TCard | Cards, cardIndex });
         return false;
+    };
+    // Your face-down card was an Ace, already on the pile: the server waits for whom it calls. Once
+    // chosen the sheet closes (a second tap before the server's answer would be refused); if the
+    // choice got lost, the server's clock calls the next player.
+    const choosing = !!username && game.callPick === username;
+    const [callSent, setCallSent] = useState(false);
+    if (callSent && !choosing) setCallSent(false); // the server took it: ready for the next one
+    const blindAceCall = !!onCallPlayer && choosing && active && !winner && !callSent;
+    const callFromBlindAce = (player?: string) => {
+        setCallSent(true);
+        onCallPlayer?.(player);
     };
     // 5+ players: small seats, several down each side.
     const crowded = seats.length >= CROWDED_OPPONENTS;
@@ -519,6 +536,15 @@ export function GameTable({
                             if (aceCall) onLayCard(aceCall.card, aceCall.cardIndex, true, player);
                             setAceCall(null);
                         }}
+                    />
+                    {/* The face-down Ace can't go back to the hand: closing the sheet calls the next player. */}
+                    <AceCallSheet
+                        visible={blindAceCall}
+                        blind
+                        players={others}
+                        avatars={avatars}
+                        onCancel={() => callFromBlindAce()}
+                        onCall={callFromBlindAce}
                     />
                     <ChatModal
                         visible={chatOpen}

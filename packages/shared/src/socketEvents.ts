@@ -162,6 +162,12 @@ export interface ClientToServerEvents {
      * player still in the game; missing or invalid: the next player).
      */
     'lay-card': (payload: { card: TCard | number; cards?: TCard[]; cardIndex: number; roomId: number; username?: string; call?: string }) => void;
+    /**
+     * Your Ace turned up from a face-down card (`Game.callPick` is you): `call` is the player who must
+     * lay a magic card next (any other player; missing or invalid: the next player). Otherwise
+     * `action-rejected`.
+     */
+    'call-player': (payload: { roomId: number; username?: string; call?: string }) => void;
     'draw-cards': (payload: { roomId: number; username?: string }) => void;
     /** Swap phase, before you are ready: your hand card `hand` and your face-up card `faceUp` trade places. */
     'swap-cards': (payload: { roomId: number; username?: string; hand: TCard; faceUp: TCard }) => void;

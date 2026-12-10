@@ -447,6 +447,8 @@ const hu: Translation = {
             text: 'Kinek kell következőnek varázslapot raknia? Ha nem tud, felveszi a kirakott lapokat.',
             callLabel: '{{name}} hívása',
             keep: 'Megtartom az ászt',
+            blindTitle: 'A lefordított lapod ász!',
+            callNext: 'A következő játékost hívom',
         },
         chat: {
             guestNote: 'Jelentkezz be, hogy írhass a csevegésbe.',
@@ -805,6 +807,7 @@ const hu: Translation = {
         usernameCharacters: 'Betűket, számokat, szóközt, „_”, „.” vagy „-” jelet használj, betűvel vagy számmal kezdve és zárva.',
         chatWait: 'Várj egy kicsit a következő üzenettel.',
         pileBeingPickedUp: 'Várj egy kicsit, a kirakott lapok felvétele folyik.',
+        aceCallFirst: 'Előbb válaszd ki, kit hív az ász.',
         wrongPassword: 'Hibás jelszó.',
         inRoomAlready: 'Már egy asztalnál ülsz.',
         deleteInGame: 'Épp játékban vagy. A fiókodat a játék végeztével törölheted.',

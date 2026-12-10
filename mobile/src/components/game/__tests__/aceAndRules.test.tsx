@@ -48,6 +48,18 @@ describe('AceCallSheet', () => {
         await fireEvent.press(screen.getAllByRole('button', { name: 'Keep the Ace' })[0]);
         expect(onCancel).toHaveBeenCalled();
     });
+
+    it('a face-down Ace, already on the pile: no keeping it, closing calls the next player', async () => {
+        const onCall = jest.fn();
+        const onCancel = jest.fn();
+        await render(<AceCallSheet visible blind players={['Julcsi', 'Lacika']} onCall={onCall} onCancel={onCancel} />);
+        expect(screen.getByText('Your face-down card is an Ace!')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Keep the Ace' })).toBeNull();
+        await fireEvent.press(screen.getByRole('button', { name: 'Call Julcsi' }));
+        expect(onCall).toHaveBeenCalledWith('Julcsi');
+        await fireEvent.press(screen.getAllByRole('button', { name: 'Call the next player' })[0]);
+        expect(onCancel).toHaveBeenCalled();
+    });
 });
 
 describe('PileArea messages', () => {

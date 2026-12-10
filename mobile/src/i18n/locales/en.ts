@@ -449,6 +449,8 @@ const en = {
             text: "Who must lay a magic card next? If they can't, they pick up the pile.",
             callLabel: 'Call {{name}}',
             keep: 'Keep the Ace',
+            blindTitle: 'Your face-down card is an Ace!',
+            callNext: 'Call the next player',
         },
         chat: {
             guestNote: 'Log in to write in the chat.',
@@ -807,6 +809,7 @@ const en = {
         usernameCharacters: 'Use letters, numbers, spaces, "_", "." or "-", starting and ending with a letter or number.',
         chatWait: 'Wait a moment before the next message.',
         pileBeingPickedUp: 'Wait a moment, the pile is being picked up.',
+        aceCallFirst: 'First choose whom the Ace calls.',
         wrongPassword: 'Wrong password.',
         inRoomAlready: 'You are at a table already.',
         deleteInGame: 'You are in a running game. You can delete your account once it is over.',

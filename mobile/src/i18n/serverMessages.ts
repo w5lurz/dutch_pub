@@ -76,6 +76,7 @@ const EXACT: Record<string, ServerKey> = {
     'Use letters, numbers, spaces, "_", "." or "-", starting and ending with a letter or number.': 'usernameCharacters',
     'Wait a moment before the next message.': 'chatWait',
     'Wait a moment, the pile is being picked up.': 'pileBeingPickedUp',
+    'First choose whom the Ace calls.': 'aceCallFirst',
     'Wrong password.': 'wrongPassword',
     'Wrong username, email or password.': 'wrongLogin',
     'You are friends already.': 'friendsAlready',

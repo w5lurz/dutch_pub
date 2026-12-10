@@ -446,6 +446,8 @@ const zh: Translation = {
             text: '下一个必须出魔法牌的是谁？如果出不了，就要收起出牌区的牌。',
             callLabel: '点名 {{name}}',
             keep: '保留这张 A',
+            blindTitle: '你翻开的暗牌是 A！',
+            callNext: '点名下一位玩家',
         },
         chat: {
             guestNote: '登录后才能在聊天中发言。',
@@ -804,6 +806,7 @@ const zh: Translation = {
         usernameCharacters: '请使用字母、数字、空格、“_”、“.”或“-”，并以字母或数字开头和结尾。',
         chatWait: '请稍等再发送下一条消息。',
         pileBeingPickedUp: '请稍等，正在收起出牌区的牌。',
+        aceCallFirst: '请先选择这张 A 点名谁。',
         wrongPassword: '密码错误。',
         inRoomAlready: '你已经在一张牌桌上了。',
         deleteInGame: '你正在进行游戏。游戏结束后才能删除账户。',
