@@ -183,7 +183,7 @@ type SeatProps = {
     ready?: boolean;
     /** Turn timer: seconds left while the player is on turn (a countdown over the avatar's lower edge); null: not timed. */
     secondsLeft?: number | null;
-    /** Called by an Ace (and on turn now): an amber glow and a "Called" tag under the name. */
+    /** Called by an Ace (and on turn now): an amber glow and a "Called" tag over the avatar's upper edge. */
     called?: boolean;
     /** A bot on turn, about to move: the table shows a bubble at its avatar (`ThinkingBubble`); the label says so. */
     thinking?: boolean;
@@ -192,23 +192,44 @@ type SeatProps = {
      * down each side. The avatar with the hand as one numbered card back, the name, the stacks.
      */
     small?: boolean;
+    /**
+     * Top seats: the most room across the seat may take (dp), e.g. two seats side by side at the top
+     * of a narrow phone: a long name then ends in "…" sooner, instead of the seats running into each
+     * other or off the screen.
+     */
+    maxWidth?: number;
 };
 
 /**
- * Under a called player's name: everyone waits for them (a magic card or a pick-up). Literal
- * colours, the same on the day and the night table, like the called player's own banner. The
- * seat's accessibility label says it already.
+ * How far the "Called" tag reaches above the seat's avatar row (dp): it covers only the top of the
+ * face (the countdown covers the bottom). A top seat in portrait sits this far below the safe area
+ * (the top row's padding), so the tag stays clear of the status bar; sideways with 5+ players the
+ * top seats keep this much room too (`GameTable`).
+ */
+export const CALLED_RISE = 4;
+
+/**
+ * Over a called player's avatar row, centred: everyone waits for them (a magic card or a pick-up).
+ * Laid over the seat rather than under the name: the tag shows only while they are on turn, and a
+ * seat must keep its size, or the seats around it move. The last child of the row, so it is drawn
+ * over the name. Literal colours, the same on the day and the night table, like the called player's
+ * own banner, with a light edge that sets it off from the amber glow. The seat's accessibility
+ * label says it already.
  */
 function CalledTag() {
     return (
-        <Text
-            testID="called-tag"
-            importantForAccessibility="no"
-            accessibilityElementsHidden
-            style={{ backgroundColor: '#f59e0b', color: '#451a03', fontSize: 11, fontWeight: '800', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 1 }}
-        >
-            {`📣 ${i18n.t('game.seat.called')}`}
-        </Text>
+        // Wider than the row (left / right below 0), so a long label ("📣 Aufgerufen") stays on one line, centred.
+        <View testID="called-tag-spot" pointerEvents="none" style={{ position: 'absolute', top: -CALLED_RISE, left: -60, right: -60, alignItems: 'center' }}>
+            <Text
+                testID="called-tag"
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                style={{ backgroundColor: '#f59e0b', borderColor: '#fef3c7', borderWidth: 1, color: '#451a03', fontSize: 11, fontWeight: '800', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 6 }}
+            >
+                {`📣 ${i18n.t('game.seat.called')}`}
+            </Text>
+        </View>
     );
 }
 
@@ -276,7 +297,7 @@ function HandCount({ count, size }: { count: number; size: CardSize }) {
  * text stays upright. Seats have no background: they sit directly on the table. A player whose
  * app isn't connected (`away`) is faded, with a "Not here" tag.
  */
-export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false, thinking = false, small = false }: SeatProps) {
+export function Seat({ name, opponent, position, layout, avatarId, avatar, compact = false, ready, secondsLeft, called: calledProp = false, thinking = false, small = false, maxWidth }: SeatProps) {
     const { labelStyle, nameColors } = useTableTheme();
     // Small seats are upright wherever they sit: laid out like a top seat.
     const side = !small && (position === 'left' || position === 'right');
@@ -301,6 +322,8 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
     // Names wrap to two lines.
     const sideWidth =
         layout === 'wide' ? Math.min(104, Math.max(72, Math.round(cardWidth * 2.4))) : Math.max(64, stacksHeight + 16);
+    // A top seat's name sits beside the avatar (its padding and the row's gap: 6 + 6).
+    const topNameWidth = maxWidth ? Math.max(40, Math.min(120, maxWidth - avatarSize - 12)) : 120;
 
     const summary =
         i18n.t('game.seat.summary', {
@@ -322,14 +345,16 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
             accessibilityLabel={summary}
             numberOfLines={side ? 2 : 1}
             className="text-xs font-semibold"
-            style={[{ maxWidth: side ? sideWidth : small ? smallWidth : 120, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }, dim]}
+            style={[{ maxWidth: side ? sideWidth : small ? smallWidth : topNameWidth, textAlign: 'center' }, labelStyle, { color: active ? nameColors.active : nameColors.other }, dim]}
         >
             {ready ? <Text style={{ color: '#16a34a', fontWeight: '800' }}>✓ </Text> : null}
             {name}
         </Text>
     );
     const countdown = active && secondsLeft != null ? <TurnCountdown seconds={secondsLeft} /> : null;
-    const tag = called ? <CalledTag /> : away ? <AwayTag /> : null;
+    // "Not here" stays under the name (it doesn't come and go with the turns); "Called" lies over the avatar row.
+    const awayTag = away ? <AwayTag /> : null;
+    const calledTag = called ? <CalledTag /> : null;
     // The room for the badge goes right under the avatar: between it and the name where the name
     // is under it (compact and side seats), under the whole row where they sit side by side.
     const nameUnder = !small && (side || compact);
@@ -362,9 +387,10 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                     <View style={dim}>
                         <HandCount count={opponent.hand} size={sizes.stacks} />
                     </View>
+                    {calledTag}
                 </View>
                 {nameText}
-                {tag}
+                {awayTag}
                 {stacks}
             </View>
         );
@@ -376,7 +402,8 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                 <View className="items-center gap-0.5">
                     {avatarView}
                     {nameText}
-                    {tag}
+                    {awayTag}
+                    {calledTag}
                 </View>
                 {fan}
                 {stacks}
@@ -391,8 +418,9 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
                 <View className="flex-row items-center gap-1.5" style={badgeRoom}>
                     {avatarView}
                     {nameText}
+                    {calledTag}
                 </View>
-                {tag}
+                {awayTag}
                 <View className={`items-center gap-2 ${position === 'top' ? 'flex-row' : ''}`}>
                     {fan}
                     {stacks}
@@ -405,7 +433,8 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         <View className="items-center gap-0.5" style={{ width: sideWidth }}>
             {avatarView}
             {nameText}
-            {tag}
+            {awayTag}
+            {calledTag}
         </View>
     );
     if (layout === 'portrait') {

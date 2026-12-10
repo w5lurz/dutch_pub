@@ -15,13 +15,15 @@ export type SeatSpot = readonly [x: number, top: number];
  * Sideways with 5+ players: where each seat sits, in the order of `seatPositions` (clockwise from
  * the player after you). Around the table's rounded ends like at a real table: the first side seat
  * in the middle of the left end, the next one up in the top-left corner, then the top row, and the
- * same mirrored on the right. The top row's seats sit halfway between their neighbours.
+ * same mirrored on the right. The top row's seats sit halfway between their neighbours. With 8
+ * players the top row sits higher (0.06, was 0.085): on a phone its face-up cards reached down to
+ * the call banner and the turn pill (`GameTable` keeps it below the status bar).
  */
 export const WIDE_SPOTS: Record<number, readonly SeatSpot[]> = {
     4: [[0.11, 0.38], [0.33, 0.085], [0.67, 0.085], [0.89, 0.38]],
     5: [[0.11, 0.4], [0.2, 0.13], [0.5, 0.085], [0.8, 0.13], [0.89, 0.4]],
     6: [[0.11, 0.4], [0.155, 0.13], [0.35, 0.085], [0.65, 0.085], [0.845, 0.13], [0.89, 0.4]],
-    7: [[0.11, 0.4], [0.155, 0.13], [0.33, 0.085], [0.5, 0.085], [0.67, 0.085], [0.845, 0.13], [0.89, 0.4]],
+    7: [[0.11, 0.4], [0.155, 0.13], [0.33, 0.06], [0.5, 0.06], [0.67, 0.06], [0.845, 0.13], [0.89, 0.4]],
 };
 
 /**
