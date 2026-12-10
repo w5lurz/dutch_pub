@@ -1,0 +1,54 @@
+import type { Game } from '@dutch-pub/shared';
+
+import { BOT_NAMES, previewLamp, withPreviewParams } from '../devTable';
+
+const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
+const game = (): Game => ({
+    userCards: { hand: [], table: 3, tableFlipped: [] },
+    active: true,
+    opponents: { Julcsi: opponent(3), lacika: opponent(7), Bence: opponent(5) },
+    deck: 21,
+    laidCards: null,
+    burntCards: null,
+});
+
+describe('dev table URL parameters', () => {
+    it('fixes the lamp only for night or day', () => {
+        expect(previewLamp('night')).toBe('night');
+        expect(previewLamp('day')).toBe('day');
+        expect(previewLamp(undefined)).toBeUndefined();
+        expect(previewLamp('dark')).toBeUndefined();
+    });
+
+    it('empties the hands of the listed opponents only', () => {
+        const { opponents } = withPreviewParams(game(), { empty: '0,2' });
+        expect([opponents.Julcsi.hand, opponents.lacika.hand, opponents.Bence.hand]).toEqual([0, 7, 0]);
+    });
+
+    it('calls the first opponent (by the third) and puts them on turn', () => {
+        const called = withPreviewParams(game(), { call: 'other' });
+        expect(called.call).toEqual({ by: 'Bence', target: 'Julcsi' });
+        expect(called.active).toBe(false);
+        expect(Object.entries(called.opponents).filter(([, o]) => o.active).map(([name]) => name)).toEqual(['Julcsi']);
+    });
+
+    it('calls you by the first opponent: your turn, nobody else on turn', () => {
+        const called = withPreviewParams(game(), { call: 'you' });
+        expect(called.call).toEqual({ by: 'Julcsi', target: 'test' });
+        expect(called.active).toBe(true);
+        expect(Object.values(called.opponents).some(o => o.active)).toBe(false);
+    });
+
+    it('gives the opponents the bots\' long names, in seat order, the call following them', () => {
+        const named = withPreviewParams(game(), { names: 'bots', call: 'other', empty: '1' });
+        expect(Object.keys(named.opponents)).toEqual(BOT_NAMES.slice(0, 3));
+        expect(named.opponents[BOT_NAMES[1]].hand).toBe(0);
+        expect(named.call).toEqual({ by: BOT_NAMES[2], target: BOT_NAMES[0] });
+    });
+
+    it('changes nothing for unknown values', () => {
+        const plain = withPreviewParams(game(), { call: 'nobody', empty: '' });
+        expect(plain.call).toBeUndefined();
+        expect(plain.opponents).toEqual(game().opponents);
+    });
+});
