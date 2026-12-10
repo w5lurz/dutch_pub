@@ -6,6 +6,7 @@ export { Checkbox, type CheckboxProps } from './Checkbox';
 export { ChevronIcon } from './ChevronIcon';
 export { ChoiceRow, type ChoiceRowProps } from './ChoiceRow';
 export { ExpandIcon } from './ExpandIcon';
+export { HomeLink, type HomeLinkProps } from './HomeLink';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';
 export { KeyboardSpacer, useBottomBarPadding, type KeyboardSpacerProps } from './KeyboardSpacer';
 export { Screen, type ScreenProps } from './Screen';

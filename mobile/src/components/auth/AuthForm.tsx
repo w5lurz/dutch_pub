@@ -4,6 +4,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 
 import { AppLogo } from '@/components/icons';
+import { HomeLink } from '@/components/ui';
 
 export type AuthFormProps = {
     /** Heading above the fields, e.g. "Sign in to your account". */
@@ -30,10 +31,11 @@ export function AuthForm({ title, children, footer }: AuthFormProps) {
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="interactive"
             >
-                <View className="mb-6 flex-row items-center gap-3">
-                    <AppLogo size={40} />
+                {/* Logo and name lead home, as on a website. The logo is unlabelled: the link says "Home". */}
+                <HomeLink className="mb-6 flex-row items-center gap-3">
+                    <AppLogo size={40} accessibilityLabel="" />
                     <Text className="text-2xl font-semibold text-gray-900">{t('app.name')}</Text>
-                </View>
+                </HomeLink>
                 <View className="w-full max-w-md gap-4 rounded-lg border border-gray-200 bg-white p-6 shadow">
                     <Text accessibilityRole="header" className="text-xl font-bold text-gray-900">
                         {title}
