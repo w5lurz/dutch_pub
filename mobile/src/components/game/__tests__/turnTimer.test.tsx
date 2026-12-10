@@ -1,7 +1,8 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
 import { RoomSettingsFields } from '@/components/rooms/RoomSettingsFields';
+import { Seat } from '../Seat';
 import { TurnCountdown, useTurnSecondsLeft } from '../TurnCountdown';
 
 describe('useTurnSecondsLeft', () => {
@@ -52,6 +53,31 @@ describe('TurnCountdown', () => {
         expect(screen.getByTestId('turn-countdown')).not.toHaveStyle({ backgroundColor: '#dc2626' });
         await rerender(<TurnCountdown seconds={5} />);
         expect(screen.getByTestId('turn-countdown')).toHaveStyle({ backgroundColor: '#dc2626' });
+    });
+});
+
+describe('the countdown at a seat', () => {
+    const opponent = { hand: 3, table: 3, tableFlipped: [], active: true };
+    // Every seat layout: small (5+ players), top, compact top, side (upright and sideways).
+    const layouts = [
+        { position: 'left', layout: 'portrait', small: true },
+        { position: 'top', layout: 'portrait' },
+        { position: 'top', layout: 'wide', compact: true },
+        { position: 'left', layout: 'portrait' },
+        { position: 'right', layout: 'wide' },
+    ] as const;
+
+    it.each(layouts)('lies over the avatar, taking no room (%o): the seats around it stay put', async props => {
+        await render(<Seat name="anna" opponent={opponent} secondsLeft={12} {...props} />);
+        const badge = screen.getByTestId('avatar-badge');
+        expect(badge).toHaveStyle({ position: 'absolute' });
+        expect(within(badge).getByTestId('turn-countdown')).toBeTruthy();
+    });
+
+    it('is not shown off turn', async () => {
+        await render(<Seat name="anna" opponent={{ ...opponent, active: false }} secondsLeft={12} position="left" layout="portrait" small />);
+        expect(screen.queryByTestId('turn-countdown')).toBeNull();
+        expect(screen.queryByTestId('avatar-badge')).toBeNull();
     });
 });
 
