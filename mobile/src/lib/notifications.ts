@@ -79,20 +79,39 @@ export async function forgetPush(): Promise<void> {
 }
 
 /**
+ * Taps already handled, for the whole app run: a tap comes as an event and also stays the "last
+ * response", so a new subscription must not act on it again.
+ */
+const handledTaps = new Set<string>();
+
+/**
  * Calls `handler` with the data of a tapped notification (also the one that opened the app),
  * once per notification. Returns the unsubscribe.
  */
 export function onNotificationTap(handler: (data: Record<string, unknown>) => void): () => void {
     if (Platform.OS === 'web') return () => {};
-    const handled = new Set<string>();
     const handle = (response: Notifications.NotificationResponse | null) => {
         if (!response) return;
-        const id = response.notification.request.identifier;
-        if (handled.has(id)) return;
-        handled.add(id);
-        handler((response.notification.request.content.data ?? {}) as Record<string, unknown>);
+        const { notification } = response;
+        // Android fills the identifier from FCM's message id; the time is a fallback, so two
+        // taps without one don't count as the same.
+        const id = notification.request.identifier || `at-${notification.date}`;
+        if (handledTaps.has(id)) return;
+        handledTaps.add(id);
+        // Handled: not again as "the last response" (the docs' advice when a route is chosen from it).
+        try {
+            Notifications.clearLastNotificationResponse();
+        } catch {
+            // Not available: the handled set still stops a repeat.
+        }
+        handler((notification.request.content.data ?? {}) as Record<string, unknown>);
     };
-    Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
+    // The tap that opened the app (cold start). The sync call: the Async one is deprecated in SDK 58.
+    try {
+        handle(Notifications.getLastNotificationResponse());
+    } catch {
+        // Not available on this platform: only later taps.
+    }
     const subscription = Notifications.addNotificationResponseReceivedListener(handle);
     return () => subscription.remove();
 }

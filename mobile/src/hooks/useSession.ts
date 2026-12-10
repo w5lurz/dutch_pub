@@ -8,6 +8,7 @@ import { forgetPush } from '@/lib/notifications';
 import { endSession } from '@/lib/session';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch } from '@/store';
+import { setSessionRestored } from '@/store/generalSlice';
 import { setHasGoogle, setUser } from '@/store/userSlice';
 
 type Result = { ok: true } | { ok: false; message: string };
@@ -158,10 +159,14 @@ export function useSession() {
         reconnect();
     }, [dispatch, reconnect]);
 
-    /** On app start: if a token is stored, load the user it belongs to (refreshing an expired token first; or drop it). */
+    /**
+     * On app start: if a token is stored, load the user it belongs to (refreshing an expired token
+     * first; or drop it). Then says it is done (`sessionRestored`), whatever the outcome: a tapped
+     * notification waits for that before it opens its screen.
+     */
     const restoreSession = useCallback(async () => {
-        if (!(await getToken())) return;
         try {
+            if (!(await getToken())) return;
             const res = await api.getUser();
             if (res.ok) {
                 dispatch(setUser(await res.json()));
@@ -170,6 +175,8 @@ export function useSession() {
             }
         } catch {
             // Offline: keep the token and try again next start.
+        } finally {
+            dispatch(setSessionRestored());
         }
     }, [dispatch]);
 

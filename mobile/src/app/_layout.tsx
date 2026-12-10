@@ -20,15 +20,15 @@ import { useSession } from '@/hooks/useSession';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
 import { InviteLinks } from '@/providers/InviteLinks';
+import { NotificationTaps } from '@/providers/NotificationTaps';
 import { navigationTheme, useTheme } from '@/lib/theme';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
-import { initNotifications, onNotificationTap } from '@/lib/notifications';
+import { initNotifications } from '@/lib/notifications';
 import { initLampFlicker } from '@/lib/lampFlicker';
 import { initSounds } from '@/lib/sounds';
 import { SocketProvider } from '@/providers/SocketProvider';
-import { store, useAppDispatch, useAppSelector } from '@/store';
-import { openFriends, promptInvite } from '@/store/friendsSlice';
+import { store, useAppSelector } from '@/store';
 
 // The app is portrait; only the game screen unlocks the orientation while focused
 // (`useAnyOrientationWhileFocused`). app.json allows both (`"orientation": "default"`), so this
@@ -76,33 +76,6 @@ function InGameRedirect() {
     return null;
 }
 
-/**
- * Tapping a notification: a chat message opens that chat, an invitation the Play tab with the
- * invitation sheet (InvitedSheet), a friend request the Friends sheet (a "your turn" or "game
- * started" one opens the app, which goes to the game by itself; its table has no invitation for
- * you, so no sheet shows). Waits for the navigator.
- */
-function NotificationTaps() {
-    const router = useRouter();
-    const dispatch = useAppDispatch();
-    const navigationReady = !!useRootNavigationState()?.key;
-    useEffect(() => {
-        if (!navigationReady) return;
-        return onNotificationTap(data => {
-            if (typeof data.chatWith === 'string') router.push({ pathname: '/chat/[username]', params: { username: data.chatWith } });
-            else if (data.roomId !== undefined) {
-                router.navigate('/play');
-                if (typeof data.roomId === 'number') dispatch(promptInvite(data.roomId));
-            }
-            else if (typeof data.friendRequest === 'string') {
-                router.navigate('/play');
-                dispatch(openFriends());
-            }
-        });
-    }, [navigationReady, router, dispatch]);
-    return null;
-}
-
 function RootLayout() {
     const colors = useTheme();
     const { t } = useTranslation();
@@ -115,6 +88,7 @@ function RootLayout() {
                         <RestoreSession />
                         <GameSync />
                         <InGameRedirect />
+                        {/* After GameSync: its clearing on a new user must run before a tap's sheet opens. */}
                         <NotificationTaps />
                         <InviteLinks />
                         <WarningSheet />

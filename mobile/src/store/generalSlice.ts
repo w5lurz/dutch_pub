@@ -5,6 +5,7 @@ const initialState: GeneralState = {
     toast: null,
     lastGameEnd: null,
     winner: null,
+    sessionRestored: false,
 };
 
 const generalSlice = createSlice({
@@ -22,8 +23,12 @@ const generalSlice = createSlice({
         setWinner(state, action: PayloadAction<string | null>) {
             state.winner = action.payload;
         },
+        /** The app start's session restore is done (with or without a user). */
+        setSessionRestored(state) {
+            state.sessionRestored = true;
+        },
     },
 });
 
-export const { setToast, setLastGameEnd, setWinner } = generalSlice.actions;
+export const { setToast, setLastGameEnd, setWinner, setSessionRestored } = generalSlice.actions;
 export default generalSlice.reducer;

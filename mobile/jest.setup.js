@@ -27,6 +27,10 @@ jest.mock('expo-notifications', () => ({
     requestPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted', canAskAgain: true })),
     getExpoPushTokenAsync: jest.fn(() => Promise.resolve({ type: 'expo', data: 'ExponentPushToken[test]' })),
     dismissAllNotificationsAsync: jest.fn(() => Promise.resolve()),
+    // No tapped notification unless a test says so.
+    getLastNotificationResponse: jest.fn(() => null),
+    clearLastNotificationResponse: jest.fn(),
+    addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
     AndroidImportance: { HIGH: 6 },
 }));
 
