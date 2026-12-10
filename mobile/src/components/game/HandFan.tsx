@@ -4,6 +4,7 @@ import i18n from '@/i18n';
 import { useCardSize, type CardSize } from './cardSize';
 import { PlayingCard } from './PlayingCard';
 import { Rotated } from './Rotated';
+import { useTableTheme } from './tableTheme';
 
 /** Share of a card back that the next one leaves visible in a normal fan. */
 const STEP = 0.4;
@@ -46,16 +47,19 @@ const FAN_DEG_PER_CARD = 4;
  * like at a real table. With more cards than fit (`fit`), the fan is squeezed to a fixed
  * width and "×N" says the count. The backs are tilted on a small arc, mirrored compared to
  * your own hand: the opponent holds them facing themselves, so the middle of the fan is
- * nearest the table centre.
+ * nearest the table centre. No cards: "No cards" on a label pill like the names', so it reads on
+ * the night table too.
  */
 export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: HandFanProps) {
 	const { width: cardWidth, height: cardHeight } = useCardSize(size);
 	const fan = handFanLayout(count, cardWidth, fit);
 	const label = i18n.t('game.cardsInHand', { count });
+	const { labelStyle } = useTableTheme();
 
 	if (fan.drawn === 0) {
 		return (
-			<Text accessibilityLabel={label} className="text-xs text-gray-500">
+			// gray-700: dark by day, light at night (the table's palette); gray-500 was the same mid-grey on both.
+			<Text accessibilityLabel={label} className="text-xs text-gray-700" style={labelStyle}>
 				{i18n.t('game.noCards')}
 			</Text>
 		);

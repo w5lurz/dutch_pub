@@ -7,6 +7,7 @@ import { HandFan } from '../HandFan';
 import { PlayerBoard } from '../PlayerBoard';
 import { PlayingCard } from '../PlayingCard';
 import { Seat } from '../Seat';
+import { TABLE_THEMES, TableThemeProvider } from '../tableTheme';
 
 const card = (value: number, color = 'hearts', name = String(value)): TCard => ({ name, value, color });
 
@@ -58,6 +59,18 @@ describe('HandFan', () => {
         await render(<HandFan count={0} />);
         expect(screen.getByText('No cards')).toBeTruthy();
         expect(screen.getByLabelText('0 cards in hand')).toBeTruthy();
+    });
+
+    it.each(['day', 'night'] as const)('writes "No cards" on the label pill of the %s table, in its readable grey', async mode => {
+        await render(
+            <TableThemeProvider mode={mode}>
+                <HandFan count={0} />
+            </TableThemeProvider>,
+        );
+        const text = screen.getByText('No cards');
+        expect(text).toHaveStyle({ backgroundColor: TABLE_THEMES[mode].labelStyle.backgroundColor });
+        // gray-700 of the table's palette: dark by day, light at night (gray-500 was mid-grey on both).
+        expect(text.props.className).toContain('text-gray-700');
     });
 });
 
