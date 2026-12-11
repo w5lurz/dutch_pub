@@ -251,6 +251,7 @@ const en = {
             felt: 'Green felt',
             oilcloth: 'Kitchen oilcloth',
             oilclothFlowers: 'Oilcloth with flowers',
+            pubWood: 'Old pub table',
         },
         roomBack: 'Same as the table',
         backs: {

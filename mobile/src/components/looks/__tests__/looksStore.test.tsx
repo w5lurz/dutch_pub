@@ -74,7 +74,11 @@ describe('LooksStore', () => {
         const tile = screen.getByTestId('look-table-oilclothFlowers');
         expect(tile.props.accessibilityLabel).toBe('Oilcloth with flowers');
         expect(tile.props.accessibilityHint).toBe('Paid · Free during the test');
-        expect(screen.getByText('Paid · Free during the test')).toBeTruthy();
+        const pub = screen.getByTestId('look-table-pubWood');
+        expect(pub.props.accessibilityLabel).toBe('Old pub table');
+        expect(pub.props.accessibilityHint).toBe('Paid · Free during the test');
+        // One note under each paid look.
+        expect(screen.getAllByText('Paid · Free during the test')).toHaveLength(2);
         await fireEvent.press(tile);
         expect(setLooksApi).toHaveBeenCalledWith({ tableSkin: 'oilclothFlowers' });
     });
@@ -85,6 +89,7 @@ describe('LooksStore', () => {
         await show(anna);
         await waitFor(() => expect(screen.getByText('Games finished: 12')).toBeTruthy());
         expect(screen.getByRole('radio', { name: 'Oilcloth with flowers, locked: Locked' }).props.accessibilityHint).toBe('Paid');
+        expect(screen.getByRole('radio', { name: 'Old pub table, locked: Locked' }).props.accessibilityHint).toBe('Paid');
         expect(screen.getByRole('radio', { name: 'Kitchen oilcloth' })).toBeTruthy();
     });
 

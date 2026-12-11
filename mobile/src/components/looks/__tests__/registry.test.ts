@@ -51,6 +51,7 @@ describe('looks registry', () => {
         }
         expect(i18n.t(TABLE_SKINS.oilcloth.nameKey)).toBe('Kitchen oilcloth');
         expect(i18n.t(TABLE_SKINS.oilclothFlowers.nameKey)).toBe('Oilcloth with flowers');
+        expect(i18n.t(TABLE_SKINS.pubWood.nameKey)).toBe('Old pub table');
         expect(i18n.t(CARD_BACKS.charcoal.nameKey)).toBe('Charcoal lattice');
     });
 
@@ -70,6 +71,7 @@ describe('looks registry', () => {
         expect(TABLE_SKINS.felt.decor.visitors).toBe(false);
         expect(TABLE_SKINS.oilcloth.decor.visitors).toBe(false);
         expect(TABLE_SKINS.oilclothFlowers.decor.visitors).toBe(false);
+        expect(TABLE_SKINS.pubWood.decor.visitors).toBe(false);
     });
 
     it('the generated pictures exist and stay small', () => {
@@ -81,6 +83,8 @@ describe('looks registry', () => {
             ['table-oilcloth-portrait.jpg', 300],
             ['table-oilcloth-flowers.jpg', 300],
             ['table-oilcloth-flowers-portrait.jpg', 300],
+            ['table-pubwood.jpg', 300],
+            ['table-pubwood-portrait.jpg', 300],
             ['back-holland-pub.png', 80],
             // The lattice backs: plain patterns, a few KB each.
             ['back-red.png', 20],
@@ -165,6 +169,7 @@ describe('label contrast on every table (WCAG AA, 4.5:1)', () => {
         expect(TABLE_SKINS.felt.modes.day.paletteClass).toBe('night-palette');
         expect(TABLE_SKINS.oilcloth.modes.day.paletteClass).toBe('light-palette');
         expect(TABLE_SKINS.oilclothFlowers.modes.day.paletteClass).toBe('light-palette');
+        expect(TABLE_SKINS.pubWood.modes.day.paletteClass).toBe('night-palette');
         for (const skin of TABLE_SKIN_LIST) expect(skin.modes.night.paletteClass).toBe('night-palette');
     });
 });

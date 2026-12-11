@@ -250,6 +250,7 @@ const es: Translation = {
             felt: 'Tapete verde',
             oilcloth: 'Hule de cocina',
             oilclothFlowers: 'Hule de flores',
+            pubWood: 'Vieja mesa de bar',
         },
         roomBack: 'Como la mesa',
         backs: {

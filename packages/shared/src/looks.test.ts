@@ -59,13 +59,14 @@ describe('looks', () => {
         // 10 games: the first release; the paid looks only while they are free.
         expect(unlockedLooks(progress(10))).toEqual({ tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
         expect(unlockedLooks(progress(10, 0, true))).toEqual({ tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
-        expect(unlockedLooks(progress(0, 0, true)).tables).toEqual(['garden', 'oilclothFlowers']);
+        expect(unlockedLooks(progress(0, 0, true)).tables).toEqual(['garden', 'oilclothFlowers', 'pubWood']);
     });
 
     it('flags every look after the first release as paid', () => {
         const firstRelease = ['garden', 'felt', 'oilcloth'];
         for (const id of TABLE_SKIN_IDS.filter(id => !firstRelease.includes(id))) expect(TABLE_SKIN_UNLOCKS[id]).toBe('paid');
         expect(TABLE_SKIN_UNLOCKS.oilclothFlowers).toBe('paid');
+        expect(TABLE_SKIN_UNLOCKS.pubWood).toBe('paid');
         // Ids are saved in user_profiles.table_skin (VARCHAR(32)).
         for (const id of TABLE_SKIN_IDS) expect(id.length).toBeLessThanOrEqual(32);
     });

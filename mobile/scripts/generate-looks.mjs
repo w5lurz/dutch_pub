@@ -331,6 +331,235 @@ async function drawAll({ logo, colors }) {
     };
 
     /**
+     * An old pub table: worn brown planks along the table's long side (in both layouts: the same
+     * table, turned like the garden photo), with soft grain, a few knots, dark seams and butt
+     * joints, scratches and faint rings left by glasses. The grain is kept low in contrast on
+     * purpose: cards, the dark backs and the name pills must stay easy to see on it. Drawn
+     * lengthwise, then turned for the portrait picture. An even surface: the app covers the screen
+     * with it (cut, never stretched).
+     */
+    const pubWood = (width, height, seed) => {
+        const random = seeded(seed);
+        const portrait = height > width;
+        const [long, short] = portrait ? [height, width] : [width, height];
+        const [canvas, ctx] = canvasOf(long, short);
+
+        // Smooth value noise on a seeded lattice (no library in the page): fbm of a few octaves.
+        const lattice = Float32Array.from({ length: 256 * 256 }, () => random());
+        const smooth = t => t * t * (3 - 2 * t);
+        const noise = (x, y) => {
+            const xi = Math.floor(x);
+            const yi = Math.floor(y);
+            const fx = smooth(x - xi);
+            const fy = smooth(y - yi);
+            const at = (i, j) => lattice[((j & 255) << 8) | (i & 255)];
+            const top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * fx;
+            const bottom = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * fx;
+            return top + (bottom - top) * fy;
+        };
+        const fbm = (x, y) => (noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1) * 0.28 + noise(x * 4.3, y * 4.3) * 0.17) - 0.5;
+
+        // Planks across the short side, a little uneven in width, each its own brown; some are
+        // two boards meeting at a butt joint (staggered, so the table doesn't read as stripes).
+        const count = 6;
+        const planks = [];
+        let edge = 0;
+        for (let i = 0; i < count; i++) {
+            const size = i === count - 1 ? short - edge : Math.round((short / count) * (0.9 + random() * 0.2));
+            const tone = 0.86 + random() * 0.28;
+            const joint = random() < 0.5 ? Math.round(long * (0.18 + random() * 0.64)) : null;
+            planks.push({
+                top: edge,
+                size,
+                base: [98 * tone, 66 * tone, 44 * tone],
+                // The grain's own course per board (and per piece, either side of a joint).
+                offset: [random() * 1000, random() * 1000],
+                period: 13 + random() * 7,
+                // A gentle arch (flat-sawn "cathedral" grain) on some boards, none on others.
+                arch: random() < 0.6 ? (random() - 0.5) * 0.9 : 0,
+                archAt: long * (0.2 + random() * 0.6),
+                joint,
+            });
+            edge += size;
+        }
+        // A few knots, each in a board, not on its edge or a joint.
+        const knots = [];
+        while (knots.length < 4) {
+            const plank = planks[Math.floor(random() * count)];
+            const knot = {
+                plank,
+                x: long * (0.08 + random() * 0.84),
+                y: plank.top + plank.size * (0.3 + random() * 0.4),
+                r: 7 + random() * 6,
+            };
+            // A knot by a joint would sit among its nails: draw another.
+            if (plank.joint === null || Math.abs(knot.x - plank.joint) > 70) knots.push(knot);
+        }
+
+        const image = ctx.createImageData(long, short);
+        const data = image.data;
+        for (const plank of planks) {
+            const own = knots.filter(knot => knot.plank === plank);
+            for (let y = plank.top; y < plank.top + plank.size; y++) {
+                const local = y - plank.top;
+                for (let x = 0; x < long; x++) {
+                    const piece = plank.joint !== null && x >= plank.joint ? 1 : 0;
+                    const ox = plank.offset[piece];
+                    // Where the grain lines run: across the board, warped by slow noise, arched.
+                    const along = (x - plank.archAt) / long;
+                    let g = local + fbm(ox + x / 300, local / 50) * 38 + plank.arch * along * along * long * 0.35;
+                    // Knots: the lines fold into eyes around them (a non-monotonic bend).
+                    for (const knot of own) {
+                        const dx = (x - knot.x) / (knot.r * 4.5);
+                        const dy = y - knot.y;
+                        g -= knot.r * 2.2 * Math.exp(-dx * dx) * Math.tanh(dy / (knot.r * 1.1));
+                    }
+                    // Rings of uneven width (a slow wobble in the count), each a soft darker band
+                    // (latewood) fading into the lighter earlywood, never a ruled line.
+                    const rings = g / plank.period + fbm(ox + 3 + x / 400, g / 60) * 1.6;
+                    const ring = rings - Math.floor(rings);
+                    const late = Math.max(0, 1 - Math.abs(ring - 0.8) / 0.22);
+                    const strength = 0.55 + noise(ox + x / 300, Math.floor(rings) * 0.37) * 0.6;
+                    // Pores: long thin streaks along the board.
+                    const pore = noise(ox + x / 55, local / 1.6) - 0.5;
+                    // Broad lighter and darker streaks that follow the grain (figure).
+                    const figure = noise(ox + 11 + x / 380, g / 26) - 0.5;
+                    // Slow tone changes along the board (old wood, not a print).
+                    const drift = fbm(ox * 0.3 + x / 500, local / 160 + 7);
+                    let light = 1 + drift * 0.16 + figure * 0.12 - late * late * (3 - 2 * late) * 0.13 * strength + pore * 0.06;
+                    for (const knot of own) {
+                        const kx = (x - knot.x) / 1.6;
+                        const ky = y - knot.y;
+                        const d = Math.sqrt(kx * kx + ky * ky) / knot.r;
+                        // The knot itself: a dark core with a crisp rim, a softer shadow around it.
+                        if (d < 1.8) {
+                            const core = Math.max(0, Math.min(1, (1 - d) / 0.25));
+                            const halo = 1 - d / 1.8;
+                            light *= 1 - 0.3 * core - 0.2 * halo * halo - (d > 1 && d < 1.15 ? 0.07 : 0);
+                        }
+                    }
+                    // The boards' worn, rounded edges hold a little more dirt.
+                    light *= 1 - 0.12 * Math.exp(-Math.min(local, plank.size - 1 - local) / 5);
+                    const i = (y * long + x) * 4;
+                    data[i] = plank.base[0] * light;
+                    data[i + 1] = plank.base[1] * light;
+                    data[i + 2] = plank.base[2] * light;
+                    data[i + 3] = 255;
+                }
+            }
+        }
+        ctx.putImageData(image, 0, 0);
+
+        // Wear: lighter, polished patches where elbows and glasses slide; grime toward the seams.
+        ctx.globalCompositeOperation = 'soft-light';
+        mottle(ctx, long, short, 8, 0.1, random);
+        ctx.globalCompositeOperation = 'source-over';
+        // The seams: a dark gap with a faint lit edge below it; joints across a board, with two nails.
+        for (const plank of planks) {
+            if (plank.top > 0) {
+                const shade = ctx.createLinearGradient(0, plank.top - 6, 0, plank.top + 6);
+                shade.addColorStop(0, 'rgba(25, 12, 4, 0)');
+                shade.addColorStop(0.5, 'rgba(25, 12, 4, 0.22)');
+                shade.addColorStop(1, 'rgba(25, 12, 4, 0)');
+                ctx.fillStyle = shade;
+                ctx.fillRect(0, plank.top - 6, long, 12);
+                ctx.fillStyle = 'rgba(18, 9, 3, 0.8)';
+                ctx.fillRect(0, plank.top - 1, long, 2.5);
+                ctx.fillStyle = 'rgba(190, 140, 95, 0.16)';
+                ctx.fillRect(0, plank.top + 1.5, long, 1);
+            }
+            if (plank.joint !== null) {
+                ctx.fillStyle = 'rgba(18, 9, 3, 0.75)';
+                ctx.fillRect(plank.joint - 1, plank.top, 2, plank.size);
+                ctx.fillStyle = 'rgba(190, 140, 95, 0.14)';
+                ctx.fillRect(plank.joint + 1, plank.top, 1, plank.size);
+                for (const side of [-1, 1]) {
+                    for (const at of [0.28, 0.72]) {
+                        ctx.fillStyle = 'rgba(28, 22, 18, 0.7)';
+                        ctx.beginPath();
+                        ctx.arc(plank.joint + side * 9, plank.top + plank.size * at, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+        // Scratches: short, faint, mostly along the grain.
+        for (let i = 0; i < 90; i++) {
+            const x = random() * long;
+            const y = random() * short;
+            const angle = (random() - 0.5) * (random() < 0.8 ? 0.5 : 3);
+            const length = 12 + random() * 60;
+            ctx.strokeStyle = random() < 0.7 ? `rgba(215, 170, 125, ${0.05 + random() * 0.08})` : `rgba(20, 10, 4, ${0.08 + random() * 0.08})`;
+            ctx.lineWidth = 0.6 + random() * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.quadraticCurveTo(x + Math.cos(angle) * length * 0.5, y + Math.sin(angle) * length * 0.5 + (random() - 0.5) * 4, x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+            ctx.stroke();
+        }
+        // Rings left by wet glasses: faint and soaked in (blurred), often only part of a circle,
+        // sometimes two overlapping, with a hint of the stain inside.
+        ctx.filter = 'blur(1.4px)';
+        for (let i = 0; i < 5; i++) {
+            const x = long * (0.08 + random() * 0.84);
+            const y = short * (0.1 + random() * 0.8);
+            const r = short * (0.035 + random() * 0.02);
+            for (let k = 0; k < (random() < 0.4 ? 2 : 1); k++) {
+                const cx = x + k * r * 0.5;
+                const cy = y + k * r * 0.3;
+                const start = random() * Math.PI * 2;
+                const sweep = Math.PI * (1.3 + random() * 0.7);
+                ctx.fillStyle = 'rgba(30, 14, 4, 0.035)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = `rgba(30, 14, 4, ${0.14 + random() * 0.08})`;
+                ctx.lineWidth = 2 + random() * 1.5;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, start, start + sweep);
+                ctx.stroke();
+            }
+        }
+        ctx.filter = 'none';
+        // Two old cigarette burns (there is an ashtray on the table): a soft scorch, a darker core.
+        for (let i = 0; i < 2; i++) {
+            const x = long * (0.1 + random() * 0.8);
+            const y = short * (0.1 + random() * 0.8);
+            const angle = (random() - 0.5) * 0.8;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.filter = 'blur(2.5px)';
+            ctx.fillStyle = 'rgba(32, 15, 5, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 17, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.filter = 'blur(0.8px)';
+            ctx.fillStyle = 'rgba(20, 9, 3, 0.4)';
+            ctx.beginPath();
+            ctx.ellipse(2, 0, 10, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.filter = 'none';
+        // Old varnish: a faint warm sheen from the top left, a little darker far from it.
+        const sheen = ctx.createLinearGradient(0, 0, long, short);
+        sheen.addColorStop(0, 'rgba(255, 220, 170, 0.07)');
+        sheen.addColorStop(0.55, 'rgba(255, 220, 170, 0)');
+        sheen.addColorStop(1, 'rgba(10, 4, 0, 0.1)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, long, short);
+        grain(ctx, long, short, 3, random);
+
+        if (!portrait) return canvas.toDataURL('image/jpeg', 0.8);
+        // Turned a quarter: the planks run along the portrait picture's long side.
+        const [turned, tctx] = canvasOf(width, height);
+        tctx.translate(width, 0);
+        tctx.rotate(Math.PI / 2);
+        tctx.drawImage(canvas, 0, 0);
+        return turned.toDataURL('image/jpeg', 0.8);
+    };
+
+    /**
      * The Holland Pub card back: the app's lettering in an oval on a slate field with a fine
      * lattice, inside the white paper border every back has (the same 240 x 336 card as the SVG
      * backs, drawn 1.25x for sharp small cards). Transparent outside the rounded card.
@@ -403,6 +632,8 @@ async function drawAll({ logo, colors }) {
         'table-oilcloth-portrait.jpg': oilcloth(741, 1200, 22),
         'table-oilcloth-flowers.jpg': oilcloth(1200, 741, 23, { flowers: true }),
         'table-oilcloth-flowers-portrait.jpg': oilcloth(741, 1200, 24, { flowers: true }),
+        'table-pubwood.jpg': pubWood(1200, 741, 31),
+        'table-pubwood-portrait.jpg': pubWood(741, 1200, 32),
         'back-holland-pub.png': await hollandPubBack(),
         ...lattices,
     };

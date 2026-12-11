@@ -249,6 +249,7 @@ const de: Translation = {
             felt: 'Grüner Filz',
             oilcloth: 'Küchenwachstuch',
             oilclothFlowers: 'Geblümtes Wachstuch',
+            pubWood: 'Alter Kneipentisch',
         },
         roomBack: 'Wie der Tisch',
         backs: {
