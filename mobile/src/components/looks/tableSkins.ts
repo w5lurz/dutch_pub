@@ -168,6 +168,22 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         // (lightest), and the flowers' small yellow centres.
         tones: ['#c98682', '#eec2bf', '#fffdf4', '#bca196'],
     },
+    // An old pub's table: worn brown planks with soft grain, knots and glass rings (scripts/generate-looks.mjs).
+    pubWood: {
+        id: 'pubWood',
+        nameKey: 'looks.tables.pubWood',
+        background: {
+            wide: require('../../../assets/images/looks/table-pubwood.jpg'),
+            portrait: require('../../../assets/images/looks/table-pubwood-portrait.jpg'),
+            fit: 'cover',
+        },
+        // Dark wood: light text on dark pills by day too, like the felt.
+        modes: { day: DARK_TABLE_DAY, night: NIGHT },
+        // Indoors: no bees or frisbees; the cans and the ashtray belong in a pub.
+        decor: { visitors: false, cans: true, ashtray: true },
+        // Sampled from its JPGs: the seams and knots (darkest), a typical board, the lightest grain.
+        tones: ['#29160b', '#61432d', '#76533b'],
+    },
 };
 
 /** The skin for `id`; an unknown id (a newer app's, a removed one) or none: the default (garden). */

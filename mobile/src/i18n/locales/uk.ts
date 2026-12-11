@@ -250,6 +250,7 @@ const uk: Translation = {
             felt: 'Зелене сукно',
             oilcloth: 'Кухонна клейонка',
             oilclothFlowers: 'Клейонка з квітами',
+            pubWood: 'Старий стіл з пабу',
         },
         roomBack: 'Як у столу',
         backs: {

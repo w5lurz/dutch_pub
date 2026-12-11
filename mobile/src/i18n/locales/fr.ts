@@ -249,6 +249,7 @@ const fr: Translation = {
             felt: 'Tapis vert',
             oilcloth: 'Toile cirée',
             oilclothFlowers: 'Toile cirée fleurie',
+            pubWood: 'Vieille table de bistrot',
         },
         roomBack: 'Comme la table',
         backs: {
