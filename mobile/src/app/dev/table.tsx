@@ -36,8 +36,8 @@ import { faceUpChoice } from '@/components/game/faceUpPick';
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
  * bots' long names (`withPreviewParams`). `faceUpPick=same` / `mixed`: nothing fits your face-up cards, the choice
  * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
- * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours; `bg=http://…/table-felt-shaped`
- * another picture for the table, e.g. the shaped previews served locally (lib/devTable.ts).
+ * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours; `bg=http://…/table-felt`
+ * another picture for the table, e.g. a new version being tried, served locally (lib/devTable.ts).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;

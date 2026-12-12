@@ -86,16 +86,19 @@ export type TableSkin = {
     /** i18n key of its name. */
     nameKey: `looks.tables.${TableSkinId}`;
     /**
-     * The picture, one per layout. `stretch`: fitted to the screen exactly (a table with an edge,
-     * like the garden photo: nothing round near the edges, it gets a little out of shape);
-     * `cover`: an even pattern scaled to fill the screen, the overflow cut off (round details stay round).
+     * The picture, one per layout. `stretch`: fitted to the screen exactly (a table with an edge
+     * and the floor around it, like the garden photo: the table always fills the screen the same
+     * way, so the seats land on it; it gets a little out of shape); `cover`: an even pattern scaled
+     * to fill the screen, the overflow cut off (round details stay round). Every skin is a table
+     * now (`stretch`); `cover` is kept for an even pattern.
      */
     background: { wide: ImageSourcePropType; portrait: ImageSourcePropType; fit: 'stretch' | 'cover' };
     modes: Record<TableMode, TableTheme>;
     decor: TableDecor;
     /**
-     * The darkest and lightest colours of the picture (where labels may lie): the contrast test
-     * checks every label against each, and the store shows the first one until the picture loads.
+     * The darkest and lightest colours of the picture where labels may lie, the floor around the
+     * table included (a seat's name can lie on it): the contrast test checks every label against
+     * each, and the store shows the first one (the floor at the picture's edge) until it loads.
      */
     tones: readonly string[];
 };
@@ -122,7 +125,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         // Dark grass, light grass, the white table.
         tones: ['#2e4b1f', '#7fa65c', '#f4f4f2'],
     },
-    // Green card-room baize with a wooden rail (scripts/generate-looks.mjs).
+    // A poker table, shaped like a folding poker top (a rectangle with big rounded corners): green
+    // baize inside a padded black rail, on a wine-red card-room carpet (scripts/generate-looks.mjs).
     felt: {
         id: 'felt',
         nameKey: 'looks.tables.felt',
@@ -134,55 +138,60 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         modes: { day: DARK_TABLE_DAY, night: NIGHT },
         // Indoors: no bees or frisbees.
         decor: { visitors: false, cans: true, ashtray: true },
-        // The rail, the shaded felt by it, the lightest felt.
-        tones: ['#2a190d', '#163d24', '#2f7a4c'],
+        // Sampled from its JPGs: the carpet (darkest, lightest), the rail (darkest, its lit ridge),
+        // the shaded felt by the rail, the lightest felt.
+        tones: ['#1e0a0c', '#381e21', '#161413', '#4e4442', '#163d24', '#2f7a4c'],
     },
-    // Pale red-and-white gingham oilcloth on a kitchen table, plain so the cards stand out
-    // (scripts/generate-looks.mjs).
+    // Pale red-and-white gingham oilcloth on a kitchen table in the garden table's shape, plain so
+    // the cards stand out, on a Delft-style tiled kitchen floor (scripts/generate-looks.mjs).
     oilcloth: {
         id: 'oilcloth',
         nameKey: 'looks.tables.oilcloth',
         background: {
             wide: require('../../../assets/images/looks/table-oilcloth.jpg'),
             portrait: require('../../../assets/images/looks/table-oilcloth-portrait.jpg'),
-            fit: 'cover',
+            fit: 'stretch',
         },
         modes: OILCLOTH_MODES,
         decor: { visitors: false, cans: true, ashtray: true },
-        // The darker (double red) squares, the light red bands, the white squares (gloss and grain
-        // included: the shaded corner's darkest, the lit corner's lightest).
-        tones: ['#c98682', '#eec2bf', '#fff9f2'],
+        // The Delft tiles (darkest, lightest; sampled from its JPGs), the darker (double red)
+        // squares, the light red bands, the white squares (gloss and grain included: the shaded
+        // corner's darkest, the lit corner's lightest).
+        tones: ['#454954', '#9c968a', '#c98682', '#eec2bf', '#fff9f2'],
     },
-    // The same oilcloth with small white flowers on every other darker square (scripts/generate-looks.mjs).
+    // The same oilcloth and Delft floor with small white flowers on every other darker square
+    // (scripts/generate-looks.mjs).
     oilclothFlowers: {
         id: 'oilclothFlowers',
         nameKey: 'looks.tables.oilclothFlowers',
         background: {
             wide: require('../../../assets/images/looks/table-oilcloth-flowers.jpg'),
             portrait: require('../../../assets/images/looks/table-oilcloth-flowers-portrait.jpg'),
-            fit: 'cover',
+            fit: 'stretch',
         },
         modes: OILCLOTH_MODES,
         decor: { visitors: false, cans: true, ashtray: true },
-        // Sampled from its JPGs: the darker squares, the light bands, the white squares and petals
-        // (lightest), and the flowers' small yellow centres.
-        tones: ['#c98682', '#eec2bf', '#fffdf4', '#bca196'],
+        // Sampled from its JPGs: the Delft tiles (darkest, lightest), the darker squares, the
+        // light bands, the white squares and petals (lightest), and the flowers' small yellow centres.
+        tones: ['#454954', '#9c968a', '#c98682', '#eec2bf', '#fffdf4', '#bca196'],
     },
-    // An old pub's table: worn brown planks with soft grain, knots and glass rings (scripts/generate-looks.mjs).
+    // An old pub's table: a square-cornered top of worn brown planks with soft grain, knots and
+    // glass rings, on dark flagstones (scripts/generate-looks.mjs).
     pubWood: {
         id: 'pubWood',
         nameKey: 'looks.tables.pubWood',
         background: {
             wide: require('../../../assets/images/looks/table-pubwood.jpg'),
             portrait: require('../../../assets/images/looks/table-pubwood-portrait.jpg'),
-            fit: 'cover',
+            fit: 'stretch',
         },
         // Dark wood: light text on dark pills by day too, like the felt.
         modes: { day: DARK_TABLE_DAY, night: NIGHT },
         // Indoors: no bees or frisbees; the cans and the ashtray belong in a pub.
         decor: { visitors: false, cans: true, ashtray: true },
-        // Sampled from its JPGs: the seams and knots (darkest), a typical board, the lightest grain.
-        tones: ['#29160b', '#61432d', '#76533b'],
+        // Sampled from its JPGs: the flagstones (darkest, lightest), the seams and knots (darkest),
+        // a typical board, the lightest grain.
+        tones: ['#0c0a06', '#47413b', '#29160b', '#61432d', '#76533b'],
     },
 };
 

@@ -38,8 +38,8 @@ export function previewSkin(skin?: string): TableSkinId | undefined {
 }
 
 /**
- * A table picture to try instead of the skin's own for `?bg=`, e.g. the shaped-table previews
- * (assets/images/looks/preview/) served by a local static server: `<bg>.jpg` for the wide layout,
+ * A table picture to try instead of the skin's own for `?bg=`, e.g. a new version from
+ * scripts/generate-looks.mjs served by a local static server: `<bg>.jpg` for the wide layout,
  * `<bg>-portrait.jpg` for portrait, stretched to the screen like the garden photo. Loaded by URL,
  * so pictures that are only being tried never end up in the app's bundle. Undefined without it.
  */
