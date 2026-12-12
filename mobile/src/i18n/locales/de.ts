@@ -1,7 +1,7 @@
 import type { Translation } from './en';
 
 // Deutsch. Begriffe: Raum, Besitzer, Gast, Stapel (Nachziehstapel), abgelegte Karten, verbrannte
-// Karten, Hand, offene / verdeckte Karten, Zauberkarte, Ärgerkarte. Du-Form.
+// Karten, Hand, offene / verdeckte Karten, Zauberkarte, fiese Karte (die 9, Fiesling). Du-Form.
 const de: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
@@ -89,7 +89,7 @@ const de: Translation = {
             flipped: '<b>Offene Karten</b> – 3 Karten offen vor dir auf dem Tisch: Alle sehen sie; du spielst sie, sobald deine Hand leer ist',
             table: '<b>Verdeckte Karten</b> – 3 Karten darunter, verdeckt: Niemand sieht sie; du spielst sie zuletzt, blind',
             layingTitle: 'Eine Karte ablegen',
-            laying: 'Jede Karte hat einen Wert; manche sind Zauberkarten, und es gibt eine Ärgerkarte. Die Grundregel: Leg eine Karte, die mindestens so hoch ist wie die zuletzt abgelegte.',
+            laying: 'Jede Karte hat einen Wert; manche sind Zauberkarten, und es gibt eine fiese Karte, den Fiesling. Die Grundregel: Leg eine Karte, die mindestens so hoch ist wie die zuletzt abgelegte.',
             rulesTitle: 'Grundregeln',
             ruleMustPlace: 'Wenn du eine Karte legen kannst, musst du es tun.',
             ruleFourBurn: 'Liegen 4 Karten gleichen Werts übereinander, wird der ganze Stapel verbrannt.',
@@ -104,12 +104,12 @@ const de: Translation = {
             title: 'Karten',
             intro: 'Hier findest du die Beschreibung der Karten im Spiel.',
             magicTitle: 'Zauberkarten',
-            startOver: '<b>2 - Neustart</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf die Ärgerkarte. Auf sie passt jede Karte.',
-            mirror: '<b>8 - Spiegel</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf die Ärgerkarte. Ihr Wert ist der Wert der vorigen Karte. War die vorige Karte auch eine 8, zählt die Karte davor. Es gilt die Grundregel: Auf die 8 passt nur eine Karte mit mindestens ihrem berechneten Wert.',
-            clearAll: '<b>10 - Alles weg</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf die Ärgerkarte. Räumt die abgelegten Karten ab, alle kommen zu den verbrannten Karten. Du bist noch mal dran!',
-            callNext: '<b>Ass (14) - Aufruf</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf die Ärgerkarte. Der nächste Spieler muss eine Zauberkarte darauf legen – auf sie passt also nur eine Zauberkarte.',
-            teaseTitle: 'Ärgerkarte',
-            youLose: '<b>9 - Verloren</b> - Passt auf jede Karte mit höchstens dem Wert 7. Auf sie passen nur Karten mit Werten von 3 bis 7!',
+            startOver: '<b>2 - Neustart</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf den Fiesling. Auf sie passt jede Karte.',
+            mirror: '<b>8 - Spiegel</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf den Fiesling. Ihr Wert ist der Wert der vorigen Karte. War die vorige Karte auch eine 8, zählt die Karte davor. Es gilt die Grundregel: Auf die 8 passt nur eine Karte mit mindestens ihrem berechneten Wert.',
+            clearAll: '<b>10 - Alles weg</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf den Fiesling. Räumt die abgelegten Karten ab, alle kommen zu den verbrannten Karten. Du bist noch mal dran!',
+            callNext: '<b>Ass (14) - Aufruf</b> - Passt auf jede Zauberkarte und jede einfache Karte, aber nicht auf den Fiesling. Der nächste Spieler muss eine Zauberkarte darauf legen – auf sie passt also nur eine Zauberkarte.',
+            teaseTitle: 'Fiese Karte',
+            gotcha: '<b>9 - Fiesling</b> - Keine Zauberkarte, nur eine fiese. Passt auf jede Karte mit höchstens dem Wert 7. Darauf passen nur Karten mit Werten von 3 bis 7!',
             simpleTitle: 'Einfache Karten',
             simple: '<b>3–7, J (11), Q (12), K (13)</b> – passt auf jede Karte mit gleichem oder niedrigerem Wert.',
         },
@@ -385,8 +385,8 @@ const de: Translation = {
         turnTimer: 'Zugzeit',
         turnTimerDescription: 'Zeit zum Ablegen (und zum Tauschen am Anfang); läuft sie ab, wird der Zug übersprungen',
         turnTimerOnlyBots: 'Nur die Bots haben eine Zugzeit: ohne andere Spieler am Tisch warten sie auf dich',
-        nineOnMagic: '9 auf Zauberkarte',
-        nineOnMagicDescription: 'Eine 9 („Verloren“) darf auf eine Zauberkarte',
+        nineOnMagic: 'Fiesling auf Zauberkarten',
+        nineOnMagicDescription: 'Die 9 (Fiesling) darf auch auf eine Zauberkarte',
         sixReverses: '6 dreht um',
         sixReversesDescription: 'Eine 6 dreht die Spielrichtung um',
         decks: 'Päckchen',
@@ -407,7 +407,7 @@ const de: Translation = {
         summaryBacks: 'Rücken {{colour}}',
         summaryTurns: '{{time}} pro Zug',
         summaryNoTimer: 'Keine Zugzeit',
-        summaryNoNineOnMagic: 'Keine 9 auf Zauberkarten',
+        summaryNoNineOnMagic: 'Kein Fiesling auf Zauberkarten',
         summaryDecks_one: '{{count}} Päckchen',
         summaryDecks_few: '{{count}} Päckchen',
         summaryDecks_many: '{{count}} Päckchen',
@@ -428,14 +428,14 @@ const de: Translation = {
         names: {
             startOver: 'Neustart',
             mirror: 'Spiegel',
-            youLose: 'Verloren',
+            gotcha: 'Fiesling',
             clearAll: 'Alles weg',
             callNext: 'Aufruf',
         },
         short: {
             startOver: 'Neu',
             mirror: 'Spiegel',
-            youLose: 'Verloren',
+            gotcha: 'Fies',
             clearAll: 'Weg',
             callNext: 'Ruf',
         },

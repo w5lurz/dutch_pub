@@ -3,11 +3,13 @@ import type { TCard } from '@dutch-pub/shared';
 
 // Card names come from the server in English ("Clear all", "J", "7"). The special cards get a
 // name in the app's language; numbers and J / Q / K stay as printed on the card.
+// The 9 is still "You lose" on the wire (installed apps and the server know it by that name),
+// but players see it as "Gotcha" ("Szívatós"): it is a nasty card, not a magic one.
 
 const SPECIAL = {
     'Start Over': 'startOver',
     Mirror: 'mirror',
-    'You lose': 'youLose',
+    'You lose': 'gotcha',
     'Clear all': 'clearAll',
     'Call Next': 'callNext',
 } as const;

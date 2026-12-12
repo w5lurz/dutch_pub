@@ -22,7 +22,7 @@ The game is a shedding game in the Palace / Shithead family, with its own "magic
 
 **Gameplay**
 - Rooms for 2–8 players, public or private (invite only), with bots to fill empty seats.
-- Owner-configurable house rules: turn timer, number of decks, "6 reverses the order", 9 on magic cards, automatic or tap-to-pick-up, what to do with players who are away, card backs and more. Most can be changed before the game starts, the table size included.
+- Owner-configurable house rules: turn timer, number of decks, "6 reverses the order", the 9 (Gotcha) on magic cards, automatic or tap-to-pick-up, what to do with players who are away, card backs and more. Most can be changed before the game starts, the table size included.
 - A swap phase before play, multi-card lays, add-ons out of turn, Ace "calls", burning the pile, blind (face-down) plays.
 - Animated table with drag-and-drop cards, a day/night theme, emotes on avatars, and a short pause with a banner when someone picks up the pile, so everyone sees what didn't fit.
 

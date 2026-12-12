@@ -3,7 +3,7 @@ import type { Cards, RoomSettings, TCard, UserCards } from './types';
 // Special cards (see the deck in backend/src/game.js):
 //   2  "Start Over" (magic) - the next card can be anything >= 2
 //   0  "Mirror"     (magic) - the next card is compared to the first non-Mirror card below it
-//   9  "You lose"   (tease) - the next card must be between 3 and 7
+//   9  "You lose"   (tease, shown as "Gotcha": not magic) - the next card must be between 3 and 7
 //   10 "Clear all"  (magic) - burns the pile (handled on the server)
 //   14 "Call Next"  (magic) - only magic cards can follow
 
@@ -36,7 +36,7 @@ export function canLayCard(card: TCard | number, laidCards: Cards | null, rules:
 
     const top = laidCards[0];
 
-    // House rule "9 on a magic card" off: a 9 ("You lose") never goes on a magic card.
+    // House rule "9 on a magic card" off: a 9 (Gotcha) never goes on a magic card.
     if (rules.nineOnMagic === false && card.isTeaseCard && top.isMagicCard) {
         return false;
     }

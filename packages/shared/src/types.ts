@@ -39,7 +39,7 @@ export type RoomSettings = {
     cardBack: CardBackColor;
     /** Seconds each player has for a turn before it is skipped (and for the swap phase); 0 = no timer. */
     turnTimer: TurnTimer;
-    /** House rule: a 9 ("You lose") may be laid on a magic card (true: the base game). */
+    /** House rule: a 9 (Gotcha) may be laid on a magic card (true: the base game). */
     nineOnMagic: boolean;
     /** House rule: a 6 reverses the turn order. */
     sixReverses: boolean;
