@@ -59,7 +59,7 @@ describe('CardStamp', () => {
     it('derives the text from special cards only', () => {
         expect(stampText(clearAll)).toBe('CLEAR ALL');
         expect(stampText({ name: '9', isTeaseCard: false })).toBeNull();
-        expect(shortStampText('YOU LOSE')).toBe('LOSE');
+        expect(shortStampText('GOTCHA')).toBe('GOTCHA');
         expect(shortStampText('CALL NEXT')).toBe('CALL');
     });
 });

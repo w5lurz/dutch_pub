@@ -128,7 +128,7 @@ describe('house rule settings', () => {
         await fireEvent.press(screen.getByTestId('house-rules-toggle'));
         await fireEvent(screen.getByRole('switch', { name: '6 reverses' }), 'valueChange', true);
         expect(onChange).toHaveBeenCalledWith({ sixReverses: true });
-        await fireEvent(screen.getByRole('switch', { name: '9 on a magic card' }), 'valueChange', false);
+        await fireEvent(screen.getByRole('switch', { name: 'Gotcha on magic cards' }), 'valueChange', false);
         expect(onChange).toHaveBeenCalledWith({ nineOnMagic: false });
         expect(screen.getByRole('radio', { name: 'Auto' })).toBeSelected();
         await fireEvent.press(screen.getByRole('radio', { name: '2' }));
@@ -138,7 +138,7 @@ describe('house rule settings', () => {
     it('the room card lists the house rules that differ from the base game', () => {
         expect(describeRoomSettings({ ...DEFAULT_ROOM_SETTINGS })).toBe('Card powers shown · Red backs · 30s turns');
         expect(describeRoomSettings({ ...DEFAULT_ROOM_SETTINGS, nineOnMagic: false, sixReverses: true, decks: 1 })).toBe(
-            'Card powers shown · Red backs · 30s turns · No 9 on magic · 6 reverses · 1 deck',
+            'Card powers shown · Red backs · 30s turns · No Gotcha on magic · 6 reverses · 1 deck',
         );
     });
 });

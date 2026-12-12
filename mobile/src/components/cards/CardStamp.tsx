@@ -47,7 +47,10 @@ export function CardStamp({ text, cardWidth, cardHeight, hidden = false, form = 
     const label = useShort ? shortStampText(text) : text;
     // Longest word decides the font size, so "START OVER" wraps into two lines that still fit.
     const longest = Math.max(...label.split(' ').map(word => word.length));
-    const fontSize = Math.max(6, Math.min(cardWidth * 0.17, (cardWidth * 0.78) / (longest * 0.72)));
+    // Bold Cyrillic capitals are wider than Latin ones: with the Latin estimate "КАПОСТЬ" and
+    // "ВИКЛИК" broke into two lines on small cards.
+    const letterWidth = /[\u0400-\u04FF]/.test(label) ? 0.84 : 0.72;
+    const fontSize = Math.max(6, Math.min(cardWidth * 0.17, (cardWidth * 0.78) / (longest * letterWidth)));
     const border = Math.max(1, Math.round(cardWidth * 0.022));
 
     return (

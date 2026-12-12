@@ -17,7 +17,7 @@ const START_OVER: TCard = { name: 'Start Over', value: 2, color: 'hearts', isMag
 const MIRROR: TCard = { name: 'Mirror', value: 0, color: 'spades', isMagicCard: true };
 const CLEAR_ALL: TCard = { name: 'Clear all', value: 10, color: 'diamonds', isMagicCard: true };
 const CALL_NEXT: TCard = { name: 'Call Next', value: 14, color: 'clubs', isMagicCard: true };
-const YOU_LOSE: TCard = { name: 'You lose', value: 9, color: 'hearts', isTeaseCard: true };
+const GOTCHA: TCard = { name: 'You lose', value: 9, color: 'hearts', isTeaseCard: true };
 
 /** A section that opens and closes with its heading (closed by default: the home page stays short). */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -134,7 +134,7 @@ export function CardsSection() {
 
             <SubHeading>{t('home.cards.teaseTitle')}</SubHeading>
             <View className="my-3">
-                <CardRule card={YOU_LOSE} i18nKey="home.cards.youLose" />
+                <CardRule card={GOTCHA} i18nKey="home.cards.gotcha" />
             </View>
 
             <SubHeading>{t('home.cards.simpleTitle')}</SubHeading>

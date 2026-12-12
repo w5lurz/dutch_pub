@@ -1,7 +1,7 @@
 import type { Translation } from './en';
 
 // Magyar. Szakszavak: asztal, tulajdonos, vendég, pakli, kirakott lapok, égetett lapok, kéz,
-// felfordított / lefordított lapok, varázslap, csúfolós lap.
+// felfordított / lefordított lapok, varázslap, szívatós lap (a 9-es, Szívatós).
 const hu: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
@@ -89,7 +89,7 @@ const hu: Translation = {
             flipped: '<b>Felfordított lapok</b> – 3 lap felfordítva előtted az asztalon: mindenki látja őket; akkor játszod ki őket, ha a kezed már üres',
             table: '<b>Lefordított lapok</b> – 3 lap alattuk, lefordítva: senki sem látja őket; ezeket játszod ki utoljára, vakon',
             layingTitle: 'Lap lerakása',
-            laying: 'Minden lapnak van értéke; némelyik varázslap, és van egy csúfolós lap is. Az alapszabály: legalább akkora lapot rakj, mint az utoljára lerakott.',
+            laying: 'Minden lapnak van értéke; némelyik varázslap, és van egy szívatós lap is. Az alapszabály: legalább akkora lapot rakj, mint az utoljára lerakott.',
             rulesTitle: 'Alapszabályok',
             ruleMustPlace: 'Ha tudsz lapot rakni, raknod kell.',
             ruleFourBurn: 'Ha 4 azonos értékű lap kerül egymásra, az egész kirakott kupac elég.',
@@ -104,12 +104,12 @@ const hu: Translation = {
             title: 'Lapok',
             intro: 'Itt olvashatod a pakli lapjainak leírását.',
             magicTitle: 'Varázslapok',
-            startOver: '<b>2 - Újrakezdés</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a csúfolós lapra nem. Bármelyik lapot rárakhatod.',
-            mirror: '<b>8 - Tükör</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a csúfolós lapra nem. Az értéke az előző lap értéke lesz. Ha az előző lap is 8-as volt, akkor az azelőtti lapé. Itt is az alapszabály érvényes: a 8-asra csak legalább akkora értékű lapot rakhatsz, mint a kiszámolt értéke.',
-            clearAll: '<b>10 - Mindent töröl</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a csúfolós lapra nem. Letörli a kirakott lapokat, és mind az égetett lapok közé kerül. Újra te jössz!',
-            callNext: '<b>Ász (14) - Hívás</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a csúfolós lapra nem. A következő játékosnak varázslapot kell rá raknia – vagyis csak varázslap rakható rá.',
-            teaseTitle: 'Csúfolós lap',
-            youLose: '<b>9 - Vesztettél</b> - Bármelyik legfeljebb 7 értékű lapra rakható. Rá csak 3 és 7 közötti értékű lapot rakhatsz!',
+            startOver: '<b>2 - Újrakezdés</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a Szívatósra nem. Bármelyik lapot rárakhatod.',
+            mirror: '<b>8 - Tükör</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a Szívatósra nem. Az értéke az előző lap értéke lesz. Ha az előző lap is 8-as volt, akkor az azelőtti lapé. Itt is az alapszabály érvényes: a 8-asra csak legalább akkora értékű lapot rakhatsz, mint a kiszámolt értéke.',
+            clearAll: '<b>10 - Mindent töröl</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a Szívatósra nem. Letörli a kirakott lapokat, és mind az égetett lapok közé kerül. Újra te jössz!',
+            callNext: '<b>Ász (14) - Hívás</b> - Bármelyik varázslapra és egyszerű lapra rakható, de a Szívatósra nem. A következő játékosnak varázslapot kell rá raknia – vagyis csak varázslap rakható rá.',
+            teaseTitle: 'Szívatós lap',
+            gotcha: '<b>9 - Szívatós</b> - Nem varázslap, csak egy alattomos lap. Bármelyik legfeljebb 7 értékű lapra rakható. Rá csak 3 és 7 közötti értékű lapot rakhatsz!',
             simpleTitle: 'Egyszerű lapok',
             simple: '<b>3–7, J (11), Q (12), K (13)</b> – bármelyik legfeljebb ugyanilyen értékű lapra rakható.',
         },
@@ -385,8 +385,8 @@ const hu: Translation = {
         turnTimer: 'Időkorlát',
         turnTimerDescription: 'Ennyi időd van lapot rakni (és az elején cserélni); ha lejár, kimaradsz',
         turnTimerOnlyBots: 'Időkorlát csak a botoknak: ha nincs más játékos az asztalnál, téged megvárnak',
-        nineOnMagic: '9-es varázslapra',
-        nineOnMagicDescription: 'A 9-es („Vesztettél”) varázslapra is rakható',
+        nineOnMagic: 'Szívatós a varázslapokra',
+        nineOnMagicDescription: 'A 9-es (Szívatós) varázslapra is rakható',
         sixReverses: 'A 6-os megfordít',
         sixReversesDescription: 'A 6-os megfordítja a sorrendet',
         decks: 'Paklik',
@@ -407,7 +407,7 @@ const hu: Translation = {
         summaryBacks: '{{colour}} hátoldal',
         summaryTurns: '{{time}} körönként',
         summaryNoTimer: 'Nincs időkorlát',
-        summaryNoNineOnMagic: 'Nincs 9-es varázslapra',
+        summaryNoNineOnMagic: 'A Szívatós nem rakható varázslapra',
         summaryDecks_one: '{{count}} pakli',
         summaryDecks_few: '{{count}} pakli',
         summaryDecks_many: '{{count}} pakli',
@@ -428,14 +428,14 @@ const hu: Translation = {
         names: {
             startOver: 'Újrakezdés',
             mirror: 'Tükör',
-            youLose: 'Vesztettél',
+            gotcha: 'Szívatós',
             clearAll: 'Mindent töröl',
             callNext: 'Hívás',
         },
         short: {
             startOver: 'Újra',
             mirror: 'Tükör',
-            youLose: 'Veszt',
+            gotcha: 'Szívat',
             clearAll: 'Töröl',
             callNext: 'Hív',
         },

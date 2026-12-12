@@ -1,6 +1,6 @@
 import type { Translation } from './en';
 
-// 简体中文。术语：牌桌、桌主、游客、牌堆、出牌区、烧牌、手牌、明牌 / 暗牌、魔法牌、捉弄牌。
+// 简体中文。术语：牌桌、桌主、游客、牌堆、出牌区、烧牌、手牌、明牌 / 暗牌、魔法牌、坑人牌。
 // 中文没有复数：_one / _few / _many 与 _other 相同。
 const zh: Translation = {
     app: {
@@ -89,7 +89,7 @@ const zh: Translation = {
             flipped: '<b>明牌</b> – 面朝上放在你面前桌上的 3 张牌：所有人都能看到；手牌出完后才能出',
             table: '<b>暗牌</b> – 明牌下面面朝下的 3 张牌：谁都看不到；最后盲出',
             layingTitle: '出牌',
-            laying: '每张牌都有点数；有些是魔法牌，还有一张捉弄牌。基本规则：出的牌不能小于上一张。',
+            laying: '每张牌都有点数；有些是魔法牌，还有一张坑人牌（9）。基本规则：出的牌不能小于上一张。',
             rulesTitle: '基本规则',
             ruleMustPlace: '能出牌时必须出牌。',
             ruleFourBurn: '当 4 张相同点数的牌叠在一起时，整个出牌区都会被烧掉。',
@@ -104,12 +104,12 @@ const zh: Translation = {
             title: '牌',
             intro: '这里是牌堆中各种牌的说明。',
             magicTitle: '魔法牌',
-            startOver: '<b>2 - 重新开始</b> - 可以压在任何魔法牌和普通牌上，但不能压在捉弄牌上。任何牌都可以压在它上面。',
-            mirror: '<b>8 - 镜子</b> - 可以压在任何魔法牌和普通牌上，但不能压在捉弄牌上。它的点数等于上一张牌的点数。如果上一张也是 8，则取再前一张的点数。基本规则同样适用：压在 8 上的牌点数不能小于它算出的点数。',
-            clearAll: '<b>10 - 全部清除</b> - 可以压在任何魔法牌和普通牌上，但不能压在捉弄牌上。清空出牌区，所有牌都被烧掉。再轮到你！',
-            callNext: '<b>A (14) - 点名</b> - 可以压在任何魔法牌和普通牌上，但不能压在捉弄牌上。下一位玩家必须在上面出一张魔法牌——也就是说只有魔法牌能压在它上面。',
-            teaseTitle: '捉弄牌',
-            youLose: '<b>9 - 你输了</b> - 可以压在任何点数不超过 7 的牌上。它上面只能出 3 到 7 的牌！',
+            startOver: '<b>2 - 重新开始</b> - 可以压在任何魔法牌和普通牌上，但不能压在坑人牌上。任何牌都可以压在它上面。',
+            mirror: '<b>8 - 镜子</b> - 可以压在任何魔法牌和普通牌上，但不能压在坑人牌上。它的点数等于上一张牌的点数。如果上一张也是 8，则取再前一张的点数。基本规则同样适用：压在 8 上的牌点数不能小于它算出的点数。',
+            clearAll: '<b>10 - 全部清除</b> - 可以压在任何魔法牌和普通牌上，但不能压在坑人牌上。清空出牌区，所有牌都被烧掉。再轮到你！',
+            callNext: '<b>A (14) - 点名</b> - 可以压在任何魔法牌和普通牌上，但不能压在坑人牌上。下一位玩家必须在上面出一张魔法牌——也就是说只有魔法牌能压在它上面。',
+            teaseTitle: '坑人牌',
+            gotcha: '<b>9 - 坑人</b> - 不是魔法牌，只是一张很坑的牌。可以压在任何点数不超过 7 的牌上。它上面只能出 3 到 7 的牌！',
             simpleTitle: '普通牌',
             simple: '<b>3–7、J (11)、Q (12)、K (13)</b> – 可以压在点数相同或更小的任何牌上。',
         },
@@ -384,8 +384,8 @@ const zh: Translation = {
         turnTimer: '回合计时',
         turnTimerDescription: '出牌时间（以及开局换牌时间）；时间到了就跳过该回合',
         turnTimerOnlyBots: '只有机器人受计时限制：桌上没有其他玩家时，它们会等你',
-        nineOnMagic: '9 压魔法牌',
-        nineOnMagicDescription: '9（“你输了”）可以压在魔法牌上',
+        nineOnMagic: '坑人牌压魔法牌',
+        nineOnMagicDescription: '9（坑人）也可以压在魔法牌上',
         sixReverses: '6 反转',
         sixReversesDescription: '6 会反转出牌顺序',
         decks: '牌副数',
@@ -406,7 +406,7 @@ const zh: Translation = {
         summaryBacks: '{{colour}}牌背',
         summaryTurns: '每回合 {{time}}',
         summaryNoTimer: '无回合计时',
-        summaryNoNineOnMagic: '9 不能压魔法牌',
+        summaryNoNineOnMagic: '坑人牌不能压魔法牌',
         summaryDecks_one: '{{count}} 副牌',
         summaryDecks_few: '{{count}} 副牌',
         summaryDecks_many: '{{count}} 副牌',
@@ -427,14 +427,14 @@ const zh: Translation = {
         names: {
             startOver: '重新开始',
             mirror: '镜子',
-            youLose: '你输了',
+            gotcha: '坑人',
             clearAll: '全部清除',
             callNext: '点名',
         },
         short: {
             startOver: '重来',
             mirror: '镜子',
-            youLose: '输',
+            gotcha: '坑',
             clearAll: '清除',
             callNext: '点名',
         },
