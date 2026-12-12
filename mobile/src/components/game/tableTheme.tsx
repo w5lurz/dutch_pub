@@ -37,12 +37,24 @@ export function tableModeFor(preference: LampPreference, systemDark: boolean): T
  * Sets the table theme for the game screen (and the preview screens). By default it follows
  * the lamp switch (`useLampSwitch`), which follows the phone's dark mode until switched; `mode`
  * fixes it instead (tests, previews). The table skin is the player's own choice (lib/looks.ts,
- * only on their screen); `skin` fixes it instead (an unknown id: the default table).
+ * only on their screen); `skin` fixes it instead (an unknown id: the default table). `background`:
+ * another picture for the skin (the dev table, to try new pictures).
  */
-export function TableThemeProvider({ mode, skin: skinId, children }: { mode?: TableMode; skin?: string; children: ReactNode }) {
+export function TableThemeProvider({
+    mode,
+    skin: skinId,
+    background,
+    children,
+}: {
+    mode?: TableMode;
+    skin?: string;
+    background?: TableSkin['background'];
+    children: ReactNode;
+}) {
     const systemDark = useColorScheme() === 'dark';
     const chosen = useChosenTableSkin();
-    const skin = tableSkinFor(skinId ?? chosen);
+    const baseSkin = tableSkinFor(skinId ?? chosen);
+    const skin = useMemo(() => (background ? { ...baseSkin, background } : baseSkin), [baseSkin, background]);
     const [preference, setPreferenceState] = useState<LampPreference>(remembered ?? 'auto');
 
     useEffect(() => {

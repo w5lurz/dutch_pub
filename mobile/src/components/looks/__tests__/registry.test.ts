@@ -61,6 +61,9 @@ describe('looks registry', () => {
             expect(skin.modes.night.mode).toBe('night');
             expect(skin.background.wide).toBeTruthy();
             expect(skin.background.portrait).toBeTruthy();
+            // Every skin is a table with the floor around it, stretched like the garden photo, so
+            // the seats land on the table the same way whichever is chosen.
+            expect(skin.background.fit).toBe('stretch');
             expect(skin.tones.length).toBeGreaterThanOrEqual(2);
         }
     });
@@ -77,14 +80,15 @@ describe('looks registry', () => {
     it('the generated pictures exist and stay small', () => {
         const dir = path.join(__dirname, '../../../../assets/images/looks');
         for (const [name, limit] of [
-            ['table-felt.jpg', 300],
-            ['table-felt-portrait.jpg', 300],
-            ['table-oilcloth.jpg', 300],
-            ['table-oilcloth-portrait.jpg', 300],
-            ['table-oilcloth-flowers.jpg', 300],
-            ['table-oilcloth-flowers-portrait.jpg', 300],
-            ['table-pubwood.jpg', 300],
-            ['table-pubwood-portrait.jpg', 300],
+            // The tables: 64-128 KB now (the oilcloths' checks and tiles compress worst).
+            ['table-felt.jpg', 160],
+            ['table-felt-portrait.jpg', 160],
+            ['table-oilcloth.jpg', 160],
+            ['table-oilcloth-portrait.jpg', 160],
+            ['table-oilcloth-flowers.jpg', 160],
+            ['table-oilcloth-flowers-portrait.jpg', 160],
+            ['table-pubwood.jpg', 160],
+            ['table-pubwood-portrait.jpg', 160],
             ['back-holland-pub.png', 80],
             // The lattice backs: plain patterns, a few KB each.
             ['back-red.png', 20],
