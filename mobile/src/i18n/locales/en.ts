@@ -240,7 +240,7 @@ const en = {
         unlockFriendGames_other: 'Play {{count}} games with a friend at the table · {{done}}/{{count}}',
         gamesPlayed: 'Games finished: {{games}}',
         paid: 'Paid',
-        paidFree: 'Free during the test',
+        freeDuringTest: 'Free during the test',
         guestNote: 'Log in to collect looks: new ones unlock as you play.',
         unsupported: 'Looks are not available on this server yet.',
         offline: "Can't reach the server right now: your last looks stay.",

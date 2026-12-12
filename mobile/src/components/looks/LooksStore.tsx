@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
     CARD_BACK_UNLOCKS,
     inSeason,
+    isUnlocked,
     TABLE_SKIN_UNLOCKS,
     unlockProgress,
     type LooksState,
@@ -34,6 +35,8 @@ type Access = {
     /** Why it is locked, in words (with the progress toward it). */
     reason?: string;
     paid?: { free: boolean };
+    /** A look that needs games, free now only because every look is (the closed test). */
+    testFree?: boolean;
 };
 
 /** What the store says about a look with `rule` for this viewer. */
@@ -44,11 +47,14 @@ function useAccess(viewer: LooksViewer, state: LooksState | null) {
         // An older server has no looks: only the defaults, nothing about unlocking.
         if (viewer === 'unsupported') return { shown: false, unlocked: false };
         const paid = rule === 'paid' ? { free: !!state?.paidFree } : undefined;
+        // `allFree` is missing from a server older than the switch (then only paid looks can be free).
+        // A look already earned by its own rule is the player's for good: no "free during the test" on it.
+        const testFree = !paid && state?.allFree === true && !isUnlocked(rule, { ...state, allFree: false });
         const seasonal = typeof rule === 'object' && 'season' in rule;
         if (viewer !== 'account' || !state) {
-            return { shown: !seasonal || inSeason(rule.season), unlocked: false, reason: t('looks.locked'), paid };
+            return { shown: !seasonal || inSeason(rule.season), unlocked: false, reason: t('looks.locked'), paid, testFree };
         }
-        if (unlocked) return { shown: true, unlocked: true, paid };
+        if (unlocked) return { shown: true, unlocked: true, paid, testFree };
         if (seasonal && !inSeason(rule.season)) return { shown: false, unlocked: false };
         const progress = unlockProgress(rule, state);
         if (!progress) return { shown: true, unlocked: false, reason: t('looks.locked'), paid };
@@ -133,7 +139,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                 <Text className="text-sm text-gray-600">{t('looks.tablesHint')}</Text>
                 <View className="flex-row flex-wrap gap-3" accessibilityRole="radiogroup" accessibilityLabel={t('looks.tablesTitle')}>
                     {TABLE_SKIN_LIST.map(skin => {
-                        const { shown, unlocked: open, reason, paid } = access(TABLE_SKIN_UNLOCKS[skin.id], unlocked.tables.includes(skin.id));
+                        const { shown, unlocked: open, reason, paid, testFree } = access(TABLE_SKIN_UNLOCKS[skin.id], unlocked.tables.includes(skin.id));
                         if (!shown) return null;
                         const name = t(skin.nameKey);
                         const chosen = looks.tableSkin === skin.id;
@@ -145,6 +151,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                                 chosen={chosen}
                                 locked={open ? undefined : reason}
                                 paid={paid}
+                                testFree={testFree}
                                 disabled={!canChoose || chosen}
                                 onPress={() => choose({ tableSkin: skin.id })}
                                 testID={`look-table-${skin.id}`}
@@ -170,7 +177,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                         testID="look-back-room"
                     />
                     {CARD_BACK_LIST.map(back => {
-                        const { shown, unlocked: open, reason, paid } = access(CARD_BACK_UNLOCKS[back.id], unlocked.backs.includes(back.id));
+                        const { shown, unlocked: open, reason, paid, testFree } = access(CARD_BACK_UNLOCKS[back.id], unlocked.backs.includes(back.id));
                         if (!shown) return null;
                         const chosen = looks.cardBack === back.id;
                         return (
@@ -181,6 +188,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                                 chosen={chosen}
                                 locked={open ? undefined : reason}
                                 paid={paid}
+                                testFree={testFree}
                                 disabled={!canChoose || chosen}
                                 onPress={() => choose({ cardBack: back.id })}
                                 testID={`look-back-${back.id}`}

@@ -17,6 +17,8 @@ export type LookTileProps = {
     locked?: string;
     /** A paid look: `free` while paid looks cost nothing (the closed test). */
     paid?: { free: boolean };
+    /** A look that is normally earned (games), free now because every look is (the closed test). */
+    testFree?: boolean;
     /** Missing, or `disabled`: nothing happens on a tap (guests, an older server, while saving). */
     onPress?: () => void;
     disabled?: boolean;
@@ -25,19 +27,21 @@ export type LookTileProps = {
 
 /**
  * One look in the store: its preview, its name and its state (chosen, locked with the progress
- * toward unlocking, paid). A radio button for screen readers; only the border colour changes with
- * the choice (AGENTS.md).
+ * toward unlocking, paid, free during the test). A radio button for screen readers; only the
+ * border colour changes with the choice (AGENTS.md).
  */
-export function LookTile({ name, preview, chosen, locked, paid, onPress, disabled = false, testID }: LookTileProps) {
+export function LookTile({ name, preview, chosen, locked, paid, testFree = false, onPress, disabled = false, testID }: LookTileProps) {
     const { t } = useTranslation();
     const colors = useTheme();
     const inactive = disabled || !onPress || !!locked;
     const label = chosen ? t('looks.describeChosen', { name }) : locked ? t('looks.describeLocked', { name, reason: locked }) : name;
+    // The price note under the name (also read out): "Paid", "Paid · Free during the test", "Free during the test".
+    const note = paid ? `${t('looks.paid')}${paid.free ? ` · ${t('looks.freeDuringTest')}` : ''}` : testFree ? t('looks.freeDuringTest') : undefined;
     return (
         <Pressable
             accessibilityRole="radio"
             accessibilityLabel={label}
-            accessibilityHint={paid ? `${t('looks.paid')}${paid.free ? ` · ${t('looks.paidFree')}` : ''}` : undefined}
+            accessibilityHint={note}
             accessibilityState={{ checked: chosen, disabled: inactive }}
             disabled={inactive}
             onPress={onPress}
@@ -69,12 +73,7 @@ export function LookTile({ name, preview, chosen, locked, paid, onPress, disable
                     <Text className="flex-shrink text-center text-xs text-gray-600">{locked}</Text>
                 </View>
             ) : null}
-            {paid ? (
-                <Text className="text-center text-xs text-orange-700">
-                    {t('looks.paid')}
-                    {paid.free ? ` · ${t('looks.paidFree')}` : ''}
-                </Text>
-            ) : null}
+            {note ? <Text className="text-center text-xs text-orange-700">{note}</Text> : null}
         </Pressable>
     );
 }

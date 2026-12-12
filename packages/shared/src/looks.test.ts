@@ -12,7 +12,7 @@ import {
     unlockProgress,
 } from './looks';
 
-const progress = (games: number, friendGames = 0, paidFree = false) => ({ games, friendGames, paidFree });
+const progress = (games: number, friendGames = 0, allFree = false) => ({ games, friendGames, allFree });
 
 describe('looks', () => {
     it('has unique ids, the defaults first, and a rule for each', () => {
@@ -39,10 +39,15 @@ describe('looks', () => {
         expect(isUnlocked('default', progress(0))).toBe(true);
         expect(isUnlocked({ games: 10 }, progress(9))).toBe(false);
         expect(isUnlocked({ games: 10 }, progress(10))).toBe(true);
-        expect(isUnlocked('paid', progress(100))).toBe(false);
-        expect(isUnlocked('paid', progress(0, 0, true))).toBe(true);
+        expect(isUnlocked('paid', progress(100, 100))).toBe(false);
         expect(isUnlocked({ season: 'winter', friendGames: 3 }, progress(50, 2))).toBe(false);
         expect(isUnlocked({ season: 'winter', friendGames: 3 }, progress(3, 3))).toBe(true);
+    });
+
+    it('unlocks every look while all looks are free (the closed test)', () => {
+        for (const rule of ['default', 'paid', { games: 10 }, { games: 1000 }, { season: 'winter', friendGames: 3 }] as const) {
+            expect(isUnlocked(rule, progress(0, 0, true))).toBe(true);
+        }
     });
 
     it('counts progress, capped at the goal', () => {
@@ -56,10 +61,12 @@ describe('looks', () => {
     it('lists unlocked looks; without progress only the defaults', () => {
         expect(unlockedLooks(null)).toEqual({ tables: ['garden'], backs: ['red', 'blue'] });
         expect(unlockedLooks(progress(3))).toEqual({ tables: ['garden'], backs: ['red', 'blue'] });
-        // 10 games: the first release; the paid looks only while they are free.
+        // 10 games: the first release; the paid looks only while everything is free.
         expect(unlockedLooks(progress(10))).toEqual({ tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
+        expect(unlockedLooks(progress(500, 50))).toEqual({ tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
+        // All free (the closed test): everything, also with no games at all.
+        expect(unlockedLooks(progress(0, 0, true))).toEqual({ tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
         expect(unlockedLooks(progress(10, 0, true))).toEqual({ tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
-        expect(unlockedLooks(progress(0, 0, true)).tables).toEqual(['garden', 'oilclothFlowers', 'pubWood']);
     });
 
     it('flags every look after the first release as paid', () => {

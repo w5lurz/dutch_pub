@@ -17,7 +17,7 @@ const getSetting = getDeviceSetting as jest.Mock;
 const setSetting = setDeviceSetting as jest.Mock;
 
 const answer = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
-const progress = { games: 10, friendGames: 0, paidFree: true };
+const progress = { games: 10, friendGames: 0, allFree: false, paidFree: false };
 
 describe('the looks on this device', () => {
     beforeEach(() => {

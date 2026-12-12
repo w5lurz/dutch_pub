@@ -238,7 +238,7 @@ const hu: Translation = {
         unlockFriendGames_other: 'Játssz {{count}} játszmát egy barátoddal az asztalnál · {{done}}/{{count}}',
         gamesPlayed: 'Befejezett játszmák: {{games}}',
         paid: 'Fizetős',
-        paidFree: 'A teszt alatt ingyenes',
+        freeDuringTest: 'A teszt alatt ingyenes',
         guestNote: 'Jelentkezz be, hogy kinézeteket gyűjts: játék közben nyílnak meg az újak.',
         unsupported: 'Ezen a szerveren még nincsenek kinézetek.',
         offline: 'A szerver most nem érhető el: a legutóbbi kinézeteid maradnak.',
