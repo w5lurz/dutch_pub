@@ -72,10 +72,12 @@ export const watchAwayPlayers = (io, roomId, game) => {
     const absent = username => !isBot(room, username) && !isConnected(io, username);
     // Nobody at the table (everyone's app gone, no bots): no skipping round and round.
     if (Object.keys(game.players).every(absent)) return;
-    const watched =
+    // Someone alone with bots is waited for, as without a timer (`timerAppliesTo`).
+    const watched = (
         game.phase === 'swap'
             ? Object.keys(game.players).filter(username => !game.players[username].ready && absent(username))
-            : [activeName(game)].filter(username => username && absent(username));
+            : [activeName(game)].filter(username => username && absent(username))
+    ).filter(username => timerAppliesTo(room, game, username));
     const timers = new Map();
     for (const username of watched) {
         timers.set(
@@ -108,6 +110,18 @@ export const watchAwayPlayers = (io, roomId, game) => {
     }
     if (timers.size > 0) awayTimers.set(game, timers);
 };
+
+/**
+ * Whether time limits apply to `username` in `game` of room `room`: the turn timer, the swap
+ * phase's clock, a face-down Ace's choice (`ACE_PICK_MS`) and skipping them while away. Always
+ * for a bot; for a person only while another person plays in the game too. Someone alone with
+ * bots (a practice table) is never hurried: the bots wait for them and keep their own pace
+ * (testers, 2026-12-12: the bots played on without them). Asked each time a clock starts. The
+ * players of a game are fixed from its start (nobody joins or leaves a running game), and a
+ * person whose app is away still plays in it, so they still count.
+ */
+export const timerAppliesTo = (room, game, username) =>
+    isBot(room, username) || Object.keys(game.players).some(other => other !== username && !isBot(room, other));
 
 /** Stops game `game`'s turn clock (no turn is timed meanwhile). */
 export const clearTurnClock = game => {
@@ -143,6 +157,8 @@ export const startSwapClock = (io, roomId, game) => {
     const room = roomsList[roomId];
     const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
     if (!room || games[roomId] !== game || game.phase !== 'swap' || limit <= 0) return;
+    // One clock for everyone: none when someone plays alone with bots (the bots get ready by themselves).
+    if (Object.keys(game.players).some(username => !timerAppliesTo(room, game, username))) return;
     game.turnEndsAt = Date.now() + limit;
     game.turnTime = limit;
     turnClocks.set(
@@ -181,8 +197,8 @@ export const timeOutTurn = game => {
 /**
  * (Re)starts the turn clock of game `game` in room `roomId`: call it whenever a new turn
  * starts, before the new view is sent (the view carries the time left). No clock while the
- * room's timer is off, in the swap phase, during a missed blind card, or once the game is
- * gone. When it runs out, the turn is skipped (`timeOutTurn`), everyone gets
+ * room's timer is off, in the swap phase, during a missed blind card, for someone alone with
+ * bots (`timerAppliesTo`), or once the game is gone. When it runs out, the turn is skipped (`timeOutTurn`), everyone gets
  * `turn-timed-out` and the new view, and the next turn's clock starts.
  */
 export const startTurnClock = (io, roomId, game) => {
@@ -195,8 +211,9 @@ export const startTurnClock = (io, roomId, game) => {
     watchAwayPlayers(io, roomId, game);
     const room = roomsList[roomId];
     const turnLimit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
-    // No turn timer: a face-down Ace's choice is still timed (`ACE_PICK_MS`).
-    const limit = turnLimit > 0 ? turnLimit : game.callPick ? ACE_PICK_MS : 0;
+    // No turn timer: a face-down Ace's choice is still timed (`ACE_PICK_MS`). Someone alone with bots: neither.
+    const timed = !!room && timerAppliesTo(room, game, activeName(game));
+    const limit = !timed ? 0 : turnLimit > 0 ? turnLimit : game.callPick ? ACE_PICK_MS : 0;
     if (!room || games[roomId] !== game || game.phase === 'swap' || game.blindMiss || game.pickedUp || limit <= 0) return;
     game.turnEndsAt = Date.now() + limit;
     game.turnTime = limit;

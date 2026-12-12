@@ -382,6 +382,7 @@ const zh: Translation = {
         cardBacksDescription: '牌背的颜色',
         turnTimer: '回合计时',
         turnTimerDescription: '出牌时间（以及开局换牌时间）；时间到了就跳过该回合',
+        turnTimerOnlyBots: '只有机器人受计时限制：桌上没有其他玩家时，它们会等你',
         nineOnMagic: '9 压魔法牌',
         nineOnMagicDescription: '9（“你输了”）可以压在魔法牌上',
         sixReverses: '6 反转',

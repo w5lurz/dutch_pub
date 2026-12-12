@@ -3,6 +3,7 @@ import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
 import { RoomSettingsFields } from '@/components/rooms/RoomSettingsFields';
 import { BADGE_ROOM, Seat } from '../Seat';
+import { SwapPanel } from '../SwapPanel';
 import { TurnCountdown, useTurnSecondsLeft } from '../TurnCountdown';
 
 describe('useTurnSecondsLeft', () => {
@@ -119,5 +120,31 @@ describe('turn timer room setting', () => {
         expect(onChange).toHaveBeenCalledWith({ turnTimer: 60 });
         await fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
         expect(onChange).toHaveBeenCalledWith({ turnTimer: 0 });
+    });
+});
+
+// Someone alone with bots has no time limit: the server sends their turns (and the swap phase)
+// without a deadline (`turnTimeLeft: null`), and nothing counts down for them.
+describe('no time limit (alone with bots)', () => {
+    it('shows no countdown at a seat on turn, or in the swap panel, without a deadline', async () => {
+        const { result } = await renderHook(() => useTurnSecondsLeft({ turnTimeLeft: null }));
+        const secondsLeft = result.current;
+        await render(<Seat name="anna" opponent={{ hand: 3, table: 3, tableFlipped: [], active: true }} secondsLeft={secondsLeft} position="top" layout="portrait" />);
+        expect(screen.queryByTestId('turn-countdown')).toBeNull();
+        await render(<SwapPanel ready={false} readyCount={2} playerCount={3} onReady={jest.fn()} secondsLeft={secondsLeft} />);
+        expect(screen.queryByTestId('turn-countdown')).toBeNull();
+        await render(<SwapPanel ready={false} readyCount={2} playerCount={3} onReady={jest.fn()} secondsLeft={15} />);
+        expect(screen.getByTestId('turn-countdown')).toBeTruthy();
+    });
+
+    it('the turn timer setting says it holds only for the bots', async () => {
+        const settings = { ...DEFAULT_ROOM_SETTINGS };
+        await render(<RoomSettingsFields value={settings} onChange={jest.fn()} hasBots onlyBots />);
+        await fireEvent.press(screen.getByTestId('house-rules-toggle'));
+        expect(screen.getByText('Only the bots are timed: with no other player at the table, they wait for you')).toBeTruthy();
+        await render(<RoomSettingsFields value={settings} onChange={jest.fn()} hasBots />);
+        await fireEvent.press(screen.getByTestId('house-rules-toggle'));
+        expect(screen.queryByText(/Only the bots are timed/)).toBeNull();
+        expect(screen.getByText('Time to lay a card (and to swap at the start); when it runs out the turn is skipped')).toBeTruthy();
     });
 });

@@ -385,6 +385,7 @@ const en = {
         cardBacksDescription: 'Colour of the backs of the cards',
         turnTimer: 'Turn timer',
         turnTimerDescription: 'Time to lay a card (and to swap at the start); when it runs out the turn is skipped',
+        turnTimerOnlyBots: 'Only the bots are timed: with no other player at the table, they wait for you',
         nineOnMagic: '9 on a magic card',
         nineOnMagicDescription: 'A 9 ("You lose") may be laid on a magic card',
         sixReverses: '6 reverses',

@@ -383,6 +383,7 @@ const fr: Translation = {
         cardBacksDescription: 'Couleur du dos des cartes',
         turnTimer: 'Minuteur',
         turnTimerDescription: 'Temps pour poser une carte (et pour échanger au début) ; une fois écoulé, le tour est passé',
+        turnTimerOnlyBots: 'Seuls les bots sont minutés : sans autre joueur à la table, ils t’attendent',
         nineOnMagic: '9 sur une magique',
         nineOnMagicDescription: 'Un 9 (« Perdu ») peut se poser sur une carte magique',
         sixReverses: 'Le 6 inverse',

@@ -383,6 +383,7 @@ const hu: Translation = {
         cardBacksDescription: 'A lapok hátoldalának színe',
         turnTimer: 'Időkorlát',
         turnTimerDescription: 'Ennyi időd van lapot rakni (és az elején cserélni); ha lejár, kimaradsz',
+        turnTimerOnlyBots: 'Időkorlát csak a botoknak: ha nincs más játékos az asztalnál, téged megvárnak',
         nineOnMagic: '9-es varázslapra',
         nineOnMagicDescription: 'A 9-es („Vesztettél”) varázslapra is rakható',
         sixReverses: 'A 6-os megfordít',

@@ -106,6 +106,11 @@ export type RoomSettingsFieldsProps = {
     disabled?: boolean;
     /** Bots sit at the table: their settings show too (a new room has none yet). */
     hasBots?: boolean;
+    /**
+     * Only bots and one person sit at the table: the turn timer says it holds only for the bots
+     * (the server doesn't time someone alone with bots, `timerAppliesTo` in backend/src/game.js).
+     */
+    onlyBots?: boolean;
 };
 
 /** A setting shown read-only: its label, and its value as text (players who don't own the room). */
@@ -125,7 +130,7 @@ const GROUP_TITLES: Record<Group, TextKey> = { look: 'groupLook', bots: 'groupBo
  * (create-room modal, room settings sheet), plain "label: value" rows when `disabled`. The bots' group
  * only `hasBots` (nobody asks how fast the bots are at a table without any).
  */
-export function RoomSettingsFields({ value, onChange, disabled = false, hasBots = false }: RoomSettingsFieldsProps) {
+export function RoomSettingsFields({ value, onChange, disabled = false, hasBots = false, onlyBots = false }: RoomSettingsFieldsProps) {
     const { t } = useTranslation(); // also re-renders when the language changes
     // The house rules are closed until opened (most games use the defaults); read-only, all show.
     const [rulesOpen, setRulesOpen] = useState(false);
@@ -174,7 +179,7 @@ export function RoomSettingsFields({ value, onChange, disabled = false, hasBots 
                     <ChoiceRow
                         key={field.key}
                         label={text(field.label)}
-                        description={text(field.description)}
+                        description={text(onlyBots && field.key === 'turnTimer' ? 'turnTimerOnlyBots' : field.description)}
                         options={translated<string | number>(field.options)}
                         value={value[field.key]}
                         onChange={next => onChange({ [field.key]: next })}

@@ -383,6 +383,7 @@ const de: Translation = {
         cardBacksDescription: 'Farbe der Kartenrückseiten',
         turnTimer: 'Zugzeit',
         turnTimerDescription: 'Zeit zum Ablegen (und zum Tauschen am Anfang); läuft sie ab, wird der Zug übersprungen',
+        turnTimerOnlyBots: 'Nur die Bots haben eine Zugzeit: ohne andere Spieler am Tisch warten sie auf dich',
         nineOnMagic: '9 auf Zauberkarte',
         nineOnMagicDescription: 'Eine 9 („Verloren“) darf auf eine Zauberkarte',
         sixReverses: '6 dreht um',
