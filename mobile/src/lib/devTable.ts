@@ -1,4 +1,5 @@
 import { isCardBackId, isTableSkinId, type CardBackId, type Cards, type Game, type TableSkinId } from '@dutch-pub/shared';
+import type { TableSkin } from '@/components/looks/tableSkins';
 
 /**
  * URL parameters of the dev table preview (/dev/table) that set up a situation for screenshots,
@@ -15,6 +16,8 @@ export type PreviewParams = {
     names?: string;
     /** A table skin id (looks): the table shown instead of the player's own. */
     skin?: string;
+    /** Another table picture to try with the skin (a URL without `.jpg`, see `previewBackground`). */
+    bg?: string;
     /** A card back id: the room's back (deck, piles, everyone without their own). */
     back?: string;
     /** The opponents' own card backs, by seat order (comma-separated ids; empty or unknown: the room's). */
@@ -32,6 +35,17 @@ export type PreviewParams = {
 /** The table skin for `?skin=`, or undefined (the player's own). */
 export function previewSkin(skin?: string): TableSkinId | undefined {
     return isTableSkinId(skin) ? skin : undefined;
+}
+
+/**
+ * A table picture to try instead of the skin's own for `?bg=`, e.g. the shaped-table previews
+ * (assets/images/looks/preview/) served by a local static server: `<bg>.jpg` for the wide layout,
+ * `<bg>-portrait.jpg` for portrait, stretched to the screen like the garden photo. Loaded by URL,
+ * so pictures that are only being tried never end up in the app's bundle. Undefined without it.
+ */
+export function previewBackground(bg?: string): TableSkin['background'] | undefined {
+    if (!bg || !/^https?:\/\//.test(bg)) return undefined;
+    return { wide: { uri: `${bg}.jpg` }, portrait: { uri: `${bg}-portrait.jpg` }, fit: 'stretch' };
 }
 
 /** The room's back for `?back=` (unknown: red, the default). */

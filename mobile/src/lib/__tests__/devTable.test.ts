@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewBackground, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -61,5 +61,15 @@ describe('dev table URL parameters', () => {
             Julcsi: 'green',
             test: 'charcoal',
         });
+    });
+
+    it('tries another table picture from a URL (both layouts, stretched); anything else: none', () => {
+        expect(previewBackground('http://localhost:8098/table-felt-shaped')).toEqual({
+            wide: { uri: 'http://localhost:8098/table-felt-shaped.jpg' },
+            portrait: { uri: 'http://localhost:8098/table-felt-shaped-portrait.jpg' },
+            fit: 'stretch',
+        });
+        expect(previewBackground(undefined)).toBeUndefined();
+        expect(previewBackground('javascript:alert(1)')).toBeUndefined();
     });
 });

@@ -15,7 +15,7 @@ import {
     type TableSkinId,
     type TCard,
 } from '@dutch-pub/shared';
-import { previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withFaceUpPick, withPreviewParams } from '@/lib/devTable';
+import { previewBackground, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withFaceUpPick, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -36,7 +36,8 @@ import { faceUpChoice } from '@/components/game/faceUpPick';
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
  * bots' long names (`withPreviewParams`). `faceUpPick=same` / `mixed`: nothing fits your face-up cards, the choice
  * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
- * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours (lib/devTable.ts).
+ * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours; `bg=http://…/table-felt-shaped`
+ * another picture for the table, e.g. the shaped previews served locally (lib/devTable.ts).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
@@ -114,7 +115,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; back?: string; backs?: string; myBack?: string; faceUpPick?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; backs?: string; myBack?: string; faceUpPick?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -124,6 +125,8 @@ export default function TablePreview() {
     const [cardBack, setCardBack] = useState<CardBackId>(() => previewRoomBack(params.back));
     // The table skin: `?skin=`, else the player's own (undefined).
     const [skin, setSkin] = useState<TableSkinId | undefined>(() => previewSkin(params.skin));
+    // `?bg=`: another picture for the table (kept for the whole visit, so it stays the same object).
+    const [background] = useState(() => previewBackground(params.bg));
     const [panelOpen, setPanelOpen] = useState(params.panel !== '0');
     // `?swap=1`: opens in the swap phase (as right after the deal). `?streak=5`: five games in a row (cans).
     // `?timer=1`: the turn timer runs from the start (to check that it moves nothing at the table).
@@ -280,7 +283,7 @@ export default function TablePreview() {
     const choice = faceUpChoice(game);
 
     return (
-        <TableThemeProvider mode={previewLamp(params.lamp)} skin={skin}>
+        <TableThemeProvider mode={previewLamp(params.lamp)} skin={skin} background={background}>
             <GameTable
                 game={game}
                 active={!!game.active}

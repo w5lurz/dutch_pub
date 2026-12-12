@@ -1,5 +1,6 @@
 // Renders the looks' raster art (table textures, every card back) into
-// assets/images/looks/. Run from mobile/:  node scripts/generate-looks.mjs
+// assets/images/looks/. Run from mobile/:  node scripts/generate-looks.mjs [name prefix]
+// (`node scripts/generate-looks.mjs preview/` writes only the shaped-table previews).
 //
 // The art is drawn on a <canvas> in headless Chrome (DevTools protocol on port 9336, or
 // LOOKS_CDP_PORT), so no image library has to be installed: the app only gets the finished
@@ -16,6 +17,8 @@ import zlib from 'node:zlib';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '..', 'assets', 'images', 'looks');
 const PORT = Number(process.env.LOOKS_CDP_PORT ?? 9336);
+/** Optional: only the pictures whose names start with this (e.g. `preview/`), the others are left alone. */
+const only = process.argv[2];
 
 const CHROMES = [
     process.env.CHROME_PATH,
@@ -175,8 +178,9 @@ async function drawAll({ logo, colors }) {
     /**
      * Card-room baize: green felt with fibres and soft blotches, darker toward a dark wooden rail
      * around the edge (a straight band with small corners: it may be stretched to the screen).
+     * `rail: false`: the felt alone (the shaped table draws its own rail). Returns the canvas.
      */
-    const felt = (width, height, seed) => {
+    const felt = (width, height, seed, { rail: withRail = true } = {}) => {
         const random = seeded(seed);
         const [canvas, ctx] = canvasOf(width, height);
         const short = Math.min(width, height);
@@ -200,6 +204,7 @@ async function drawAll({ logo, colors }) {
             ctx.stroke();
         }
         grain(ctx, width, height, 7, random);
+        if (!withRail) return canvas;
 
         // The felt darkens toward the rail (worn, in the rail's shadow): bands along each edge.
         const band = short * 0.16;
@@ -258,7 +263,7 @@ async function drawAll({ logo, colors }) {
         ctx.beginPath();
         ctx.roundRect(rail, rail, width - 2 * rail, height - 2 * rail, radius);
         ctx.stroke();
-        return canvas.toDataURL('image/jpeg', 0.82);
+        return canvas;
     };
 
     /**
@@ -267,7 +272,7 @@ async function drawAll({ logo, colors }) {
      * backs must stand out on it (the first version's deep reds and bright flowers drowned them).
      * `flowers`: small white flowers on every other darker square (the flowered look), kept small
      * and faint for the same reason. An even pattern: the app covers the screen with it (cut,
-     * never stretched).
+     * never stretched). Returns the canvas.
      */
     const oilcloth = (width, height, seed, { flowers = false } = {}) => {
         const random = seeded(seed);
@@ -327,7 +332,7 @@ async function drawAll({ logo, colors }) {
         ctx.fillStyle = gloss;
         ctx.fillRect(0, 0, width, height);
         grain(ctx, width, height, 5, random);
-        return canvas.toDataURL('image/jpeg', 0.8);
+        return canvas;
     };
 
     /**
@@ -336,7 +341,7 @@ async function drawAll({ logo, colors }) {
      * joints, scratches and faint rings left by glasses. The grain is kept low in contrast on
      * purpose: cards, the dark backs and the name pills must stay easy to see on it. Drawn
      * lengthwise, then turned for the portrait picture. An even surface: the app covers the screen
-     * with it (cut, never stretched).
+     * with it (cut, never stretched). Returns the canvas.
      */
     const pubWood = (width, height, seed) => {
         const random = seeded(seed);
@@ -550,13 +555,359 @@ async function drawAll({ logo, colors }) {
         ctx.fillRect(0, 0, long, short);
         grain(ctx, long, short, 3, random);
 
-        if (!portrait) return canvas.toDataURL('image/jpeg', 0.8);
+        if (!portrait) return canvas;
         // Turned a quarter: the planks run along the portrait picture's long side.
         const [turned, tctx] = canvasOf(width, height);
         tctx.translate(width, 0);
         tctx.rotate(Math.PI / 2);
         tctx.drawImage(canvas, 0, 0);
-        return turned.toDataURL('image/jpeg', 0.8);
+        return turned;
+    };
+
+    // ---- Shaped tables (previews) ----------------------------------------------------------
+    //
+    // The same looks drawn like the garden photo: a table with its own shape seen from above,
+    // a soft shadow under it and calm, darker surroundings, so the table reads as the play area.
+    // The table covers the screen as the garden table does in its photo (measured from
+    // assets/images/table.jpg: an n = 4 superellipse, centre at 50% / 48.5%, half sizes 46.2% of
+    // the width and 44.1% of the height). Drawn lengthwise, then turned a quarter clockwise for
+    // portrait, like the garden's portrait photo.
+
+    /** The garden table's box in a landscape picture of `long` x `short`. */
+    const tableBox = (long, short) => ({ cx: long * 0.5, cy: short * 0.485, a: long * 0.4623, b: short * 0.441 });
+
+    /** A superellipse path (|x/a|^n + |y/b|^n = 1): the garden table's rounded-rectangle-ish outline. */
+    const superellipse = (ctx, cx, cy, a, b, n = 4, wave = () => 0) => {
+        ctx.beginPath();
+        const steps = 720;
+        for (let i = 0; i <= steps; i++) {
+            const t = (i / steps) * Math.PI * 2;
+            const c = Math.cos(t);
+            const s = Math.sin(t);
+            const w = wave(t);
+            const x = cx + (a + w) * Math.sign(c) * Math.abs(c) ** (2 / n);
+            const y = cy + (b + w) * Math.sign(s) * Math.abs(s) ** (2 / n);
+            if (i) ctx.lineTo(x, y);
+            else ctx.moveTo(x, y);
+        }
+        ctx.closePath();
+    };
+
+    /**
+     * The outline of each table, `inset` pixels inside its edge (rims and bands are drawn as
+     * outlines at growing insets).
+     */
+    const outlines = {
+        // A poker table: a racetrack, the ends nearly half circles.
+        stadium: ({ cx, cy, a, b }) => inset => (ctx => {
+            ctx.beginPath();
+            ctx.roundRect(cx - a + inset, cy - b + inset, 2 * (a - inset), 2 * (b - inset), Math.max(0, b * 0.9 - inset));
+        }),
+        // The garden table's own shape.
+        garden: ({ cx, cy, a, b }) => inset => (ctx => superellipse(ctx, cx, cy, a - inset, b - inset)),
+        // A pub table: square corners (barely softened).
+        rectangle: ({ cx, cy, a, b }) => inset => (ctx => {
+            ctx.beginPath();
+            ctx.roundRect(cx - a + inset, cy - b + inset, 2 * (a - inset), 2 * (b - inset), Math.max(0, 3 - inset));
+        }),
+    };
+
+    /** A soft shadow under the table: a wide faint one and a tighter contact shadow, toward the bottom right. */
+    const tableShadow = (ctx, outline, short) => {
+        for (const [blur, dx, dy, alpha] of [
+            [short * 0.035, short * 0.012, short * 0.022, 0.55],
+            [short * 0.008, short * 0.003, short * 0.006, 0.45],
+        ]) {
+            ctx.save();
+            ctx.filter = `blur(${blur}px)`;
+            ctx.translate(dx, dy);
+            ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+            outline(0)(ctx);
+            ctx.fill();
+            ctx.restore();
+        }
+    };
+
+    /** The surroundings fade darker toward the screen's edges (the lamp lights the table). */
+    const vignette = (ctx, width, height, alpha) => {
+        const gradient = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.3, width / 2, height / 2, Math.hypot(width, height) / 2);
+        gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        gradient.addColorStop(1, `rgba(0, 0, 0, ${alpha})`);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+    };
+
+    /** A card room's carpet: dark wine red with a faint diamond weave. */
+    const carpet = (ctx, width, height, random) => {
+        ctx.fillStyle = '#3a181d';
+        ctx.fillRect(0, 0, width, height);
+        const step = Math.round(height / 14);
+        ctx.strokeStyle = 'rgba(214, 160, 110, 0.06)';
+        ctx.lineWidth = 2;
+        for (let k = -height; k < width + height; k += step) {
+            ctx.beginPath();
+            ctx.moveTo(k, 0);
+            ctx.lineTo(k + height, height);
+            ctx.moveTo(k, height);
+            ctx.lineTo(k + height, 0);
+            ctx.stroke();
+        }
+        // A small dot in every diamond.
+        ctx.fillStyle = 'rgba(214, 160, 110, 0.07)';
+        for (let x = step / 2; x < width + step; x += step) {
+            for (let y = 0; y < height + step; y += step) {
+                ctx.beginPath();
+                ctx.arc(x + (Math.round(y / step) % 2 ? step / 2 : 0) - step / 2, y, step * 0.08, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        mottle(ctx, width, height, 24, 0.05, random);
+        grain(ctx, width, height, 9, random);
+        vignette(ctx, width, height, 0.45);
+    };
+
+    /** A kitchen floor: muted blue-grey tiles in a soft check, grey grout. */
+    const kitchenTiles = (ctx, width, height, random) => {
+        const tile = Math.round(height / 7.5);
+        const grout = 3;
+        ctx.fillStyle = '#2b2f31';
+        ctx.fillRect(0, 0, width, height);
+        const ox = Math.round((width / 2) % tile);
+        const oy = Math.round((height / 2) % tile);
+        for (let x = ox - tile; x < width; x += tile) {
+            for (let y = oy - tile; y < height; y += tile) {
+                const dark = (Math.round((x - ox) / tile) + Math.round((y - oy) / tile)) % 2 !== 0;
+                const v = 1 + (random() - 0.5) * 0.08;
+                const [r, g, b] = dark ? [74, 81, 86] : [96, 103, 106];
+                ctx.fillStyle = `rgb(${r * v}, ${g * v}, ${b * v})`;
+                ctx.fillRect(x + grout / 2, y + grout / 2, tile - grout, tile - grout);
+                // A faint glaze highlight on each tile's top-left.
+                const gloss = ctx.createLinearGradient(x, y, x + tile, y + tile);
+                gloss.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+                gloss.addColorStop(1, 'rgba(0, 0, 0, 0.05)');
+                ctx.fillStyle = gloss;
+                ctx.fillRect(x + grout / 2, y + grout / 2, tile - grout, tile - grout);
+            }
+        }
+        mottle(ctx, width, height, 20, 0.04, random);
+        grain(ctx, width, height, 5, random);
+        vignette(ctx, width, height, 0.5);
+    };
+
+    /** An old pub's floor: dark, worn flagstones of uneven size in dark mortar. */
+    const flagstones = (ctx, width, height, random) => {
+        ctx.fillStyle = '#16130f';
+        ctx.fillRect(0, 0, width, height);
+        const gap = 4;
+        for (let y = -height * 0.1; y < height; ) {
+            const rowHeight = height * (0.15 + random() * 0.08);
+            for (let x = -random() * height * 0.3; x < width; ) {
+                const stoneWidth = height * (0.24 + random() * 0.22);
+                const v = 0.8 + random() * 0.35;
+                // Some stones a little browner, some greyer.
+                const warm = random() * 6;
+                const [r, g, b] = [(58 + warm) * v, (55 + warm * 0.4) * v, (52 - warm * 0.5) * v];
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.beginPath();
+                ctx.roundRect(x + gap / 2 + random() * 2, y + gap / 2 + random() * 2, stoneWidth - gap - random() * 3, rowHeight - gap - random() * 3, 4 + random() * 8);
+                ctx.fill();
+                // Worn edges: a faint light along the top left, darker toward the bottom right.
+                const wear = ctx.createLinearGradient(x, y, x + stoneWidth, y + rowHeight);
+                wear.addColorStop(0, 'rgba(255, 240, 220, 0.05)');
+                wear.addColorStop(1, 'rgba(0, 0, 0, 0.12)');
+                ctx.fillStyle = wear;
+                ctx.fill();
+                x += stoneWidth;
+            }
+            y += rowHeight;
+        }
+        mottle(ctx, width, height, 36, 0.08, random);
+        ctx.globalCompositeOperation = 'soft-light';
+        mottle(ctx, width, height, 140, 0.12, random);
+        ctx.globalCompositeOperation = 'source-over';
+        grain(ctx, width, height, 9, random);
+        vignette(ctx, width, height, 0.5);
+    };
+
+    /**
+     * Strokes `outline` from `from` to `to` pixels inside the edge, each ring in the colour
+     * `color(u)` (u: 0 at `from`, 1 at `to`): a rounded rim's shading, following the curve.
+     */
+    const rim = (ctx, outline, from, to, color) => {
+        const rings = Math.max(8, Math.ceil(Math.abs(to - from)));
+        ctx.lineWidth = (Math.abs(to - from) / rings) * 1.8;
+        for (let k = 0; k < rings; k++) {
+            const u = (k + 0.5) / rings;
+            ctx.strokeStyle = color(u);
+            outline(from + (to - from) * u)(ctx);
+            ctx.stroke();
+        }
+    };
+
+    /** A dark shadow inside `outline(inset)`, cast by the rim onto the table top. */
+    const innerShadow = (ctx, outline, inset, size, color) => {
+        ctx.save();
+        outline(inset)(ctx);
+        ctx.clip();
+        ctx.filter = `blur(${size / 2}px)`;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = size;
+        outline(inset - size * 0.25)(ctx);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const rgb = ([r, g, b], alpha = 1) => `rgba(${r}, ${g}, ${b}, ${alpha})`;
+
+    /**
+     * A poker table: a racetrack with a padded black rail (shaded round, lit from the top left), a
+     * thin walnut trim, the felt inside with the rail's shadow and a faint betting line, on a
+     * card room's wine-red carpet.
+     */
+    const shapedFelt = (ctx, long, short, random, seed) => {
+        const box = tableBox(long, short);
+        const outline = outlines.stadium(box);
+        carpet(ctx, long, short, random);
+        tableShadow(ctx, outline, short);
+        const rail = short * 0.058;
+        const trim = short * 0.014;
+        // The padded rail: dark at both edges, a highlight a third of the way in.
+        const dark = [12, 10, 10];
+        const light = [66, 56, 52];
+        rim(ctx, outline, 0, rail, u => rgb(u < 0.35 ? mix(dark, light, Math.sin((u / 0.35) * Math.PI / 2)) : mix(light, dark, (u - 0.35) / 0.65)));
+        // The light falls from the top left: the far side of the rail is a little darker.
+        ctx.save();
+        outline(0)(ctx);
+        ctx.clip();
+        const side = ctx.createLinearGradient(box.cx - box.a, box.cy - box.b, box.cx + box.a, box.cy + box.b);
+        side.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+        side.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+        ctx.fillStyle = side;
+        ctx.fillRect(0, 0, long, short);
+        ctx.restore();
+        // The walnut trim between the rail and the felt.
+        rim(ctx, outline, rail, rail + trim, u => rgb(mix([92, 56, 30], [58, 34, 17], u)));
+        // The felt.
+        const inset = rail + trim;
+        ctx.save();
+        outline(inset)(ctx);
+        ctx.clip();
+        ctx.drawImage(felt(Math.round(2 * box.a), Math.round(2 * box.b), seed, { rail: false }), box.cx - box.a, box.cy - box.b);
+        // A broad, faint light in the middle of the felt (the lamp above).
+        const lamp = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, box.a);
+        lamp.addColorStop(0, 'rgba(255, 255, 230, 0.06)');
+        lamp.addColorStop(1, 'rgba(0, 0, 0, 0.12)');
+        ctx.fillStyle = lamp;
+        ctx.fillRect(0, 0, long, short);
+        // The betting line: a thin, faint racetrack printed on the felt.
+        ctx.strokeStyle = 'rgba(215, 240, 205, 0.13)';
+        ctx.lineWidth = 2;
+        outline(inset + short * 0.085)(ctx);
+        ctx.stroke();
+        ctx.restore();
+        innerShadow(ctx, outline, inset, short * 0.04, 'rgba(2, 16, 8, 0.75)');
+        // The trim's dark edge against the felt.
+        ctx.strokeStyle = 'rgba(8, 4, 2, 0.8)';
+        ctx.lineWidth = 1.5;
+        outline(inset)(ctx);
+        ctx.stroke();
+    };
+
+    /**
+     * A kitchen table in the garden table's shape, the oilcloth over it hanging a little over the
+     * edge (a soft wavy hem, darker where it bends down, a light line along the table's edge), on
+     * blue-grey kitchen tiles.
+     */
+    const shapedOilcloth = (ctx, long, short, random, seed, options) => {
+        const box = tableBox(long, short);
+        const outline = outlines.garden(box);
+        kitchenTiles(ctx, long, short, random);
+        tableShadow(ctx, outline, short);
+        const hang = short * 0.024;
+        // The hem: soft folds, a few per side (their phase from the seed).
+        const phase = random() * Math.PI * 2;
+        const wave = t => -hang * 0.12 * (1 + Math.sin(t * 46 + phase) * 0.7 + Math.sin(t * 19 + phase * 2) * 0.3);
+        const cloth = ctx2 => superellipse(ctx2, box.cx, box.cy, box.a, box.b, 4, wave);
+        ctx.save();
+        cloth(ctx);
+        ctx.clip();
+        ctx.drawImage(oilcloth(Math.round(2 * box.a), Math.round(2 * box.b), seed, options), box.cx - box.a, box.cy - box.b);
+        // Where the cloth bends down over the edge it turns from the light: a darker band.
+        ctx.filter = `blur(${hang * 0.35}px)`;
+        ctx.strokeStyle = 'rgba(70, 30, 25, 0.42)';
+        ctx.lineWidth = hang * 1.6;
+        cloth(ctx);
+        ctx.stroke();
+        ctx.filter = 'none';
+        // The table's edge under the cloth catches the light.
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.5;
+        outline(hang)(ctx);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(90, 40, 35, 0.18)';
+        ctx.lineWidth = 1.5;
+        outline(hang - 2.5)(ctx);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    /**
+     * An old pub table: a rectangle with square corners, the worn planks running its length, a
+     * chamfered edge (lit on the top and left, dark on the bottom and right), on dark flagstones.
+     */
+    const shapedPubWood = (ctx, long, short, random, seed) => {
+        const box = tableBox(long, short);
+        const outline = outlines.rectangle(box);
+        flagstones(ctx, long, short, random);
+        tableShadow(ctx, outline, short);
+        const x0 = box.cx - box.a;
+        const y0 = box.cy - box.b;
+        const w = 2 * box.a;
+        const h = 2 * box.b;
+        ctx.drawImage(pubWood(Math.round(w), Math.round(h), seed), x0, y0);
+        // The chamfer: four bevelled strips around the top.
+        const c = short * 0.013;
+        const strips = [
+            ['rgba(255, 225, 180, 0.16)', [x0, y0], [x0 + w, y0], [x0 + w - c, y0 + c], [x0 + c, y0 + c]],
+            ['rgba(255, 225, 180, 0.09)', [x0, y0], [x0 + c, y0 + c], [x0 + c, y0 + h - c], [x0, y0 + h]],
+            ['rgba(15, 6, 2, 0.45)', [x0, y0 + h], [x0 + c, y0 + h - c], [x0 + w - c, y0 + h - c], [x0 + w, y0 + h]],
+            ['rgba(15, 6, 2, 0.35)', [x0 + w, y0], [x0 + w, y0 + h], [x0 + w - c, y0 + h - c], [x0 + w - c, y0 + c]],
+        ];
+        for (const [color, ...points] of strips) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.closePath();
+            ctx.fill();
+        }
+        // The board ends at both short ends: end grain is darker.
+        for (const x of [x0, x0 + w - c * 2.2]) {
+            const end = ctx.createLinearGradient(x, 0, x + c * 2.2, 0);
+            end.addColorStop(x === x0 ? 0 : 1, 'rgba(20, 8, 2, 0.28)');
+            end.addColorStop(x === x0 ? 1 : 0, 'rgba(20, 8, 2, 0)');
+            ctx.fillStyle = end;
+            ctx.fillRect(x, y0, c * 2.2, h);
+        }
+        ctx.strokeStyle = 'rgba(10, 4, 1, 0.85)';
+        ctx.lineWidth = 1.5;
+        outline(0)(ctx);
+        ctx.stroke();
+    };
+
+    /** One shaped table picture of `width` x `height` (portrait: drawn lengthwise, then turned). */
+    const shaped = (draw, width, height, seed, options) => {
+        const random = seeded(seed);
+        const portrait = height > width;
+        const [long, short] = portrait ? [height, width] : [width, height];
+        const [canvas, ctx] = canvasOf(long, short);
+        draw(ctx, long, short, random, seed + 100, options);
+        if (!portrait) return canvas;
+        const [turned, tctx] = canvasOf(width, height);
+        tctx.translate(width, 0);
+        tctx.rotate(Math.PI / 2);
+        tctx.drawImage(canvas, 0, 0);
+        return turned;
     };
 
     /**
@@ -622,21 +973,37 @@ async function drawAll({ logo, colors }) {
         return { width: 300, height: 420, rgba: btoa(binary) };
     };
 
+    const jpeg = (canvas, quality = 0.8) => canvas.toDataURL('image/jpeg', quality);
+    // The shaped tables are previews only (the owner picks a direction): not used by the app yet.
+    const shapedPreviews = {
+        'preview/table-felt-shaped.jpg': jpeg(shaped(shapedFelt, 1200, 741, 41), 0.82),
+        'preview/table-felt-shaped-portrait.jpg': jpeg(shaped(shapedFelt, 741, 1200, 42), 0.82),
+        'preview/table-oilcloth-shaped.jpg': jpeg(shaped(shapedOilcloth, 1200, 741, 51)),
+        'preview/table-oilcloth-shaped-portrait.jpg': jpeg(shaped(shapedOilcloth, 741, 1200, 52)),
+        'preview/table-oilcloth-flowers-shaped.jpg': jpeg(shaped(shapedOilcloth, 1200, 741, 53, { flowers: true })),
+        'preview/table-oilcloth-flowers-shaped-portrait.jpg': jpeg(shaped(shapedOilcloth, 741, 1200, 54, { flowers: true })),
+        'preview/table-pubwood-shaped.jpg': jpeg(shaped(shapedPubWood, 1200, 741, 61)),
+        'preview/table-pubwood-shaped-portrait.jpg': jpeg(shaped(shapedPubWood, 741, 1200, 62)),
+    };
+
     const lattices = {};
     for (const [id, back] of Object.entries(colors.backs)) lattices[`back-${id}.png`] = await latticeBack(back);
 
-    return {
-        'table-felt.jpg': felt(1012, 625, 11),
-        'table-felt-portrait.jpg': felt(625, 1012, 12),
-        'table-oilcloth.jpg': oilcloth(1200, 741, 21),
-        'table-oilcloth-portrait.jpg': oilcloth(741, 1200, 22),
-        'table-oilcloth-flowers.jpg': oilcloth(1200, 741, 23, { flowers: true }),
-        'table-oilcloth-flowers-portrait.jpg': oilcloth(741, 1200, 24, { flowers: true }),
-        'table-pubwood.jpg': pubWood(1200, 741, 31),
-        'table-pubwood-portrait.jpg': pubWood(741, 1200, 32),
+    // Kept in the page and fetched one by one: all of them in one DevTools reply got too big.
+    window.looks = {
+        'table-felt.jpg': jpeg(felt(1012, 625, 11), 0.82),
+        'table-felt-portrait.jpg': jpeg(felt(625, 1012, 12), 0.82),
+        'table-oilcloth.jpg': jpeg(oilcloth(1200, 741, 21)),
+        'table-oilcloth-portrait.jpg': jpeg(oilcloth(741, 1200, 22)),
+        'table-oilcloth-flowers.jpg': jpeg(oilcloth(1200, 741, 23, { flowers: true })),
+        'table-oilcloth-flowers-portrait.jpg': jpeg(oilcloth(741, 1200, 24, { flowers: true })),
+        'table-pubwood.jpg': jpeg(pubWood(1200, 741, 31)),
+        'table-pubwood-portrait.jpg': jpeg(pubWood(741, 1200, 32)),
+        ...shapedPreviews,
         'back-holland-pub.png': await hollandPubBack(),
         ...lattices,
     };
+    return Object.keys(window.looks);
 }
 
 // ---- Chrome ------------------------------------------------------------------------------
@@ -686,13 +1053,17 @@ async function main() {
             returnByValue: true,
         }).then(message => message.result);
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-        fs.mkdirSync(OUT, { recursive: true });
-        for (const [name, picture] of Object.entries(result.value)) {
+        for (const name of result.value) {
+            if (only && !name.startsWith(only)) continue;
+            const picture = await send('Runtime.evaluate', { expression: `window.looks[${JSON.stringify(name)}]`, returnByValue: true }).then(
+                message => message.result.result.value,
+            );
             // A data URL (canvas's own JPG / PNG) or raw pixels (the lattice backs).
             const bytes =
                 typeof picture === 'string'
                     ? Buffer.from(picture.slice(picture.indexOf(',') + 1), 'base64')
                     : encodePng(picture.width, picture.height, Buffer.from(picture.rgba, 'base64'));
+            fs.mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
             fs.writeFileSync(path.join(OUT, name), bytes);
             console.log(`${name}: ${Math.round(bytes.length / 1024)} KB`);
         }
