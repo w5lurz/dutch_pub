@@ -5,6 +5,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { ChevronIcon } from './ChevronIcon';
 export { ChoiceRow, type ChoiceRowProps } from './ChoiceRow';
+export { CountBadge, type CountBadgeProps } from './CountBadge';
 export { ExpandIcon } from './ExpandIcon';
 export { HomeLink, type HomeLinkProps } from './HomeLink';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';

@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar } from '@/components/ui';
+import { Avatar, CountBadge } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import type { FriendStatus } from '@/hooks/useFriends';
 
@@ -61,11 +61,7 @@ export function FriendRow({ username, avatar, detail, children, onPress, pressLa
                             <Ionicons name="notifications-off-outline" size={16} color={colors.textMuted} />
                         </View>
                     ) : null}
-                    {unread > 0 ? (
-                        <View accessibilityLabel={t('friends.unreadLabel', { count: unread })} className="min-w-5 items-center rounded-full bg-blue-600 px-1.5">
-                            <Text className="text-xs font-bold text-white">{unread > 99 ? '99+' : unread}</Text>
-                        </View>
-                    ) : null}
+                    <CountBadge count={unread} accessibilityLabel={t('friends.unreadLabel', { count: unread })} />
                 </View>
                 {typeof detail === 'string' ? <Text className="text-sm text-gray-600">{detail}</Text> : detail}
             </View>

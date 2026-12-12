@@ -52,7 +52,7 @@ function LooksCorner({ maxWidth }: { maxWidth?: number }) {
  * the status bar (gray-700, as the root Stack's header), so its light icons stay readable, and
  * under it only the looks store's icon in the top-right corner (`LooksCorner`). Friends
  * (registered users) is no screen: it opens the friends sheet over the current tab, with the
- * number of new requests on it.
+ * number of new requests and unread messages on it.
  */
 export default function TabsLayout() {
     const colors = useTheme();
@@ -63,8 +63,9 @@ export default function TabsLayout() {
     const desktop = Platform.OS === 'web' && width > DESKTOP_WIDTH + 48;
     const dispatch = useAppDispatch();
     const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
-    // New requests and unread chat messages.
-    const requests = useAppSelector(state => state.friends.incoming.length + unreadCount(state.friends.friends));
+    // New requests and unread chat messages: both wait for you in the sheet (requests at its top,
+    // unread counts by the friends' names, in the same red as this badge).
+    const waiting = useAppSelector(state => state.friends.incoming.length + unreadCount(state.friends.friends));
     return (
         <>
         <Tabs
@@ -95,7 +96,9 @@ export default function TabsLayout() {
                 options={{
                     title: t('friends.title'),
                     tabBarIcon: tabIcon('people-outline', 'people'),
-                    tabBarBadge: requests > 0 ? requests : undefined,
+                    tabBarBadge: waiting > 0 ? waiting : undefined,
+                    // The theme's red (as `CountBadge` in the sheet), not the navigation's own iOS red.
+                    tabBarBadgeStyle: { backgroundColor: colors.badge, color: colors.badgeText },
                     href: registered ? undefined : null,
                 }}
                 listeners={{
