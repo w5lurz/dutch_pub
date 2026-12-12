@@ -25,6 +25,10 @@ export type ThemeColors = {
     accent: string;
     /** Icons on light-blue chips (`blue-700`). */
     accentStrong: string;
+    /** The unread count's badge on the Friends tab (`bg-red-600`), as `CountBadge` elsewhere. */
+    badge: string;
+    /** Its number (`text-white`). */
+    badgeText: string;
 };
 
 const LIGHT: ThemeColors = {
@@ -37,6 +41,8 @@ const LIGHT: ThemeColors = {
     border: '#e5e7eb', // gray-200
     accent: '#2563eb', // blue-600
     accentStrong: '#1d4ed8', // blue-700
+    badge: '#dc2626', // red-600
+    badgeText: '#ffffff',
 };
 
 const DARK: ThemeColors = {
@@ -49,6 +55,8 @@ const DARK: ThemeColors = {
     border: '#1f2937', // gray-800
     accent: '#60a5fa', // blue-400
     accentStrong: '#93c5fd', // blue-300
+    badge: '#f87171', // red-600 in dark mode (red-400)
+    badgeText: '#111827', // white in dark mode (gray-900)
 };
 
 /** The current colours (follows the system colour scheme, as the CSS palette does). */
