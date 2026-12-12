@@ -26,9 +26,11 @@ export type Season = keyof typeof SEASONS;
  * How a look is unlocked:
  * - 'default': everyone has it (guests too);
  * - `{ games }`: after that many finished games (recorded games: practice games with bots don't count);
- * - 'paid': bought (no purchases yet: free while the server's PAID_LOOKS_FREE is on, the closed test);
+ * - 'paid': bought (no purchases yet);
  * - `{ season, friendGames }`: earned in its season by finishing that many games with at least
  *   one accepted friend at the table.
+ * While the server's LOOKS_FREE is on (the closed test), every look is unlocked for every player
+ * with an account, whatever its rule (`LooksProgress.allFree`).
  */
 export type UnlockRule = 'default' | 'paid' | { games: number } | { season: Season; friendGames: number };
 
@@ -38,8 +40,11 @@ export type LooksProgress = {
     games: number;
     /** Finished games with at least one accepted friend at the table. */
     friendGames: number;
-    /** Paid looks are free for everyone (the server's PAID_LOOKS_FREE). */
-    paidFree: boolean;
+    /**
+     * Every look is free for everyone (the server's LOOKS_FREE, the closed test); the rules count
+     * again once it is off.
+     */
+    allFree: boolean;
 };
 
 /** Games to play before the first release's looks unlock. */
@@ -49,7 +54,7 @@ export const TABLE_SKIN_UNLOCKS: Record<TableSkinId, UnlockRule> = {
     garden: 'default',
     felt: { games: FIRST_RELEASE_GAMES },
     oilcloth: { games: FIRST_RELEASE_GAMES },
-    // Added after the first release: paid (the owner's rule), so free only while PAID_LOOKS_FREE is on.
+    // Added after the first release: paid (the owner's rule), so free only while LOOKS_FREE is on.
     oilclothFlowers: 'paid',
     pubWood: 'paid',
 };
@@ -78,8 +83,8 @@ export function inSeason(season: Season, date: Date = new Date()): boolean {
 
 /** Whether a look with `rule` is unlocked for a player with `progress`. */
 export function isUnlocked(rule: UnlockRule, progress: LooksProgress): boolean {
-    if (rule === 'default') return true;
-    if (rule === 'paid') return progress.paidFree;
+    if (rule === 'default' || progress.allFree) return true;
+    if (rule === 'paid') return false;
     if ('games' in rule) return progress.games >= rule.games;
     // Seasonal: once earned it stays (the friend games still count after the season).
     return progress.friendGames >= rule.friendGames;
@@ -97,7 +102,7 @@ export function unlockProgress(rule: UnlockRule, progress: LooksProgress): { don
 
 /** Every look `progress` unlocks. With no progress (guests, or unknown): the defaults only. */
 export function unlockedLooks(progress: LooksProgress | null): { tables: TableSkinId[]; backs: CardBackId[] } {
-    const none: LooksProgress = { games: 0, friendGames: 0, paidFree: false };
+    const none: LooksProgress = { games: 0, friendGames: 0, allFree: false };
     const p = progress ?? none;
     return {
         tables: TABLE_SKIN_IDS.filter(id => (progress ? isUnlocked(TABLE_SKIN_UNLOCKS[id], p) : TABLE_SKIN_UNLOCKS[id] === 'default')),
@@ -111,6 +116,11 @@ export function unlockedLooks(progress: LooksProgress | null): { tables: TableSk
  * the defaults (`guest: true`, nothing chosen, no progress).
  */
 export type LooksState = LooksProgress & {
+    /**
+     * Paid looks are free: sent as the same as `allFree`. The first apps with looks read only
+     * this, and a server from before `allFree` sends only this (then only the paid looks are free).
+     */
+    paidFree: boolean;
     tableSkin: TableSkinId | null;
     cardBack: CardBackId | null;
     unlocked: { tables: TableSkinId[]; backs: CardBackId[] };

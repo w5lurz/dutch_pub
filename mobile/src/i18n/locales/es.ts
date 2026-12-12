@@ -239,7 +239,7 @@ const es: Translation = {
         unlockFriendGames_other: 'Juega {{count}} partidas con un amigo en la mesa · {{done}}/{{count}}',
         gamesPlayed: 'Partidas terminadas: {{games}}',
         paid: 'De pago',
-        paidFree: 'Gratis durante la prueba',
+        freeDuringTest: 'Gratis durante la prueba',
         guestNote: 'Inicia sesión para coleccionar estilos: se desbloquean nuevos mientras juegas.',
         unsupported: 'Este servidor aún no tiene estilos.',
         offline: 'No se puede conectar con el servidor: se mantienen tus últimos estilos.',

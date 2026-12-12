@@ -238,7 +238,7 @@ const de: Translation = {
         unlockFriendGames_other: 'Spiele {{count}} Partien mit einem Freund am Tisch · {{done}}/{{count}}',
         gamesPlayed: 'Beendete Partien: {{games}}',
         paid: 'Kostenpflichtig',
-        paidFree: 'Während des Tests kostenlos',
+        freeDuringTest: 'Während des Tests kostenlos',
         guestNote: 'Melde dich an, um Designs zu sammeln: Neue werden beim Spielen freigeschaltet.',
         unsupported: 'Auf diesem Server gibt es noch keine Designs.',
         offline: 'Der Server ist gerade nicht erreichbar: Deine letzten Designs bleiben.',

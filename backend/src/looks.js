@@ -22,10 +22,15 @@ const PlayedGame = db.played_game;
 const OFF = ['0', 'false', 'off', 'no'];
 
 /**
- * Whether looks flagged 'paid' are free for everyone: the server setting PAID_LOOKS_FREE, on
- * unless set to 0 / false / off / no (on during the closed test, before there are purchases).
+ * Whether every look is free for everyone with an account (the closed test): the server setting
+ * LOOKS_FREE, on unless set to 0 / false / off / no. Off: the unlock rules count (10 games, paid).
+ * PAID_LOOKS_FREE is its old name, still read when LOOKS_FREE is not set (or blank), so an
+ * existing server config keeps working.
  */
-export const paidLooksFree = () => !OFF.includes(String(process.env.PAID_LOOKS_FREE ?? '').trim().toLowerCase());
+export const looksFree = () => {
+    const [value = ''] = [process.env.LOOKS_FREE, process.env.PAID_LOOKS_FREE].map(v => String(v ?? '').trim().toLowerCase()).filter(Boolean);
+    return !OFF.includes(value);
+};
 
 /** The usernames in a played game's `players` (comma-separated). */
 const playersOf = game => String(game.players ?? '').split(',').filter(Boolean);
@@ -48,7 +53,7 @@ export const countGames = (games, username, friendNames = []) => {
     return { games: count, friendGames: withFriends };
 };
 
-/** `{ games, friendGames, paidFree }` for registered user `user` (`{ id, username }`). */
+/** `{ games, friendGames, allFree }` for registered user `user` (`{ id, username }`). */
 export const looksProgressOf = async user => {
     // LIKE finds candidates (also "anna" in "annabel"); countGames checks the exact names.
     const games = await PlayedGame.findAll({ where: { players: { [Op.like]: `%${user.username}%` } }, attributes: ['players'], raw: true });
@@ -60,7 +65,7 @@ export const looksProgressOf = async user => {
     });
     const friendIds = rows.map(row => (row.user_id === user.id ? row.friend_id : row.user_id));
     const friends = friendIds.length ? await User.findAll({ where: { id: friendIds }, attributes: ['username'], raw: true }) : [];
-    return { ...countGames(games, user.username, friends.map(friend => friend.username)), paidFree: paidLooksFree() };
+    return { ...countGames(games, user.username, friends.map(friend => friend.username)), allFree: looksFree() };
 };
 
 /** The saved choices of user `userId` (unknown or no longer valid ids: null). */
@@ -82,16 +87,24 @@ export const getCardBackSafe = async userId => {
     }
 };
 
-/** The `LooksState` the app gets: the choices, the progress and what it unlocks. */
+/**
+ * The `LooksState` the app gets: the choices, the progress and what it unlocks. `paidFree` too
+ * (the same as `allFree`): the first apps with looks know only that one. They take what is
+ * pickable from `unlocked` (everything while all is free), so they let players pick every look.
+ */
 export const looksStateOf = (chosen, progress) => ({
     tableSkin: chosen.tableSkin ?? null,
     cardBack: chosen.cardBack ?? null,
     ...progress,
+    paidFree: progress.allFree,
     unlocked: unlockedLooks(progress),
 });
 
-/** What a guest gets: the defaults, nothing to unlock with. */
-export const guestLooksState = () => ({ ...looksStateOf({}, { games: 0, friendGames: 0, paidFree: paidLooksFree() }), unlocked: unlockedLooks(null), guest: true });
+/**
+ * What a guest gets: the defaults only (a guest has no account to save a look on), and whether
+ * looks are free, so the store can say so.
+ */
+export const guestLooksState = () => ({ ...looksStateOf({}, { games: 0, friendGames: 0, allFree: looksFree() }), unlocked: unlockedLooks(null), guest: true });
 
 /**
  * Checks the body of `PUT /api/users/me/looks` (`{ tableSkin?, cardBack? }`, null = the default)
