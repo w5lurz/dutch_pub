@@ -125,6 +125,8 @@ function RootLayout() {
                                 <Stack.Screen name="dev/avatars" options={{ title: 'Avatar preview' }} />
                                 <Stack.Screen name="dev/rooms" options={{ title: 'Room card preview' }} />
                                 <Stack.Screen name="dev/looks" options={{ title: 'Looks preview' }} />
+                                {/* The table settings sheet covers the screen anyway. */}
+                                <Stack.Screen name="dev/settings" options={{ title: 'Table settings preview' }} />
                                 {/* No way back out of a running game: no header (so no back button), no swipe-back. */}
                                 <Stack.Screen
                                     name="game"

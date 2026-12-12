@@ -19,7 +19,12 @@ export type SegmentedControlProps<T extends string | number> = {
     accessibilityLabel?: string;
 };
 
-/** A row of mutually exclusive options (e.g. room slots, visibility). */
+/**
+ * A row of mutually exclusive options (e.g. room slots, visibility). The segments share the width
+ * equally, so give it a whole line when there are many or long options: squeezed into a fixed
+ * w-44 beside a label, 7 player counts left each digit about 6 dp inside its padding and Android
+ * cut the digits in half.
+ */
 export function SegmentedControl<T extends string | number>({
     options,
     value,
@@ -55,16 +60,19 @@ export function SegmentedControl<T extends string | number>({
                             selected ? 'border-gray-300 bg-white' : 'border-transparent active:bg-gray-200'
                         }`}
                     >
-                        <View className="flex-row items-center gap-1.5">
+                        <View className="max-w-full flex-row items-center gap-1.5">
                             {option.swatch ? (
                                 <View
                                     testID={`swatch-${String(option.value)}`}
-                                    className="h-3 w-3 rounded-full border border-gray-300"
+                                    className="h-3 w-3 shrink-0 rounded-full border border-gray-300"
                                     style={{ backgroundColor: option.swatch }}
                                 />
                             ) : null}
                             {option.icon ?? null}
-                            <Text className={`text-sm ${selected ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>{option.label}</Text>
+                            {/* One line: a segment too narrow ends in "…" rather than breaking a word ("Automatik-us") onto a second line. */}
+                            <Text numberOfLines={1} className={`shrink text-sm ${selected ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>
+                                {option.label}
+                            </Text>
                         </View>
                     </Pressable>
                 );

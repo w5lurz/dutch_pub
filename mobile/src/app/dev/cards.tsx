@@ -100,7 +100,8 @@ export default function CardsPreview() {
                 {md.height} dp for md).
             </Text>
             <SegmentedControl
-                className="mb-4 self-start"
+                // Not self-start: the segments are equal and one line, so the longer label needs the room.
+                className="mb-4 max-w-md"
                 accessibilityLabel="Card sizes"
                 options={[
                     { label: 'Sizes: this window', value: 'window' },
