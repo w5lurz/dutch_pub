@@ -97,6 +97,7 @@ const de: Translation = {
             ruleFlipped: 'Deine <b>offenen</b> Karten darfst du erst spielen, wenn der Nachziehstapel und deine Hand leer sind.',
             ruleTable: 'Deine <b>verdeckten</b> Karten kommen zuletzt: wenn der Nachziehstapel, deine <b>Hand</b> und deine <b>offenen</b> Karten weg sind.',
             ruleCombine: 'Ist der Nachziehstapel leer und hast du nur Karten eines Werts auf der Hand, kannst du deine offenen Karten dieses Werts zusammen mit ihnen legen.',
+            ruleFaceUpPickUp: 'Ist deine Hand leer und passt keine deiner offenen Karten, nimmst du mit dem Stapel auch die offene Karte auf, die du gelegt hättest. Du wählst sie; von gleichen Karten eine oder alle.',
             ruleWin: 'Wer zuerst alle Karten abgelegt hat, gewinnt.',
         },
         cards: {
@@ -494,6 +495,15 @@ const de: Translation = {
             blindTitle: 'Deine verdeckte Karte ist ein Ass!',
             callNext: 'Nächsten Spieler aufrufen',
         },
+        faceUpPick: {
+            title: 'Welche Karte nimmst du auf?',
+            text: 'Keine deiner offenen Karten passt: Mit dem Stapel nimmst du auch die auf, die du gelegt hättest. Von gleichen Karten nimmst du eine oder alle.',
+            takeOne: 'Nur eine',
+            takeBoth: 'Beide',
+            takeAll: 'Alle {{count}}',
+            pickLabel: '{{card}} aufnehmen',
+            groupLabel: '{{count}} × {{card}}, wähle, wie viele',
+        },
         chat: {
             guestNote: 'Melde dich an, um im Chat zu schreiben.',
             title: 'Chat',
@@ -570,6 +580,10 @@ const de: Translation = {
             cards_few: '{{count}} Karten',
             cards_many: '{{count}} Karten',
             cards_other: '{{count}} Karten',
+            faceUp_one: '+ {{card}} vom Tisch',
+            faceUp_few: '+ {{count}} × {{card}} vom Tisch',
+            faceUp_many: '+ {{count}} × {{card}} vom Tisch',
+            faceUp_other: '+ {{count}} × {{card}} vom Tisch',
         },
         librarian: {
             title: '<n>{{name}}</n> ist jetzt Bibliothekar',
@@ -881,6 +895,8 @@ const de: Translation = {
         leaveRoomFirst: 'Verlass zuerst den Tisch „{{room}}“ und lösche dann dein Konto.',
         enoughBots: 'An diesem Tisch sind genug Bots.',
         faceUpWithHand: 'Offene Karten kannst du nur zusammen mit deiner ganzen Hand legen.',
+        faceUpPickInvalid: 'Nimm eine oder mehrere offene Karten eines Werts.',
+        faceUpPickNone: 'Jetzt geht keine offene Karte mit dem Stapel.',
         wrongLogin: 'Falscher Benutzername, falsche E-Mail oder falsches Passwort.',
     },
 };

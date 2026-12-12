@@ -15,13 +15,14 @@ import {
     type TableSkinId,
     type TCard,
 } from '@dutch-pub/shared';
-import { previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '@/lib/devTable';
+import { previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withFaceUpPick, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
 
 import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFocused, useTableLayout } from '@/components/game';
 import { botSpeedNotice } from '@/components/game/botSpeed';
+import { faceUpChoice } from '@/components/game/faceUpPick';
 
 /**
  * Dev-only preview of the game table with mock data (UI-PLAN.md U0): check layout and card
@@ -33,7 +34,8 @@ import { botSpeedNotice } from '@/components/game/botSpeed';
  * are bots (one on turn shows its "thinking" bubble, the table menu offers their speed); `on=2`: the third opponent is on turn (with turn=other);
  * `timer=1`: the turn timer runs (15 s). `lamp=night` (or `day`): the table's lamp fixed; `empty=0,1`: those
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
- * bots' long names (`withPreviewParams`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
+ * bots' long names (`withPreviewParams`). `faceUpPick=same` / `mixed`: nothing fits your face-up cards, the choice
+ * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
  * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours (lib/devTable.ts).
  */
 
@@ -112,7 +114,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; back?: string; backs?: string; myBack?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; back?: string; backs?: string; myBack?: string; faceUpPick?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -128,7 +130,7 @@ export default function TablePreview() {
     const [game, setGame] = useState<Game>(() => {
         const timer = params.timer === '1' ? { turnTimeLeft: 15000, turnTime: 15000 } : {};
         const mock = withPreviewParams(mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), params);
-        const dealt = { ...mock, streak: Number(params.streak) || 1, ...timer };
+        const dealt = withFaceUpPick({ ...mock, streak: Number(params.streak) || 1, ...timer }, params.faceUpPick);
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
     const [winner, setWinner] = useState<string | null>(null);
@@ -203,15 +205,18 @@ export default function TablePreview() {
 
     // Picks up the laid pile into your hand (as when you cannot play).
     // Like the server: the pile stays on the table during the banner, then goes to your hand.
-    const pickUp = () => {
-        setGame({ ...game, pickedUp: { username: 'test', count: game.laidCards?.length ?? 0 } });
+    // `faceUp`: the face-up cards chosen to go along (nothing fits them, see `faceUpChoice`).
+    const pickUp = (faceUp?: Cards) => {
+        const taken = Array.isArray(faceUp) ? faceUp : [];
+        setGame({ ...game, pickedUp: { username: 'test', count: game.laidCards?.length ?? 0, ...(taken.length ? { faceUp: taken } : {}) } });
         setTimeout(
             () =>
                 setGame(current => ({
                     ...current,
                     userCards: {
                         ...current.userCards,
-                        hand: [...current.userCards.hand, ...(current.laidCards ?? [])].sort((a, b) => a.value - b.value),
+                        hand: [...current.userCards.hand, ...(current.laidCards ?? []), ...taken].sort((a, b) => a.value - b.value),
+                        tableFlipped: current.userCards.tableFlipped.filter(own => !taken.some(t => t.value === own.value && t.color === own.color)),
                     },
                     laidCards: null,
                     pickedUp: null,
@@ -271,6 +276,9 @@ export default function TablePreview() {
         }
     };
 
+    // Nothing fits your face-up cards: which go along with the pile.
+    const choice = faceUpChoice(game);
+
     return (
         <TableThemeProvider mode={previewLamp(params.lamp)} skin={skin}>
             <GameTable
@@ -304,7 +312,10 @@ export default function TablePreview() {
                 winner={winner}
                 onSwapCards={swapCards}
                 onReady={ready}
-                onPickUp={tapToPickUp && game.active && game.laidCards?.length ? pickUp : undefined}
+                onPickUp={(tapToPickUp || choice) && game.active && game.laidCards?.length ? pickUp : undefined}
+                faceUpChoice={choice}
+                // As on a table that picks up at once: the choice opens by itself.
+                openFaceUpChoice={!!choice && !tapToPickUp}
             />
             <View className="absolute right-2 top-2 items-end gap-1" pointerEvents="box-none">
                 <Chip
@@ -365,6 +376,7 @@ export default function TablePreview() {
                             }
                         />
                         <Chip label="Pick-up banner" onPress={() => setGame({ ...game, pickedUp: game.pickedUp ? null : { username: 'Julcsi', count: 3 } })} />
+                        <Chip label="Face-up pick" onPress={() => setGame(withFaceUpPick(game, 'mixed'))} />
                         {EMOTES.map((emote) => (
                             <Chip key={emote} label={`Julcsi: ${emote}`} onPress={() => showEmote({ username: 'Julcsi', emote })} />
                         ))}

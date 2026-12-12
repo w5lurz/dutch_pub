@@ -83,3 +83,61 @@ export function hasAnyPlayableCard(userCards: UserCards, laidCards: Cards | null
     const cardsToCheck = hand.length > 0 ? hand : tableFlipped;
     return cardsToCheck.some(card => canLayCard(card, laidCards, rules));
 }
+
+// Taking face-up cards along with the pile (owner's rule, 2026-12-12): a player whose hand is empty
+// and none of whose face-up cards fits the pile picks up the pile AND one or more face-up cards of
+// one value: the card they "would have played". They choose the value, and with several cards of
+// that value, how many (1..all). The server checks the choice (`checkFaceUpPick`) and takes
+// `defaultFaceUpPick` when none was made (an older app, the turn timer, an absent player).
+
+/**
+ * How much a card is worth keeping: magic cards most (they fit nearly anything), then by value.
+ * A face-up 2 that can't go on a 9 is still worth more later than a face-up Queen.
+ */
+export const cardStrength = (card: TCard) => (card.isMagicCard ? 100 : 0) + card.value;
+
+/**
+ * Whether a pick-up now also takes face-up cards: the hand is empty, face-up cards are left, a
+ * pile lies on the table and none of the face-up cards fits it.
+ */
+export function takesFaceUp(userCards: UserCards, laidCards: Cards | null, rules: CardRules = {}): boolean {
+    const { hand, tableFlipped } = userCards;
+    if (hand.length !== 0 || tableFlipped.length === 0 || !laidCards?.length) return false;
+    return !tableFlipped.some(card => canLayCard(card, laidCards, rules));
+}
+
+/** The face-up cards by value, the weakest value first (`cardStrength`); each group in its own order. */
+export function faceUpGroups(tableFlipped: Cards): Cards[] {
+    const groups = new Map<number, TCard[]>();
+    for (const card of tableFlipped) groups.set(card.value, [...(groups.get(card.value) ?? []), card]);
+    return [...groups.values()].sort((a, b) => cardStrength(a[0]) - cardStrength(b[0]));
+}
+
+/**
+ * What a player takes when they didn't choose (the owner's choice, also for bots): one card of the weakest value. Only one, the least
+ * the rule asks for, as nobody chose more; the weakest, as a low card left face up is the likeliest
+ * to block them again. Empty when there are no face-up cards.
+ */
+export function defaultFaceUpPick(tableFlipped: Cards): Cards {
+    const weakest = faceUpGroups(tableFlipped)[0];
+    return weakest ? [weakest[0]] : [];
+}
+
+/**
+ * Checks a chosen set of face-up cards (untrusted input): one or more cards, all of one value,
+ * each one of `tableFlipped` (two identical cards need two copies, possible with two decks).
+ * Returns `tableFlipped`'s own copies, or null when the choice isn't valid.
+ */
+export function checkFaceUpPick(tableFlipped: Cards, chosen: unknown): Cards | null {
+    if (!Array.isArray(chosen) || chosen.length === 0 || chosen.length > tableFlipped.length) return null;
+    const pool = [...tableFlipped];
+    const own: TCard[] = [];
+    for (const wanted of chosen as unknown[]) {
+        if (typeof wanted !== 'object' || wanted === null) return null;
+        const { value, color } = wanted as Partial<TCard>;
+        const i = pool.findIndex(card => card.value === value && card.color === color);
+        if (i < 0) return null;
+        own.push(pool.splice(i, 1)[0]);
+    }
+    return own.every(card => card.value === own[0].value) ? own : null;
+}

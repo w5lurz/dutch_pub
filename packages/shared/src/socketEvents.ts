@@ -168,7 +168,12 @@ export interface ClientToServerEvents {
      * `action-rejected`.
      */
     'call-player': (payload: { roomId: number; username?: string; call?: string }) => void;
-    'draw-cards': (payload: { roomId: number; username?: string }) => void;
+    /**
+     * Picks up the pile. `faceUp`: with an empty hand and no face-up card that fits (`takesFaceUp`),
+     * the face-up cards taken along: one or more of one value (`checkFaceUpPick`). Missing then: the
+     * server takes `defaultFaceUpPick`. Sent when they don't go with the pile: `action-rejected`.
+     */
+    'draw-cards': (payload: { roomId: number; username?: string; faceUp?: TCard[] }) => void;
     /** Swap phase, before you are ready: your hand card `hand` and your face-up card `faceUp` trade places. */
     'swap-cards': (payload: { roomId: number; username?: string; hand: TCard; faceUp: TCard }) => void;
     /** Swap phase: you are done swapping. Once everyone is, the play phase starts. */

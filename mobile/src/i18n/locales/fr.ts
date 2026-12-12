@@ -97,6 +97,7 @@ const fr: Translation = {
             ruleFlipped: 'Tes cartes <b>visibles</b> ne se jouent qu’une fois la pioche et ta main vides.',
             ruleTable: 'Tes cartes <b>cachées</b> viennent en dernier : une fois la pioche, ta <b>main</b> et tes cartes <b>visibles</b> épuisées.',
             ruleCombine: 'Quand la pioche est vide et que ta main ne contient que des cartes d’une même valeur, tu peux poser avec elles tes cartes visibles de cette valeur.',
+            ruleFaceUpPickUp: 'Si ta main est vide et qu’aucune de tes cartes visibles ne va, tu ramasses la pile et prends aussi la carte visible que tu aurais jouée. Tu choisis laquelle ; parmi des cartes pareilles, une ou toutes.',
             ruleWin: 'Le premier à poser toutes ses cartes gagne la partie.',
         },
         cards: {
@@ -494,6 +495,15 @@ const fr: Translation = {
             blindTitle: 'Ta carte face cachée est un as !',
             callNext: 'Appeler le joueur suivant',
         },
+        faceUpPick: {
+            title: 'Quelle carte prends-tu ?',
+            text: 'Aucune de tes cartes visibles ne va : avec la pile, tu prends aussi celle que tu aurais jouée. Parmi des cartes pareilles, prends-en une ou toutes.',
+            takeOne: 'Une seule',
+            takeBoth: 'Les deux',
+            takeAll: 'Les {{count}}',
+            pickLabel: 'Prendre {{card}}',
+            groupLabel: '{{count}} × {{card}}, choisis combien',
+        },
         chat: {
             guestNote: 'Connecte-toi pour écrire dans la discussion.',
             title: 'Discussion',
@@ -570,6 +580,10 @@ const fr: Translation = {
             cards_few: '{{count}} cartes',
             cards_many: '{{count}} cartes',
             cards_other: '{{count}} cartes',
+            faceUp_one: '+ {{card}} de la table',
+            faceUp_few: '+ {{count}} × {{card}} de la table',
+            faceUp_many: '+ {{count}} × {{card}} de la table',
+            faceUp_other: '+ {{count}} × {{card}} de la table',
         },
         librarian: {
             title: '<n>{{name}}</n> est bibliothécaire maintenant',
@@ -881,6 +895,8 @@ const fr: Translation = {
         leaveRoomFirst: 'Quitte d’abord la table « {{room}} », puis supprime ton compte.',
         enoughBots: 'Cette table a assez de bots.',
         faceUpWithHand: 'Les cartes visibles ne se posent qu’avec toute ta main.',
+        faceUpPickInvalid: 'Prends une ou plusieurs cartes visibles d’une même valeur.',
+        faceUpPickNone: 'Aucune carte visible ne part avec la pile maintenant.',
         wrongLogin: 'Nom d’utilisateur, e-mail ou mot de passe incorrect.',
     },
 };

@@ -111,6 +111,7 @@ export function HowTheGameWorksSection() {
                     <Trans i18nKey="home.how.ruleTable" components={bold} />
                 </Bullet>
                 <Bullet>{t('home.how.ruleCombine')}</Bullet>
+                <Bullet>{t('home.how.ruleFaceUpPickUp')}</Bullet>
                 <Bullet>{t('home.how.ruleWin')}</Bullet>
             </BulletList>
         </Section>

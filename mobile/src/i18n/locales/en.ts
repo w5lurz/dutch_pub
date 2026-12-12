@@ -99,6 +99,7 @@ const en = {
             ruleFlipped: 'Your <b>face-up</b> cards can only be played once the deck and your hand are empty.',
             ruleTable: 'Your <b>face-down</b> cards come last: once the deck, your <b>hand</b> and your <b>face-up</b> cards are all gone.',
             ruleCombine: 'When the deck is gone and your hand holds only cards of one value, you can lay your face-up cards of that value together with them.',
+            ruleFaceUpPickUp: 'If your hand is empty and none of your face-up cards fits, you pick up the pile and also take the face-up card you would have played into your hand. You choose which; of several alike, one or all of them.',
             ruleWin: 'The first player to place all of their cards wins the game.',
         },
         cards: {
@@ -496,6 +497,15 @@ const en = {
             blindTitle: 'Your face-down card is an Ace!',
             callNext: 'Call the next player',
         },
+        faceUpPick: {
+            title: 'Which card do you take?',
+            text: 'None of your face-up cards fits: with the pile you also take the one you would have played. Of several alike, take one or all of them.',
+            takeOne: 'Take one',
+            takeBoth: 'Take both',
+            takeAll: 'Take all {{count}}',
+            pickLabel: 'Take {{card}}',
+            groupLabel: '{{count}} × {{card}}, choose how many',
+        },
         chat: {
             guestNote: 'Log in to write in the chat.',
             title: 'Chat',
@@ -572,6 +582,10 @@ const en = {
             cards_few: '{{count}} cards',
             cards_many: '{{count}} cards',
             cards_other: '{{count}} cards',
+            faceUp_one: '+ {{card}} from the table',
+            faceUp_few: '+ {{count}} × {{card}} from the table',
+            faceUp_many: '+ {{count}} × {{card}} from the table',
+            faceUp_other: '+ {{count}} × {{card}} from the table',
         },
         librarian: {
             title: '<n>{{name}}</n> is the librarian now',
@@ -883,6 +897,8 @@ const en = {
         leaveRoomFirst: 'Leave the table "{{room}}" first, then delete your account.',
         enoughBots: 'This table has enough bots.',
         faceUpWithHand: 'Face-up cards can only join your whole hand.',
+        faceUpPickInvalid: 'Take one or more face-up cards of one value.',
+        faceUpPickNone: 'No face-up card goes with the pile now.',
         wrongLogin: 'Wrong username, email or password.',
     },
 };

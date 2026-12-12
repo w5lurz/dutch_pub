@@ -162,8 +162,12 @@ export type GamePhase = 'swap' | 'play';
 /** A face-down card that was played blind and doesn't fit the pile: shown for a moment before its player picks up the pile. */
 export type BlindMiss = { username: string; card: TCard };
 
-/** Someone just picked up the pile (`count` cards): everyone sees it for a few seconds before the next turn starts. */
-export type PickedUp = { username: string; count: number };
+/**
+ * Someone just picked up the pile (`count` cards): everyone sees it for a few seconds before the next turn starts.
+ * `faceUp`: the face-up cards they take along (their hand was empty and none fitted, see `takesFaceUp`);
+ * they go to the hand with the pile, so they still lie on the table during the pause. Missing: none.
+ */
+export type PickedUp = { username: string; count: number; faceUp?: Cards };
 
 /** Per-player view of a game, as sent by the server. */
 export type Game = {
@@ -206,6 +210,12 @@ export type Game = {
      * out of turn (e.g. another 7 drawn right after laying a 7). Missing (older servers): nobody.
      */
     addOnBy?: string | null;
+    /**
+     * The server takes face-up cards along with a pick-up when your hand is empty and none of them
+     * fits (`takesFaceUp`), and takes your choice of them with `draw-cards`. Missing (older servers):
+     * it doesn't, so the app offers no choice.
+     */
+    faceUpPickUp?: boolean;
 };
 
 export type TLeaderBoard = Array<{

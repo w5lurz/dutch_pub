@@ -8,6 +8,8 @@ type TableBannerProps = {
     title: ReactNode;
     /** The smaller line under it. */
     subtitle?: string;
+    /** One more small line under that (e.g. the face-up cards taken along with the pile). */
+    note?: string | null;
     /** What screen readers announce. */
     label: string;
     /** How far down the window it sits (0 = top, 1 = bottom). */
@@ -18,7 +20,7 @@ type TableBannerProps = {
  * A big message over the table for everyone (who picked up the pile, who won): fades in and
  * out, no touches.
  */
-export function TableBanner({ title, subtitle, label, at = 0.2 }: TableBannerProps) {
+export function TableBanner({ title, subtitle, note, label, at = 0.2 }: TableBannerProps) {
     const window = useWindowDimensions();
     return (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: window.height * at, alignItems: 'center' }}>
@@ -48,6 +50,7 @@ export function TableBanner({ title, subtitle, label, at = 0.2 }: TableBannerPro
                     {title}
                 </Text>
                 {subtitle ? <Text style={{ color: '#d1d5db', fontSize: 15, fontWeight: '600', marginTop: 2 }}>{subtitle}</Text> : null}
+                {note ? <Text style={{ color: '#d1d5db', fontSize: 15, fontWeight: '600' }}>{note}</Text> : null}
             </Animated.View>
         </View>
     );

@@ -4,9 +4,9 @@
 // player's (`checkCards`, `performLay`, `performDraw`), so a bot can never break a rule. Games
 // with a bot are practice: never recorded (see `performLay`).
 
-import { AVATAR_IDS, canLayCard, isCallNext, normalizeRoomSettings } from '@dutch-pub/shared';
+import { AVATAR_IDS, canLayCard, cardStrength, isCallNext, normalizeRoomSettings } from '@dutch-pub/shared';
 
-import { activeName, checkAddOn, checkCards, combinesWithFaceUp, markReady, performCall, performDraw, performLay, present, sendUiDataToSocket, startTurnClock, swapCards } from './game.js';
+import { activeName, checkAddOn, checkCards, combinesWithFaceUp, faceUpTaken, markReady, performCall, performDraw, performLay, present, sendUiDataToSocket, startTurnClock, swapCards } from './game.js';
 import { games, roomsList } from './rooms.js';
 
 /** The bots' names (the robot keeps them apart from real names, which can't contain emoji). */
@@ -72,9 +72,6 @@ export const newBot = room => {
     return { username, socketId: null, avatar: AVATAR_IDS[Math.floor(Math.random() * AVATAR_IDS.length)], bot: true };
 };
 
-/** How much a card is worth keeping: magic cards most, then by value. */
-const strength = card => (card.isMagicCard ? 100 : 0) + card.value;
-
 /**
  * Swap phase: the bot puts its strongest cards face up (they are played late, when they help
  * most) by swapping with its hand, then it is ready. A moment later, like a player.
@@ -98,9 +95,9 @@ export const readyBots = (io, roomId, game) => {
 export const arrangeFaceUp = (game, username) => {
     const cards = game.players[username].userCards;
     for (let i = 0; i < 3; i++) {
-        const weakestUp = present(cards.tableFlipped).reduce((weakest, card) => (!weakest || strength(card) < strength(weakest) ? card : weakest), null);
-        const strongestHand = cards.hand.reduce((strongest, card) => (!strongest || strength(card) > strength(strongest) ? card : strongest), null);
-        if (!weakestUp || !strongestHand || strength(strongestHand) <= strength(weakestUp)) return;
+        const weakestUp = present(cards.tableFlipped).reduce((weakest, card) => (!weakest || cardStrength(card) < cardStrength(weakest) ? card : weakest), null);
+        const strongestHand = cards.hand.reduce((strongest, card) => (!strongest || cardStrength(card) > cardStrength(strongest) ? card : strongest), null);
+        if (!weakestUp || !strongestHand || cardStrength(strongestHand) <= cardStrength(weakestUp)) return;
         if (swapCards(game, username, strongestHand, weakestUp)) return;
     }
 };
@@ -138,6 +135,16 @@ export const botMove = (game, username) => {
 };
 
 /**
+ * The face-up cards a bot takes along when it picks up the pile with an empty hand and none of
+ * its face-up cards fits (`faceUpTaken`): as the owner decided, the same as a player who doesn't
+ * choose (one card of the weakest value, `defaultFaceUpPick`). Undefined when none go along.
+ */
+export const botFaceUpPick = (game, username) => {
+    const cards = faceUpTaken(game, username).cards ?? [];
+    return cards.length > 0 ? cards : undefined;
+};
+
+/**
  * Called whenever a turn starts (`startTurnClock`): if a bot is on turn, it moves after a
  * moment, if it is still its turn then (nothing changed meanwhile, e.g. the game was stopped).
  */
@@ -156,7 +163,7 @@ export const scheduleBotTurn = (io, roomId, game) => {
             }
             const move = botMove(game, username);
             const validation = move.draw ? { error: 'draw' } : checkCards(game, game.players[username], move);
-            if (validation.error) performDraw(io, roomId, username);
+            if (validation.error) performDraw(io, roomId, username, botFaceUpPick(game, username));
             else {
                 await performLay(io, roomId, username, validation, { cardIndex: move.cardIndex, call: move.call });
                 scheduleBotAddOn(io, roomId, game, username);

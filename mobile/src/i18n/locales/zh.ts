@@ -97,6 +97,7 @@ const zh: Translation = {
             ruleFlipped: '你的<b>明牌</b>只能在牌堆和手牌都用完后打出。',
             ruleTable: '你的<b>暗牌</b>最后出：等牌堆、<b>手牌</b>和<b>明牌</b>都用完之后。',
             ruleCombine: '牌堆用完后，如果手牌都是同一点数，可以把同点数的明牌和手牌一起打出。',
+            ruleFaceUpPickUp: '如果手牌已空且所有明牌都出不了，收起出牌区时还要把你本来会出的那张明牌拿到手里。由你选择；同点数的可以拿一张或全部。',
             ruleWin: '最先出完所有牌的玩家获胜。',
         },
         cards: {
@@ -493,6 +494,15 @@ const zh: Translation = {
             blindTitle: '你翻开的暗牌是 A！',
             callNext: '点名下一位玩家',
         },
+        faceUpPick: {
+            title: '你要拿哪张牌？',
+            text: '你的明牌都出不了：收起出牌区时，还要把你本来会出的那张明牌拿到手里。同点数的可以拿一张或全部。',
+            takeOne: '只拿一张',
+            takeBoth: '两张都拿',
+            takeAll: '全部 {{count}} 张',
+            pickLabel: '拿 {{card}}',
+            groupLabel: '{{count}} × {{card}}，选择拿几张',
+        },
         chat: {
             guestNote: '登录后才能在聊天中发言。',
             title: '聊天',
@@ -569,6 +579,10 @@ const zh: Translation = {
             cards_few: '{{count}} 张牌',
             cards_many: '{{count}} 张牌',
             cards_other: '{{count}} 张牌',
+            faceUp_one: '+ 桌上的 {{card}}',
+            faceUp_few: '+ 桌上的 {{count}} 张 {{card}}',
+            faceUp_many: '+ 桌上的 {{count}} 张 {{card}}',
+            faceUp_other: '+ 桌上的 {{count}} 张 {{card}}',
         },
         librarian: {
             title: '<n>{{name}}</n> 现在是图书管理员',
@@ -880,6 +894,8 @@ const zh: Translation = {
         leaveRoomFirst: '请先离开牌桌“{{room}}”，然后再删除账户。',
         enoughBots: '这张牌桌的机器人已经够多了。',
         faceUpWithHand: '明牌只能和你的全部手牌一起打出。',
+        faceUpPickInvalid: '请拿一张或多张同点数的明牌。',
+        faceUpPickNone: '现在没有明牌要和出牌区一起收起。',
         wrongLogin: '用户名、邮箱或密码错误。',
     },
 };

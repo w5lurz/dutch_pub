@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canLayCard, hasAnyPlayableCard, isCallNext, isReverse } from './rules';
+import { canLayCard, cardStrength, checkFaceUpPick, defaultFaceUpPick, faceUpGroups, hasAnyPlayableCard, isCallNext, isReverse, takesFaceUp } from './rules';
 import type { Cards, TCard, UserCards } from './types';
 
 // One suit of the deck from backend/src/game.js (suit doesn't affect the rules).
@@ -165,5 +165,51 @@ describe('hasAnyPlayableCard', () => {
 
     it('is false when no cards are left at all', () => {
         expect(hasAnyPlayableCard(cards([], [], 0), [byName('J')])).toBe(false);
+    });
+});
+
+describe('taking face-up cards along with the pile', () => {
+    const q = (color: string): TCard => ({ ...byName('Q'), color });
+    const cards = (hand: Cards, tableFlipped: Cards, table = 3): UserCards => ({ hand, tableFlipped, table });
+
+    it('takesFaceUp: only with an empty hand, face-up cards left and none of them fitting the pile', () => {
+        // Márk: two Queens face up, a King on the pile.
+        expect(takesFaceUp(cards([], [q('hearts'), q('spades')]), [byName('K')])).toBe(true);
+        expect(takesFaceUp(cards([], [q('hearts'), byName('K')]), [byName('K')])).toBe(false);
+        expect(takesFaceUp(cards([byName('3')], [q('hearts')]), [byName('K')])).toBe(false);
+        expect(takesFaceUp(cards([], [], 2), [byName('K')])).toBe(false);
+        expect(takesFaceUp(cards([], [q('hearts')]), null)).toBe(false);
+        // The house rule: with "9 on a magic card" off, a face-up 9 doesn't go on a 2.
+        expect(takesFaceUp(cards([], [byName('You lose')]), [byName('Start Over')], { nineOnMagic: false })).toBe(true);
+        expect(takesFaceUp(cards([], [byName('You lose')]), [byName('Start Over')])).toBe(false);
+    });
+
+    it('faceUpGroups: by value, the weakest first, magic cards last', () => {
+        const groups = faceUpGroups([byName('Start Over'), q('hearts'), byName('4'), q('spades')]);
+        expect(groups.map(group => group.map(card => card.name))).toEqual([['4'], ['Q', 'Q'], ['Start Over']]);
+        expect(cardStrength(byName('Mirror'))).toBeGreaterThan(cardStrength(byName('K')));
+        expect(faceUpGroups([])).toEqual([]);
+    });
+
+    it('defaultFaceUpPick: one card of the weakest value', () => {
+        expect(defaultFaceUpPick([byName('Clear all'), q('hearts'), q('spades')])).toEqual([q('hearts')]);
+        expect(defaultFaceUpPick([byName('J')])).toEqual([byName('J')]);
+        expect(defaultFaceUpPick([])).toEqual([]);
+    });
+
+    it('checkFaceUpPick: one or more own cards of one value, as the own copies', () => {
+        const faceUp = [q('hearts'), q('spades'), byName('4')];
+        expect(checkFaceUpPick(faceUp, [{ name: 'Q', value: 12, color: 'spades', isMagicCard: true }])).toEqual([q('spades')]);
+        expect(checkFaceUpPick(faceUp, [q('hearts'), q('spades')])).toEqual([q('hearts'), q('spades')]);
+        expect(checkFaceUpPick(faceUp, [byName('4')])).toEqual([byName('4')]);
+    });
+
+    it('checkFaceUpPick: refuses anything else', () => {
+        const faceUp = [q('hearts'), q('spades'), byName('4')];
+        for (const chosen of [undefined, null, 'Q', {}, [], [null], [q('clubs')], [q('hearts'), q('hearts')], [q('hearts'), byName('4')], [byName('K')], [q('hearts'), q('spades'), byName('4'), byName('4')]]) {
+            expect(checkFaceUpPick(faceUp, chosen)).toBeNull();
+        }
+        // Two decks: two identical Queens face up, both may go.
+        expect(checkFaceUpPick([q('hearts'), q('hearts')], [q('hearts'), q('hearts')])).toHaveLength(2);
     });
 });

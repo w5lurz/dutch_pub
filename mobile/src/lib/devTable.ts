@@ -1,4 +1,4 @@
-import { isCardBackId, isTableSkinId, type CardBackId, type Game, type TableSkinId } from '@dutch-pub/shared';
+import { isCardBackId, isTableSkinId, type CardBackId, type Cards, type Game, type TableSkinId } from '@dutch-pub/shared';
 
 /**
  * URL parameters of the dev table preview (/dev/table) that set up a situation for screenshots,
@@ -21,6 +21,12 @@ export type PreviewParams = {
     backs?: string;
     /** Your own card back (your face-down table cards). */
     myBack?: string;
+    /**
+     * Your hand is empty and none of your face-up cards fits a King: `same` two Queens face up (only
+     * how many to take), `mixed` a 5 and two Queens (which, then how many). `seen`: Julcsi's pick-up
+     * banner with two Queens taken along, as everyone sees it.
+     */
+    faceUpPick?: string;
 };
 
 /** The table skin for `?skin=`, or undefined (the player's own). */
@@ -76,4 +82,19 @@ export function withPreviewParams(game: Game, { call, empty, names: naming }: Pr
     const by = call === 'you' ? names[0] : (names[2] ?? 'test');
     opponents = Object.fromEntries(Object.entries(opponents).map(([name, o]) => [name, { ...o, active: name === target }]));
     return { ...game, active: target === 'test', opponents, call: { by, target } };
+}
+
+const king = { name: 'K', value: 13, color: 'diamonds' };
+const queens: Cards = [
+    { name: 'Q', value: 12, color: 'hearts' },
+    { name: 'Q', value: 12, color: 'spades' },
+];
+
+/** The mock game set up for `?faceUpPick=` (see `PreviewParams`); unchanged without it. */
+export function withFaceUpPick(game: Game, faceUpPick?: string): Game {
+    if (faceUpPick === 'seen') return { ...game, faceUpPickUp: true, laidCards: [king], pickedUp: { username: 'Julcsi', count: 1, faceUp: queens } };
+    if (faceUpPick !== 'same' && faceUpPick !== 'mixed') return game;
+    const faceUp = faceUpPick === 'same' ? queens : [{ name: '5', value: 5, color: 'clubs' }, ...queens];
+    const opponents = Object.fromEntries(Object.entries(game.opponents).map(([name, o]) => [name, { ...o, active: false }]));
+    return { ...game, faceUpPickUp: true, active: true, opponents, deck: 0, laidCards: [king, { name: '7', value: 7, color: 'hearts' }], userCards: { ...game.userCards, hand: [], tableFlipped: faceUp } };
 }

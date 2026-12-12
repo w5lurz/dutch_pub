@@ -97,6 +97,7 @@ const hu: Translation = {
             ruleFlipped: 'A <b>felfordított</b> lapjaidat csak akkor játszhatod ki, ha a pakli és a kezed is kiürült.',
             ruleTable: 'A <b>lefordított</b> lapjaid jönnek utoljára: ha a pakli, a <b>kezed</b> és a <b>felfordított</b> lapjaid is elfogytak.',
             ruleCombine: 'Ha a pakli elfogyott, és a kezedben csak egyféle értékű lapok vannak, az ugyanilyen értékű felfordított lapjaidat is lerakhatod velük együtt.',
+            ruleFaceUpPickUp: 'Ha üres a kezed, és egyik felfordított lapod sem rakható le, a kupaccal együtt azt a felfordított lapodat is felveszed, amelyiket leraktad volna. Te választod ki; több egyformából egyet vagy mindet.',
             ruleWin: 'Az nyer, aki elsőként rakja le az összes lapját.',
         },
         cards: {
@@ -494,6 +495,15 @@ const hu: Translation = {
             blindTitle: 'A lefordított lapod ász!',
             callNext: 'A következő játékost hívom',
         },
+        faceUpPick: {
+            title: 'Melyik lapot vennéd fel?',
+            text: 'Egyik felfordított lapod sem rakható le, ezért a kupaccal együtt azt is felveszed, amelyiket leraktad volna. Több egyformából felvehetsz egyet vagy mindet.',
+            takeOne: 'Csak egyet',
+            takeBoth: 'Mindkettőt',
+            takeAll: 'Mindet ({{count}})',
+            pickLabel: '{{card}} felvétele',
+            groupLabel: '{{count}} × {{card}}, válaszd ki, hányat',
+        },
         chat: {
             guestNote: 'Jelentkezz be, hogy írhass a csevegésbe.',
             title: 'Csevegés',
@@ -570,6 +580,10 @@ const hu: Translation = {
             cards_few: '{{count}} lap',
             cards_many: '{{count}} lap',
             cards_other: '{{count}} lap',
+            faceUp_one: '+ {{card}} az asztalról',
+            faceUp_few: '+ {{count}} × {{card}} az asztalról',
+            faceUp_many: '+ {{count}} × {{card}} az asztalról',
+            faceUp_other: '+ {{count}} × {{card}} az asztalról',
         },
         librarian: {
             title: 'Most <n>{{name}}</n> a könyvtáros',
@@ -881,6 +895,8 @@ const hu: Translation = {
         leaveRoomFirst: 'Előbb állj fel a(z) „{{room}}” asztaltól, aztán töröld a fiókodat.',
         enoughBots: 'Ennél az asztalnál már elég bot van.',
         faceUpWithHand: 'Felfordított lapot csak a teljes kezeddel együtt rakhatsz le.',
+        faceUpPickInvalid: 'Egy vagy több egyforma értékű felfordított lapot vehetsz fel.',
+        faceUpPickNone: 'Most nem jár felfordított lap a kupaccal.',
         wrongLogin: 'Hibás felhasználónév, e-mail-cím vagy jelszó.',
     },
 };
