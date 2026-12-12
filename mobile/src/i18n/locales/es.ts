@@ -384,6 +384,7 @@ const es: Translation = {
         cardBacksDescription: 'Color del reverso de las cartas',
         turnTimer: 'Temporizador de turno',
         turnTimerDescription: 'Tiempo para jugar una carta (y para cambiar al empezar); cuando se acaba, se salta el turno',
+        turnTimerOnlyBots: 'Solo los bots tienen tiempo límite: sin otros jugadores en la mesa, te esperan',
         nineOnMagic: '9 sobre carta mágica',
         nineOnMagicDescription: 'Se puede jugar un 9 («Pierdes») sobre una carta mágica',
         sixReverses: 'El 6 invierte',

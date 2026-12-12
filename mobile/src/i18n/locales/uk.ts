@@ -384,6 +384,7 @@ const uk: Translation = {
         cardBacksDescription: 'Колір зворотного боку карт',
         turnTimer: 'Таймер ходу',
         turnTimerDescription: 'Час, щоб покласти карту (і щоб обмінятися на початку); коли він мине, хід пропускається',
+        turnTimerOnlyBots: 'Час обмежений лише для ботів: коли інших гравців за столом немає, вони чекають на тебе',
         nineOnMagic: '9 на магічну',
         nineOnMagicDescription: '9 («Програш») можна класти на магічну карту',
         sixReverses: '6 розвертає',

@@ -215,6 +215,8 @@ export default function PlayScreen() {
                     slots={settingsRoom.slots}
                     minSlots={settingsRoom.players.length}
                     hasBots={settingsRoom.players.some(player => player.bot)}
+                    // One person with bots: only the bots are timed (backend `timerAppliesTo`).
+                    onlyBots={settingsRoom.players.some(player => player.bot) && settingsRoom.players.filter(player => !player.bot).length === 1}
                     onSlotsChange={slots => updateRoomSlots(settingsRoomId, slots)}
                     onClose={() => setSettingsRoomId(null)}
                 />
