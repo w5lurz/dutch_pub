@@ -100,6 +100,8 @@ const EXACT: Record<string, ServerKey> = {
     'You invited them just now.': 'invitedJustNow',
     'You cannot lay that card.': 'cannotLay',
     'Face-up cards can only join your whole hand.': 'faceUpWithHand',
+    'Take one or more face-up cards of one value.': 'faceUpPickInvalid',
+    'No face-up card goes with the pile now.': 'faceUpPickNone',
     'You cannot leave a running game.': 'cannotLeaveGame',
     'You have to play your other cards first.': 'otherCardsFirst',
     'You need to log in or join as a guest first.': 'logInFirst',

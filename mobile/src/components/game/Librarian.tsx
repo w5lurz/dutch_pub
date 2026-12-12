@@ -193,6 +193,8 @@ type LibrarianProps = {
     name: string;
     /** How many cards they picked up. */
     count: number;
+    /** The face-up cards they took along ("+ 2 × Q from the table"), or nothing. */
+    faceUp?: string | null;
     /** Called when she is gone again. */
     onDone: () => void;
 };
@@ -202,7 +204,7 @@ type LibrarianProps = {
  * with glasses comes up from the bottom edge, puts a book on the shelf and goes again, with
  * the player's name above her. No touches; with "reduce motion" she just appears and fades.
  */
-export function Librarian({ name, count, onDone }: LibrarianProps) {
+export function Librarian({ name, count, faceUp, onDone }: LibrarianProps) {
     const window = useWindowDimensions();
     const still = useReducedMotion();
     const progress = useSharedValue(0);
@@ -248,6 +250,7 @@ export function Librarian({ name, count, onDone }: LibrarianProps) {
                     <Trans i18nKey="game.librarian.title" values={{ name }} components={{ n: <Text style={{ color: '#fde68a', fontWeight: '800', fontSize: 16 }} /> }} />
                 </Text>
                 <Text style={{ color: '#d1d5db', fontSize: 11, fontWeight: '600' }}>{i18n.t('game.librarian.pickedUp', { count })}</Text>
+                {faceUp ? <Text style={{ color: '#d1d5db', fontSize: 11, fontWeight: '600' }}>{faceUp}</Text> : null}
             </View>
             <View style={{ width: W * scale, height: H * scale }}>
                 <View style={{ position: 'absolute', left: (W * scale - W) / 2, top: (H * scale - H) / 2, width: W, height: H, transform: [{ scale }] }}>

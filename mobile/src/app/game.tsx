@@ -47,6 +47,8 @@ export default function GameScreen() {
         setReady,
         mustPickUp,
         pickUpPile,
+        faceUpChoice,
+        openFaceUpChoice,
     } = useGameActions();
     const lastGameEnd = useAppSelector(state => state.general.lastGameEnd);
     const winner = useAppSelector(state => state.general.winner);
@@ -129,6 +131,9 @@ export default function GameScreen() {
                 onReady={setReady}
                 // A table picking up by hand, with nothing that fits: a tap on the pile picks it up.
                 onPickUp={mustPickUp ? pickUpPile : undefined}
+                // An empty hand and no face-up card that fits: which of them go along with the pile.
+                faceUpChoice={faceUpChoice}
+                openFaceUpChoice={openFaceUpChoice}
                 cardRules={cardRules}
                 tableSeed={inGame}
             />

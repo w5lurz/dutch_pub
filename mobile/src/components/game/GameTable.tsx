@@ -21,6 +21,8 @@ import { Librarian } from './Librarian';
 import { AvatarAnchors } from './emoteAnchors';
 import { EmoteFace } from './EmoteFace';
 import { EmotePicker } from './EmotePicker';
+import { FaceUpPickSheet } from './FaceUpPickSheet';
+import { faceUpLine } from './faceUpPick';
 import { PickUpBanner } from './PickUpBanner';
 import { WinBanner } from './WinBanner';
 import { PileArea } from './PileArea';
@@ -103,8 +105,18 @@ export type GameTableProps = {
     onSwapCards?: (hand: TCard, faceUp: TCard) => void;
     /** Swap phase: you are done swapping. */
     onReady?: () => void;
-    /** Set while you must pick up the pile by hand (nothing fits, a table set so): a tap on the pile calls it. */
-    onPickUp?: () => void;
+    /**
+     * Set while you must pick up the pile by hand (nothing fits, a table set so, or a choice of
+     * face-up cards to make): a tap on the pile calls it, with the face-up cards chosen to go along.
+     */
+    onPickUp?: (faceUp?: Cards) => void;
+    /**
+     * Your hand is empty and none of your face-up cards fits: your face-up cards by value, to choose
+     * which go along with the pile (`FaceUpPickSheet`, opened by a tap on the pile). Missing: no choice.
+     */
+    faceUpChoice?: Cards[] | null;
+    /** Opens the face-up choice without a tap (a table that picks up at once). */
+    openFaceUpChoice?: boolean;
     /** The bots at the table (by name): one on turn shows a "thinking…" bubble until it moves. */
     bots?: readonly string[];
 };
@@ -198,6 +210,8 @@ export function GameTable({
     onSwapCards,
     onReady,
     onPickUp,
+    faceUpChoice,
+    openFaceUpChoice = false,
     cardRules,
     tableSeed = 0,
     bots,
@@ -309,6 +323,18 @@ export function GameTable({
         setCallSent(true);
         onCallPlayer?.(player);
     };
+    // Your hand is empty and none of your face-up cards fits: a tap on the pile asks which go along
+    // (on a table that picks up at once, it asks by itself, once per situation). Closed, the pile
+    // stays tappable; once sent, the pick-up's pause ends your turn and the sheet goes.
+    const choiceKey = faceUpChoice?.length && onPickUp && active && !winner ? JSON.stringify([game.laidCards, game.userCards.tableFlipped]) : null;
+    const [faceUpOpenFor, setFaceUpOpenFor] = useState<string | null>(null);
+    const [autoOpenedFor, setAutoOpenedFor] = useState<string | null>(null);
+    if (openFaceUpChoice && choiceKey && autoOpenedFor !== choiceKey) {
+        setAutoOpenedFor(choiceKey);
+        setFaceUpOpenFor(choiceKey);
+    }
+    const faceUpSheet = choiceKey !== null && faceUpOpenFor === choiceKey;
+    const tapPile = onPickUp ? () => (choiceKey ? setFaceUpOpenFor(choiceKey) : onPickUp()) : undefined;
     // 5+ players: small seats, several down each side.
     const crowded = seats.length >= CROWDED_OPPONENTS;
     // Seats down each side; more than one with 7-8 players sideways, 6-8 upright.
@@ -427,7 +453,7 @@ export function GameTable({
             call={game.call}
             addOn={addOn !== null ? game.laidCards?.[0] : null}
             reversed={game.direction === -1}
-            onPickUp={active ? onPickUp : undefined}
+            onPickUp={active ? tapPile : undefined}
         />
     );
 
@@ -579,6 +605,19 @@ export function GameTable({
                         onCancel={() => callFromBlindAce()}
                         onCall={callFromBlindAce}
                     />
+                    {/* The room's card stamps on the face-up cards to choose from, as on the table. */}
+                    <CardSettingsProvider settings={cardSettings}>
+                        <FaceUpPickSheet
+                            key={choiceKey ?? 'none'}
+                            visible={faceUpSheet}
+                            groups={faceUpChoice ?? []}
+                            onClose={() => setFaceUpOpenFor(null)}
+                            onPick={cards => {
+                                setFaceUpOpenFor(null);
+                                onPickUp?.(cards);
+                            }}
+                        />
+                    </CardSettingsProvider>
                     <ChatModal
                         visible={chatOpen}
                         onClose={() => toggleChat(false)}
@@ -615,7 +654,7 @@ export function GameTable({
                 {/* Who won: in the middle of the table until the game closes. */}
                 {winner ? <WinBanner winner={winner} username={username} /> : null}
                 {/* A big pick-up: the librarian comes up and shelves a book, with the player's name. */}
-                {bigPickUp ? <Librarian key={bigPickUp.key} name={bigPickUp.name} count={bigPickUp.count} onDone={hideLibrarian} /> : null}
+                {bigPickUp ? <Librarian key={bigPickUp.key} name={bigPickUp.name} count={bigPickUp.count} faceUp={faceUpLine(bigPickUp.faceUp)} onDone={hideLibrarian} /> : null}
                 {/* A bot on turn: three dots in a bubble at its avatar until it moves. */}
                 {thinking ? <ThinkingBubble key={thinking} name={thinking} viewOf={viewOf} /> : null}
                 {/* Emotions, big over the players' avatars. */}

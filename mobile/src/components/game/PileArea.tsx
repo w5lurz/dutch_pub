@@ -458,7 +458,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                                 accessibilityLabel={i18n.t('game.pile.pickUp')}
                                 accessibilityHint={i18n.t('game.turn.tapToPickUp')}
                                 testID="pick-up-pile"
-                                onPress={onPickUp}
+                                // Not the press event: `onPickUp` may take the face-up cards chosen.
+                                onPress={() => onPickUp()}
                                 className="active:opacity-70"
                             >
                                 <View

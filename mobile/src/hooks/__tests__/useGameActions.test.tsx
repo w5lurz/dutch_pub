@@ -217,6 +217,47 @@ describe('useGameActions picking up by tap', () => {
     });
 });
 
+describe('useGameActions taking face-up cards along (an empty hand, none of them fits)', () => {
+    const queens = [card(12), card(12, 'spades')];
+    // A King on the pile, a 5 and two Queens face up: which go along with the pile?
+    const stuck = { userCards: { hand: [], tableFlipped: [card(5, 'clubs'), ...queens], table: 3 }, laidCards: [card(13)], deck: 0, faceUpPickUp: true };
+
+    it('a table picking up at once waits for the choice, which opens by itself', async () => {
+        const { hook } = await setup(stuck, roomPickingUp('auto'));
+        expect(mockSocket.emit).not.toHaveBeenCalledWith('draw-cards', expect.anything());
+        expect(hook.result.current.faceUpChoice).toEqual([[card(5, 'clubs')], queens]);
+        expect(hook.result.current.openFaceUpChoice).toBe(true);
+        expect(hook.result.current.mustPickUp).toBe(true);
+        await act(async () => hook.result.current.pickUpPile(queens));
+        expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'draw-cards')).toEqual([['draw-cards', { roomId: ROOM, username: 'me', faceUp: queens }]]);
+    });
+
+    it('a table picking up by tap: the tap opens it (not by itself)', async () => {
+        const { hook } = await setup(stuck, roomPickingUp('manual'));
+        expect(hook.result.current.faceUpChoice).toHaveLength(2);
+        expect(hook.result.current.openFaceUpChoice).toBe(false);
+        expect(hook.result.current.mustPickUp).toBe(true);
+    });
+
+    it('a single face-up card: no choice, picked up at once (the server takes it)', async () => {
+        const { hook } = await setup({ ...stuck, userCards: { hand: [], tableFlipped: [card(5, 'clubs')], table: 3 } }, roomPickingUp('auto'));
+        expect(hook.result.current.faceUpChoice).toBeNull();
+        expect(mockSocket.emit).toHaveBeenCalledWith('draw-cards', { roomId: ROOM, username: 'me' });
+    });
+
+    it('an older server (no faceUpPickUp): no choice, as before', async () => {
+        const { hook } = await setup({ ...stuck, faceUpPickUp: undefined }, roomPickingUp('auto'));
+        expect(hook.result.current.faceUpChoice).toBeNull();
+        expect(mockSocket.emit).toHaveBeenCalledWith('draw-cards', { roomId: ROOM, username: 'me' });
+    });
+
+    it('a press event passed by a tap handler is no choice', async () => {
+        const { hook } = await setup(stuck, roomPickingUp('manual'));
+        await act(async () => (hook.result.current.pickUpPile as (event: unknown) => void)({ nativeEvent: {} }));
+        expect(mockSocket.emit).toHaveBeenCalledWith('draw-cards', { roomId: ROOM, username: 'me' });
+    });
+});
+
 describe('useGameActions.stopGame', () => {
     const room = (owner: string) => ({
         [ROOM]: { name: 'r', owner, players: [{ username: 'me' }, { username: 'other' }], slots: 2, socketRoomId: `game-${ROOM}`, visibility: 'public' },

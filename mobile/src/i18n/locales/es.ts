@@ -98,6 +98,7 @@ const es: Translation = {
             ruleFlipped: 'Tus cartas <b>boca arriba</b> solo se pueden jugar cuando el mazo y tu mano están vacíos.',
             ruleTable: 'Tus cartas <b>boca abajo</b> van al final: cuando ya no quedan ni mazo, ni <b>mano</b>, ni cartas <b>boca arriba</b>.',
             ruleCombine: 'Cuando se acaba el mazo y tu mano solo tiene cartas de un mismo valor, puedes jugar con ellas tus cartas boca arriba de ese valor.',
+            ruleFaceUpPickUp: 'Si tu mano está vacía y ninguna de tus cartas boca arriba sirve, recoges el montón y también la carta boca arriba que habrías jugado. Tú eliges cuál; de varias iguales, una o todas.',
             ruleWin: 'Gana la partida el primero que se queda sin cartas.',
         },
         cards: {
@@ -494,6 +495,15 @@ const es: Translation = {
             blindTitle: '¡Tu carta boca abajo es un As!',
             callNext: 'Desafiar al siguiente jugador',
         },
+        faceUpPick: {
+            title: '¿Qué carta te llevas?',
+            text: 'Ninguna de tus cartas boca arriba sirve: con el montón también recoges la que habrías jugado. De varias iguales, recoge una o todas.',
+            takeOne: 'Solo una',
+            takeBoth: 'Las dos',
+            takeAll: 'Las {{count}}',
+            pickLabel: 'Recoger {{card}}',
+            groupLabel: '{{count}} × {{card}}, elige cuántas',
+        },
         chat: {
             guestNote: 'Inicia sesión para escribir en el chat.',
             title: 'Chat',
@@ -570,6 +580,10 @@ const es: Translation = {
             cards_few: '{{count}} cartas',
             cards_many: '{{count}} cartas',
             cards_other: '{{count}} cartas',
+            faceUp_one: '+ {{card}} de la mesa',
+            faceUp_few: '+ {{count}} × {{card}} de la mesa',
+            faceUp_many: '+ {{count}} × {{card}} de la mesa',
+            faceUp_other: '+ {{count}} × {{card}} de la mesa',
         },
         librarian: {
             title: '<n>{{name}}</n> ya tiene una biblioteca',
@@ -881,6 +895,8 @@ const es: Translation = {
         leaveRoomFirst: 'Sal primero de la mesa «{{room}}» y luego elimina tu cuenta.',
         enoughBots: 'Esta mesa ya tiene suficientes bots.',
         faceUpWithHand: 'Las cartas boca arriba solo pueden ir con toda tu mano.',
+        faceUpPickInvalid: 'Recoge una o más cartas boca arriba de un mismo valor.',
+        faceUpPickNone: 'Ahora no va ninguna carta boca arriba con el montón.',
         wrongLogin: 'Usuario, correo o contraseña incorrectos.',
     },
 };

@@ -1,4 +1,4 @@
-import { canLayCard, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
+import { canLayCard, checkFaceUpPick, defaultFaceUpPick, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings, takesFaceUp } from '@dutch-pub/shared';
 import { emptySocketRoom, games, modifyRooms, roomById, roomsList } from './rooms.js';
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { identityError } from './socketAuth.js';
@@ -225,10 +225,15 @@ export const startTurnClock = (io, roomId, game) => {
     );
 };
 
-/** `username` takes the laid pile into their hand, and the next player is on (after a called player: the one after them). */
-const takePile = (game, username) => {
+/**
+ * `username` takes the laid pile into their hand, with face-up cards `faceUp` (`faceUpTaken`; only
+ * those still on their table), and the next player is on (after a called player: the one after them).
+ */
+const takePile = (game, username, faceUp = []) => {
     const userCards = game.players[username].userCards;
-    userCards.hand = [...(userCards.hand ?? []), ...(game.laidCards ?? [])].sort((a, b) => a.value - b.value);
+    const { spots, taken } = takeFromSpots(userCards.tableFlipped, faceUp);
+    userCards.tableFlipped = spots;
+    userCards.hand = [...(userCards.hand ?? []), ...(game.laidCards ?? []), ...taken].sort((a, b) => a.value - b.value);
     game.laidCards = null;
     game.call = null;
     game.addOnBy = null;
@@ -238,15 +243,16 @@ const takePile = (game, username) => {
 };
 
 /**
- * `username` (on turn) picks up the pile in game `game` of room `roomId`. First everyone sees the
- * pile still on the table and who picks it up (`game.pickedUp`) for `PICK_UP_PAUSE_MS` (no moves,
- * no clock, no bot meanwhile); then the cards go to their hand and the next turn starts
- * (`finishPickUpPause`). Nothing to see (an empty pile) or no pause: all at once.
+ * `username` (on turn) picks up the pile in game `game` of room `roomId`, with face-up cards `faceUp`
+ * (checked: `faceUpTaken`). First everyone sees the pile still on the table and who picks it up
+ * (`game.pickedUp`, with the face-up cards taken along) for `PICK_UP_PAUSE_MS` (no moves, no clock,
+ * no bot meanwhile); then the cards go to their hand and the next turn starts (`finishPickUpPause`).
+ * Nothing to see (an empty pile) or no pause: all at once.
  */
-const pickUpPile = (io, roomId, game, username) => {
+const pickUpPile = (io, roomId, game, username, faceUp = []) => {
     const count = game.laidCards?.length ?? 0;
     if (PICK_UP_PAUSE_MS <= 0 || count === 0) {
-        takePile(game, username);
+        takePile(game, username, faceUp);
         startTurnClock(io, roomId, game);
         return;
     }
@@ -254,16 +260,17 @@ const pickUpPile = (io, roomId, game, username) => {
     // An Ace's call or an add-on is over: the pick-up is all that's shown now.
     game.call = null;
     game.addOnBy = null;
-    game.pickedUp = { username, count };
+    // `count` stays the pile's size (what the pile shows); the face-up cards are listed apart.
+    game.pickedUp = { username, count, ...(faceUp.length > 0 ? { faceUp } : {}) };
     setTimeout(() => finishPickUpPause(io, roomId, game), PICK_UP_PAUSE_MS).unref?.();
 };
 
 /** Ends the pause of a pick-up (`pickUpPile`): the pile goes to its player's hand, the next turn starts. Nothing when the game is gone. */
 export const finishPickUpPause = (io, roomId, game) => {
     if (games[roomId] !== game || !game.pickedUp) return;
-    const { username } = game.pickedUp;
+    const { username, faceUp } = game.pickedUp;
     game.pickedUp = null;
-    takePile(game, username);
+    takePile(game, username, faceUp);
     startTurnClock(io, roomId, game);
     if (roomsList[roomId]) sendUiDataToSocket(io, roomsList[roomId], game, 'game-updated');
 };
@@ -529,11 +536,13 @@ export const performLay = async (io, roomId, username, validation, { cardIndex, 
 /**
  * `username` (on turn) picks up the pile: everyone sees it on the table during the pause, then it
  * goes to their hand and the next player is on (`pickUpPile`). Players' `draw-cards`, the turn
- * timer and bots all come here.
+ * timer, absent players and bots all come here. `faceUp`: the face-up cards taken along, already
+ * checked (`faceUpTaken`); missing (the timer, an absent player, an older app): the default.
  */
-export const performDraw = (io, roomId, username) => {
+export const performDraw = (io, roomId, username, faceUp) => {
     const currentGame = games[roomId];
-    pickUpPile(io, roomId, currentGame, username);
+    const taken = faceUp ?? faceUpTaken(currentGame, username).cards ?? [];
+    pickUpPile(io, roomId, currentGame, username, taken);
     sendUiDataToSocket(io, roomsList[roomId], currentGame, 'cards-drawn');
 };
 
@@ -617,14 +626,15 @@ export const game = io => {
         });
 
         socket.on('draw-cards', payload => {
-            const { roomId, username } = payload ?? {};
-            const { error } = validateTurn(socket, { roomId, username });
+            const { roomId, username, faceUp } = payload ?? {};
+            const { error: turnError } = validateTurn(socket, { roomId, username });
+            const { error, cards } = turnError ? { error: turnError } : faceUpTaken(games[roomId], username, faceUp);
             if (error) {
                 console.log('DRAW CARDS REJECTED', error, roomId, username);
                 socket.emit('action-rejected', error);
                 return;
             }
-            performDraw(io, roomId, username);
+            performDraw(io, roomId, username, cards);
         });
     });
 };
@@ -671,6 +681,37 @@ export const present = spots => (spots ?? []).filter(Boolean);
 export const nthCardSpot = (spots, n) => {
     let seen = -1;
     return spots.findIndex(own => own && ++seen === n);
+};
+
+/** `spots` without one copy of each of `cards` (their spots left empty), and the cards really found there (`taken`). */
+export const takeFromSpots = (spots, cards) => {
+    const rest = [...spots];
+    const taken = [];
+    for (const card of cards) {
+        const i = rest.findIndex(own => own && own.value === card.value && own.color === card.color);
+        if (i < 0) continue;
+        taken.push(rest[i]);
+        rest[i] = null;
+    }
+    return { spots: rest, taken };
+};
+
+/**
+ * The face-up cards `username` takes along when picking up the pile in `game`, from their choice
+ * `faceUp` (untrusted, e.g. `draw-cards`): `{ cards }` (none unless the rule applies, see
+ * `takesFaceUp`; no choice: `defaultFaceUpPick`), or `{ error }` for a choice that isn't valid
+ * (not theirs, not of one value, or sent when no face-up card goes with the pile).
+ */
+export const faceUpTaken = (game, username, faceUp) => {
+    const cards = game?.players[username]?.userCards;
+    const faceUpCards = present(cards?.tableFlipped);
+    const view = { hand: cards?.hand ?? [], tableFlipped: faceUpCards, table: present(cards?.table).length };
+    if (!cards || !takesFaceUp(view, game.laidCards, game.rules ?? {})) {
+        return faceUp === undefined ? { cards: [] } : { error: 'No face-up card goes with the pile now.' };
+    }
+    if (faceUp === undefined) return { cards: defaultFaceUpPick(faceUpCards) };
+    const chosen = checkFaceUpPick(faceUpCards, faceUp);
+    return chosen ? { cards: chosen } : { error: 'Take one or more face-up cards of one value.' };
 };
 
 /** `spots` with one copy of each of `cards` taken out (its spot left empty). */
@@ -833,6 +874,8 @@ export const buildPlayerView = (room, game, username) => {
         turnTimeLeft: game.turnEndsAt ? Math.max(0, game.turnEndsAt - Date.now()) : null,
         turnTime: game.turnEndsAt ? game.turnTime : null,
         streak: game.streak ?? 1,
+        // Tells the app that this server takes face-up cards along with a pick-up (and its choice of them).
+        faceUpPickUp: true,
     };
 };
 

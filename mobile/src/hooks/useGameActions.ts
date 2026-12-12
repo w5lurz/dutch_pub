@@ -4,6 +4,7 @@ import { canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, t
 
 import { addOnValue } from '@/components/game/addOn';
 import { pileDrawSignature } from '@/components/game/autoDraw';
+import { faceUpChoice } from '@/components/game/faceUpPick';
 import { useRoomSettings } from '@/hooks/useRoomSettings';
 import i18n from '@/i18n';
 import { playSound } from '@/lib/sounds';
@@ -26,7 +27,9 @@ export const EMOTE_COOLDOWN_MS = 2000;
  *   (none: the next player).
  * - Auto pick-up: on your turn with no playable card it emits `draw-cards` once per state. A table
  *   set to pick up by hand (`pickUp: 'manual'`) waits instead: `mustPickUp` is true and `pickUpPile()`
- *   (a tap on the pile) emits it.
+ *   (a tap on the pile) emits it. With an empty hand and no face-up card that fits, you first choose
+ *   which face-up cards go along (`faceUpChoice`, the groups to choose from; `openFaceUpChoice`: show
+ *   the choice without a tap, on a table that picks up at once); `pickUpPile(faceUp)` sends it.
  * - `sendMessage(text)` with a 3 s cooldown (`canSend`).
  * - `sendEmote(emote)`: an emotion above your name for everyone (one per 2 s).
  * - `stopGame()`: the room owner ends the game for everyone (`canStop`: you own the room).
@@ -135,23 +138,32 @@ export function useGameActions() {
     // a disconnect is re-sent after reconnecting, if the re-synced state still needs it).
     const drawnFor = useRef<string | null>(null);
     const drawSignature = connected ? pileDrawSignature(roomId, game, cardRules) : null;
-    const drawPile = useCallback(() => {
-        if (drawSignature === null || drawnFor.current === drawSignature || roomId === undefined) return;
-        drawnFor.current = drawSignature;
-        socket.emit('draw-cards', { roomId, username });
-        // Everyone, you too, then sees who picked up the pile (the banner during the pause after it).
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-    }, [drawSignature, roomId, username, socket]);
+    // `faceUp`: the face-up cards you chose to take along (`faceUpChoice`); none: the server's default.
+    const drawPile = useCallback(
+        (faceUp?: Cards) => {
+            if (drawSignature === null || drawnFor.current === drawSignature || roomId === undefined) return;
+            drawnFor.current = drawSignature;
+            // Only a real choice (a tap handler may pass its press event).
+            socket.emit('draw-cards', { roomId, username, ...(Array.isArray(faceUp) && faceUp.length > 0 ? { faceUp } : {}) });
+            // Everyone, you too, then sees who picked up the pile (the banner during the pause after it).
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        },
+        [drawSignature, roomId, username, socket],
+    );
+    // Your hand is empty and none of your face-up cards fits: you choose which of them go along with
+    // the pile (`FaceUpPickSheet`), so it is never picked up automatically then.
+    const faceUpGroups = useMemo(() => (drawSignature === null ? null : faceUpChoice(game, cardRules)), [drawSignature, game, cardRules]);
     useEffect(() => {
         if (drawSignature === null) {
             drawnFor.current = null;
             return;
         }
         // Picking up by hand: a tap on the pile does it (`pickUpPile`), or the turn timer.
-        if (!manualPickUp) drawPile();
-    }, [drawSignature, manualPickUp, drawPile]);
-    // Picking up by hand: nothing fits now (a second tap before the server answers is ignored by `drawPile`).
-    const mustPickUp = manualPickUp && drawSignature !== null;
+        if (!manualPickUp && !faceUpGroups) drawPile();
+    }, [drawSignature, manualPickUp, faceUpGroups, drawPile]);
+    // Picking up by hand, or choosing face-up cards: nothing fits now (a second tap before the server
+    // answers is ignored by `drawPile`).
+    const mustPickUp = (manualPickUp || !!faceUpGroups) && drawSignature !== null;
 
     // Chat cooldown.
     const [canSend, setCanSend] = useState(true);
@@ -225,6 +237,9 @@ export function useGameActions() {
         setReady,
         mustPickUp,
         pickUpPile: drawPile,
+        faceUpChoice: faceUpGroups,
+        // Picking up at once (the table's setting): the choice opens by itself.
+        openFaceUpChoice: !!faceUpGroups && !manualPickUp,
     };
 }
 
