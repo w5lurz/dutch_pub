@@ -4,6 +4,7 @@ import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { AppearanceSetting } from '@/components/account/AppearanceSetting';
 import { AvatarSection } from '@/components/account/AvatarSection';
 import { useMyStats } from '@/components/account/useMyStats';
 import { LanguageSetting } from '@/components/account/LanguageSetting';
@@ -141,6 +142,7 @@ export default function AccountScreen() {
 					value={soundsOn}
 					onValueChange={setSoundsOn}
 				/>
+				<AppearanceSetting />
 				<SettingRow
 					label={t('account.lampFlicker')}
 					description={t('account.lampFlickerDescription')}
