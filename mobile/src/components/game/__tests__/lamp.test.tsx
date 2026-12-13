@@ -22,7 +22,7 @@ function Mode() {
 const lamp = () => screen.getByRole('switch');
 
 describe('tableModeFor', () => {
-    it('follows the phone on auto, otherwise the switch', () => {
+    it("follows the app's appearance on auto, otherwise the switch", () => {
         expect(tableModeFor('auto', true)).toBe('night');
         expect(tableModeFor('auto', false)).toBe('day');
         expect(tableModeFor('night', false)).toBe('night');
@@ -31,7 +31,7 @@ describe('tableModeFor', () => {
 });
 
 describe('LampButton', () => {
-    it('switches day and night, remembers it, and goes back to the phone on long press', async () => {
+    it("switches day and night, remembers it, and goes back to the app's appearance on long press", async () => {
         await render(
             <TableThemeProvider>
                 <Mode />
@@ -41,7 +41,7 @@ describe('LampButton', () => {
         expect(getDeviceSetting).toHaveBeenCalledWith('lamp');
         // Jest's colour scheme is light: auto = day.
         expect(screen.getByText('day light-palette')).toBeTruthy();
-        expect(lamp()).toHaveProp('accessibilityLabel', 'Lamp off, follows the phone');
+        expect(lamp()).toHaveProp('accessibilityLabel', 'Lamp off, follows the appearance');
 
         await fireEvent.press(lamp());
         expect(screen.getByText('night night-palette')).toBeTruthy();
@@ -53,7 +53,7 @@ describe('LampButton', () => {
         expect(setDeviceSetting).toHaveBeenLastCalledWith('lamp', 'day');
 
         await fireEvent(lamp(), 'longPress');
-        expect(lamp()).toHaveProp('accessibilityLabel', 'Lamp off, follows the phone');
+        expect(lamp()).toHaveProp('accessibilityLabel', 'Lamp off, follows the appearance');
         expect(setDeviceSetting).toHaveBeenLastCalledWith('lamp', 'auto');
     });
 

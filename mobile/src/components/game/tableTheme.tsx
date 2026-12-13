@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
 
 import { TABLE_SKINS, tableSkinFor, type TableMode, type TableSkin, type TableTheme } from '@/components/looks/tableSkins';
+import { useAppColorScheme } from '@/lib/appearance';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 import { useChosenTableSkin } from '@/lib/looks';
 
 export type { TableMode, TableTheme };
-/** The lamp switch: follow the phone's dark mode (`auto`, the default), or always day / night. */
+/**
+ * The lamp switch: follow the app's appearance (`auto`, the default: the Account tab's
+ * System / Light / Dark, System being the phone's dark mode), or always day / night.
+ */
 export type LampPreference = 'auto' | TableMode;
 
 /** The garden table's themes (the default skin), e.g. for tests. */
@@ -27,15 +30,15 @@ const isPreference = (value: unknown): value is LampPreference => value === 'aut
 /** Loaded once per app run, so the table doesn't flash day before night on every game. */
 let remembered: LampPreference | undefined;
 
-/** Day or night for a lamp setting, given whether the phone is in dark mode. */
-export function tableModeFor(preference: LampPreference, systemDark: boolean): TableMode {
-    if (preference === 'auto') return systemDark ? 'night' : 'day';
+/** Day or night for a lamp setting, given whether the app is dark (its appearance). */
+export function tableModeFor(preference: LampPreference, appDark: boolean): TableMode {
+    if (preference === 'auto') return appDark ? 'night' : 'day';
     return preference;
 }
 
 /**
  * Sets the table theme for the game screen (and the preview screens). By default it follows
- * the lamp switch (`useLampSwitch`), which follows the phone's dark mode until switched; `mode`
+ * the lamp switch (`useLampSwitch`), which follows the app's appearance until switched; `mode`
  * fixes it instead (tests, previews). The table skin is the player's own choice (lib/looks.ts,
  * only on their screen); `skin` fixes it instead (an unknown id: the default table). `background`:
  * another picture for the skin (the dev table, to try new pictures).
@@ -51,7 +54,7 @@ export function TableThemeProvider({
     background?: TableSkin['background'];
     children: ReactNode;
 }) {
-    const systemDark = useColorScheme() === 'dark';
+    const appDark = useAppColorScheme() === 'dark';
     const chosen = useChosenTableSkin();
     const baseSkin = tableSkinFor(skinId ?? chosen);
     const skin = useMemo(() => (background ? { ...baseSkin, background } : baseSkin), [baseSkin, background]);
@@ -76,8 +79,8 @@ export function TableThemeProvider({
     }, []);
 
     const value = useMemo(
-        () => ({ ...skin.modes[mode ?? tableModeFor(preference, systemDark)], skin, preference, setPreference }),
-        [mode, skin, preference, systemDark, setPreference],
+        () => ({ ...skin.modes[mode ?? tableModeFor(preference, appDark)], skin, preference, setPreference }),
+        [mode, skin, preference, appDark, setPreference],
     );
     return <TableThemeContext.Provider value={value}>{children}</TableThemeContext.Provider>;
 }
@@ -89,7 +92,7 @@ export function useTableTheme(): TableTheme & { skin: TableSkin } {
 
 /**
  * The lamp switch: `toggle` flips the table between day and night (for this player only,
- * remembered on the device); `followPhone` goes back to following the phone's dark mode.
+ * remembered on the device); `followApp` goes back to following the app's appearance.
  */
 export function useLampSwitch() {
     const { mode, preference, setPreference } = useContext(TableThemeContext);
@@ -97,6 +100,6 @@ export function useLampSwitch() {
         on: mode === 'night',
         auto: preference === 'auto',
         toggle: () => setPreference(mode === 'night' ? 'day' : 'night'),
-        followPhone: () => setPreference('auto'),
+        followApp: () => setPreference('auto'),
     };
 }

@@ -23,6 +23,7 @@ import { InviteLinks } from '@/providers/InviteLinks';
 import { LooksSync } from '@/providers/LooksSync';
 import { NotificationTaps } from '@/providers/NotificationTaps';
 import { navigationTheme, useTheme } from '@/lib/theme';
+import { initAppearance } from '@/lib/appearance';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
 import { initNotifications } from '@/lib/notifications';
@@ -38,6 +39,10 @@ import { store, useAppSelector } from '@/store';
 // effects run, so it can never override the game screen's unlock on a cold start
 // straight into a running game.
 lockPortrait();
+
+// The Account tab's Appearance (System / Light / Dark), read synchronously and applied before
+// the first render, so the app doesn't flash the phone's colours first.
+initAppearance();
 
 // Crash and error reports (Sentry), in release builds with a DSN only.
 initCrashReporting();

@@ -25,3 +25,18 @@ export async function setDeviceSetting(name: string, value: string): Promise<voi
         // Storage unavailable: the setting is kept for this session only.
     }
 }
+
+/**
+ * The same, read synchronously: for a setting that must be applied before the first frame (the
+ * appearance, so the app doesn't start in the wrong colours). SecureStore's sync read blocks the
+ * JS thread briefly, so keep it to the few settings that need it.
+ */
+export function getDeviceSettingSync(name: string): string | null {
+    const key = PREFIX + name;
+    try {
+        if (Platform.OS === 'web') return globalThis.localStorage?.getItem(key) ?? null;
+        return SecureStore.getItem(key) ?? null;
+    } catch {
+        return null;
+    }
+}

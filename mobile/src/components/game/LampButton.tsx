@@ -7,7 +7,8 @@ import { useLampSwitch } from './tableTheme';
 
 /**
  * The lamp switch on the table edge (UI-PLAN U5): tap to switch the lamp on (night) or off
- * (day), long press to follow the phone's dark mode again (shown by a small "A"). Only for
+ * (day), long press to follow the app's appearance again (shown by a small "A"; the Account
+ * tab's Appearance, System being the phone's dark mode). Only for
  * this player, remembered on the device.
  */
 export function LampButton() {
@@ -18,10 +19,10 @@ export function LampButton() {
             accessibilityState={{ checked: lamp.on }}
             accessibilityLabel={i18n.t(lamp.on ? (lamp.auto ? 'game.lamp.onAuto' : 'game.lamp.on') : lamp.auto ? 'game.lamp.offAuto' : 'game.lamp.off')}
             accessibilityHint={i18n.t('game.lamp.hint')}
-            accessibilityActions={[{ name: 'longpress', label: i18n.t('game.lamp.followPhone') }]}
-            onAccessibilityAction={event => event.nativeEvent.actionName === 'longpress' && lamp.followPhone()}
+            accessibilityActions={[{ name: 'longpress', label: i18n.t('game.lamp.followAppearance') }]}
+            onAccessibilityAction={event => event.nativeEvent.actionName === 'longpress' && lamp.followApp()}
             onPress={lamp.toggle}
-            onLongPress={lamp.followPhone}
+            onLongPress={lamp.followApp}
             hitSlop={8}
             // Literal colours: the table's palette is inverted at night, the button should not be.
             style={{ backgroundColor: lamp.on ? '#1f2937' : '#ffffff', borderColor: lamp.on ? '#facc15' : '#9ca3af' }}

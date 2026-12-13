@@ -7,7 +7,10 @@
  * (bg-white, text-gray-900, bg-green-200, ...) switch to dark mode by themselves.
  * Dark mode reverses each scale (50 <-> 950, 100 <-> 900, ..., 500 stays) and makes white
  * the dark surface (gray-900) and black white. Follows the system setting: NativeWind maps
- * this media query to its dark root variables on native; browsers apply it as is.
+ * this media query to its dark root variables on native; browsers apply it as is. The Account
+ * tab's Appearance (Light / Dark) overrides it: on native through React Native's Appearance, on
+ * the web with the .light-palette / .night-palette class below on the root element
+ * (src/lib/appearance.ts); they must stay after this media query to win.
  * Generated from tailwindcss/colors; regenerate rather than hand-edit.
  * Playing card faces use the fixed card-* colours instead and stay light.
  */

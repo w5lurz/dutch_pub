@@ -1,5 +1,6 @@
-import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
+
+import { useAppColorScheme } from './appearance';
 
 /**
  * Colours for places that take a colour value instead of a className (navigation,
@@ -59,9 +60,12 @@ const DARK: ThemeColors = {
     badgeText: '#111827', // white in dark mode (gray-900)
 };
 
-/** The current colours (follows the system colour scheme, as the CSS palette does). */
+/**
+ * The current colours: the app's appearance (Account tab: System follows the phone, or always
+ * Light / Dark), as the CSS palette does (lib/appearance.ts).
+ */
 export function useTheme(): ThemeColors {
-    return useColorScheme() === 'dark' ? DARK : LIGHT;
+    return useAppColorScheme() === 'dark' ? DARK : LIGHT;
 }
 
 /** React Navigation theme (tab bar, screen backgrounds) from our colours. */
