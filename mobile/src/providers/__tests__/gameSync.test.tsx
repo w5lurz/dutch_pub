@@ -1,7 +1,8 @@
-import { act } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import type { ChatMessage, Game, ServerToClientEvents, TRooms } from '@dutch-pub/shared';
 
 import { GameSync } from '../GameSync';
+import { useEmotes } from '@/lib/emotes';
 import { initialState as emptyGame } from '@/store/gameSlice';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
@@ -119,5 +120,39 @@ describe('outside the win wait', () => {
         await fire('game-state', { rooms: tableRooms, roomId: null, game: null, messages: [] });
         expect(store.getState().user?.inGame).toBeUndefined();
         expect(store.getState().rooms).toEqual(tableRooms);
+    });
+});
+
+
+// An emotion bubble lasts 3 s; one from the last game must not show on the next table.
+describe('emote bubbles', () => {
+    const shown = async () => (await renderHook(() => useEmotes())).result;
+
+    it('are cleared when a game is stopped', async () => {
+        await setup();
+        const emotes = await shown();
+        await fire('emote-sent', { username: 'Bot Béla', emote: 'hello' });
+        expect(emotes.current['Bot Béla']?.emote).toBe('hello');
+        await fire('game-stopped', 'me', afterWin);
+        expect(emotes.current).toEqual({});
+    });
+
+    it('are cleared when a new game starts', async () => {
+        await setup();
+        const emotes = await shown();
+        await fire('emote-sent', { username: 'Bot Béla', emote: 'angry' });
+        await fire('game-started', runningGame, tableRooms, ROOM);
+        expect(emotes.current).toEqual({});
+    });
+
+    it('are cleared when the table closes after a win', async () => {
+        await setup();
+        const emotes = await shown();
+        await fire('game-won', 'me', afterWin);
+        await wait(WIN_WAIT_MS - 1);
+        await fire('emote-sent', { username: 'Bot Béla', emote: 'thumbsUp' });
+        expect(emotes.current['Bot Béla']?.emote).toBe('thumbsUp');
+        await wait(1);
+        expect(emotes.current).toEqual({});
     });
 });
