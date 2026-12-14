@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { RoomSettings, TRoom, TRooms, User } from '@dutch-pub/shared';
 
 import i18n from '@/i18n';
@@ -193,6 +193,7 @@ export function useRooms() {
     /** Owner only: invites friend `username` (they get a toast, or a notification when away). */
     const inviteToRoom = useCallback((roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username }), [socket]);
     const withdrawInvite = useCallback((roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username }), [socket]);
+    const pendingLink = useRef<((link: { roomId: number; url: string | null }) => void) | null>(null);
     /**
      * The owner shares the table's invitation link (the server signs it: `invite-link`); whoever
      * opens it goes on the invitation list. Errors (no PUBLIC_URL, the game started) come as a toast.
@@ -200,13 +201,18 @@ export function useRooms() {
     const shareInviteLink = useCallback(
         (roomId: number, name: string) => {
             const onLink = ({ roomId: linkRoom, url }: { roomId: number; url: string | null }) => {
-                if (linkRoom !== roomId || !url) return;
+                if (linkRoom !== roomId) return;
                 socket.off('invite-link', onLink);
+                pendingLink.current = null;
+                if (!url) return;
                 void shareLink(i18n.t('friends.shareLinkMessage', { room: name, url }), url).then(result => {
                     if (result === 'copied') toast(`invite-link-${roomId}`, i18n.t('friends.linkCopied'));
                 });
             };
-            socket.off('invite-link');
+            // A second tap before the link arrived replaces the first one's listener, and only that
+            // one: a bare `off('invite-link')` would also remove anyone else's.
+            if (pendingLink.current) socket.off('invite-link', pendingLink.current);
+            pendingLink.current = onLink;
             socket.on('invite-link', onLink);
             socket.emit('get-invite-link', roomId);
         },

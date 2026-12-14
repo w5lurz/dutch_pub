@@ -14,7 +14,7 @@ import { addUnread, clearFriends, clearUnread, promptInvite, setFriendOnline, se
 import { initialState as emptyGame, updateGame } from '@/store/gameSlice';
 import { clearNotifications, registerForPush } from '@/lib/notifications';
 import { isBlocked } from '@/lib/blockedPlayers';
-import { showEmote } from '@/lib/emotes';
+import { clearEmotes, showEmote } from '@/lib/emotes';
 import { playSound } from '@/lib/sounds';
 import { setLastGameEnd, setToast, setWinner } from '@/store/generalSlice';
 import { setRooms } from '@/store/roomsSlice';
@@ -108,6 +108,7 @@ export function GameSync() {
         const onGameStarted = (game: Game, rooms: TRooms, roomId: number) => {
             // "Your turn" notifications while the app is away: the permission is asked here, where it makes sense.
             registerForPush({ ask: true });
+            clearEmotes();
             dispatch(setLastGameEnd(null));
             dispatch(setWinner(null));
             dispatch(setRooms(rooms));
@@ -131,6 +132,7 @@ export function GameSync() {
                 dispatch(updateGame(emptyGame));
                 dispatch(setInGame(undefined));
                 dispatch(setWinner(null));
+                clearEmotes();
             }, GAME_WON_DELAY_MS);
         };
         // The room owner stopped the game, or the server did because the owner was gone for 2
@@ -157,6 +159,7 @@ export function GameSync() {
             dispatch(setRooms(rooms));
             dispatch(updateGame(emptyGame));
             dispatch(setInGame(undefined));
+            clearEmotes();
         };
         // A player ran out of time and their turn was skipped (the new turn arrives in `game-updated`).
         const onTurnTimedOut = (skipped: string) => {
