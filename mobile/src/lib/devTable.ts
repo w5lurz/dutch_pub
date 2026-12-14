@@ -28,6 +28,11 @@ export type PreviewParams = {
      * banner with two Queens taken along, as everyone sees it.
      */
     faceUpPick?: string;
+    /**
+     * 8s ("Mirror") on top of the laid pile, to drag aside: `1` to `3` of them on a 7, `only` two 8s
+     * with nothing under them (`withMirror`).
+     */
+    mirror?: string;
 };
 
 /** The table skin for `?skin=`, or undefined (the player's own). */
@@ -105,4 +110,16 @@ export function withFaceUpPick(game: Game, faceUpPick?: string): Game {
     const faceUp = faceUpPick === 'same' ? queens : [{ name: '5', value: 5, color: 'clubs' }, ...queens];
     const opponents = Object.fromEntries(Object.entries(game.opponents).map(([name, o]) => [name, { ...o, active: false }]));
     return { ...game, faceUpPickUp: true, active: true, opponents, deck: 0, laidCards: [king, { name: '7', value: 7, color: 'hearts' }], userCards: { ...game.userCards, hand: [], tableFlipped: faceUp } };
+}
+
+const mirrorCard = (color: string) => ({ name: 'Mirror', value: 0, color, isMagicCard: true });
+const MIRROR_SUITS = ['hearts', 'spades', 'diamonds'];
+
+/** The mock game with `?mirror=` (see `PreviewParams`): the laid pile replaced; unchanged without it. */
+export function withMirror(game: Game, mirror?: string): Game {
+    if (mirror === 'only') return { ...game, laidCards: MIRROR_SUITS.slice(0, 2).map(mirrorCard) };
+    const count = Number(mirror);
+    if (!Number.isInteger(count) || count < 1 || count > 3) return game;
+    const under: Cards = [{ name: '7', value: 7, color: 'clubs' }, { name: '5', value: 5, color: 'hearts' }, { name: '4', value: 4, color: 'clubs' }];
+    return { ...game, laidCards: [...MIRROR_SUITS.slice(0, count).map(mirrorCard), ...under] };
 }

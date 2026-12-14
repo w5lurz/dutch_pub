@@ -8,7 +8,8 @@ import type { Cards, RoomSettings, TCard, UserCards } from './types';
 //   14 "Call Next"  (magic) - only magic cards can follow
 
 const isStartOver = (card: TCard) => !!card.isMagicCard && card.value === 2;
-const isMirror = (card: TCard) => !!card.isMagicCard && card.value === 0;
+/** The 8, "Mirror": worth the first non-Mirror card below it (see `canLayCard`). */
+export const isMirror = (card: TCard) => !!card.isMagicCard && card.value === 0;
 
 /** "Call Next" (Ace): whoever lays it picks the player who must lay a magic card next. */
 export const isCallNext = (card: TCard) => !!card.isMagicCard && card.value === 14;
