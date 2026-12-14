@@ -15,10 +15,11 @@ const SEVEN: TCard = { name: '7', value: 7, color: 'hearts' };
 
 /**
  * A small table in a skin, by day, with cards on it (two backs, a face) and a name on its label
- * pill: how the table will look, text included. Decoration: hidden from screen readers (the tile
- * says what it is).
+ * pill: how the table will look, text included. The backs are `back`, the one chosen in the store,
+ * as at the table; without one a red and a blue (the room's colours, either may be on the table).
+ * Decoration: hidden from screen readers (the tile says what it is).
  */
-export function TablePreview({ skin, name }: { skin: TableSkin; name: string }) {
+export function TablePreview({ skin, name, back }: { skin: TableSkin; name: string; back?: CardBackId | null }) {
     const day = skin.modes.day;
     return (
         <View
@@ -39,13 +40,13 @@ export function TablePreview({ skin, name }: { skin: TableSkin; name: string }) 
             </Text>
             <View className="flex-row gap-1.5">
                 <View style={{ boxShadow: day.cardShadow, borderRadius: 4 }}>
-                    <CardBackArt width={CARD_WIDTH} height={CARD_HEIGHT} back="red" />
+                    <CardBackArt width={CARD_WIDTH} height={CARD_HEIGHT} back={back ?? 'red'} />
                 </View>
                 <View style={{ boxShadow: day.cardShadow, borderRadius: 4 }}>
                     <CardFaceArt card={SEVEN} width={CARD_WIDTH} height={CARD_HEIGHT} showStamp={false} />
                 </View>
                 <View style={{ boxShadow: day.cardShadow, borderRadius: 4 }}>
-                    <CardBackArt width={CARD_WIDTH} height={CARD_HEIGHT} back="blue" />
+                    <CardBackArt width={CARD_WIDTH} height={CARD_HEIGHT} back={back ?? 'blue'} />
                 </View>
             </View>
         </View>

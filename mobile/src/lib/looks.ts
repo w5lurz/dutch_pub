@@ -12,8 +12,8 @@ import {
 
 import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
 
-// The player's looks (packages/shared looks.ts): the table skin on their own screen and the card
-// back everyone sees on their cards. The account (the server) is the truth; this device keeps the
+// The player's looks (packages/shared looks.ts): the table skin and the card back on their own
+// screen (every face-down card there; others see their own choice). The account (the server) is the truth; this device keeps the
 // last known choice, so the table shows it at once on the next start and when offline. Talking
 // to the server is `hooks/useLooks.ts`; this module only holds the state (no network: the game
 // table reads it).
@@ -31,7 +31,7 @@ export type LooksStatus =
 export type LooksSnapshot = {
     /** The table on this player's screen. */
     tableSkin: TableSkinId;
-    /** Their own card back (null: none chosen, the room's). */
+    /** The back on every card on their screen (null: none chosen, the room's colour). */
     cardBack: CardBackId | null;
     /** The server's last answer (null: not loaded, or an older server). */
     state: LooksState | null;
@@ -116,6 +116,11 @@ export function useLooksSnapshot(): LooksSnapshot {
 /** The table skin for this player's screen. */
 export function useChosenTableSkin(): TableSkinId {
     return useSyncExternalStore(subscribe, () => snapshot.tableSkin);
+}
+
+/** The card back chosen in the Looks store (null: none, the room's); `useTableCardBack` draws it. */
+export function useChosenCardBack(): CardBackId | null {
+    return useSyncExternalStore(subscribe, () => snapshot.cardBack);
 }
 
 /** What is unlocked: the server's answer, or only the defaults while it is unknown. */

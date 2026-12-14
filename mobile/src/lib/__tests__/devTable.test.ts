@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewBackground, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -52,15 +52,16 @@ describe('dev table URL parameters', () => {
         expect(plain.opponents).toEqual(game().opponents);
     });
 
-    it('sets the looks: a table skin, the room back, the players\' own backs (unknown ids ignored)', () => {
+    it('sets the looks: a table skin, the room back, the chosen back (unknown ids ignored)', () => {
         expect(previewSkin('felt')).toBe('felt');
         expect(previewSkin('disco')).toBeUndefined();
         expect(previewRoomBack('hollandPub')).toBe('hollandPub');
         expect(previewRoomBack(undefined)).toBe('red');
-        expect(previewPlayerBacks(['Julcsi', 'lacika', 'Bence'], 'test', { backs: 'green,,nope', myBack: 'charcoal' })).toEqual({
-            Julcsi: 'green',
-            test: 'charcoal',
-        });
+        expect(previewChosenBack('charcoal')).toBe('charcoal');
+        // `none`: no choice (the room's colour); missing or unknown: the player's real choice.
+        expect(previewChosenBack('none')).toBeNull();
+        expect(previewChosenBack(undefined)).toBeUndefined();
+        expect(previewChosenBack('nope')).toBeUndefined();
     });
 
     it('tries another table picture from a URL (both layouts, stretched); anything else: none', () => {

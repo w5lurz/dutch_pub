@@ -1,9 +1,11 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { DEFAULT_ROOM_SETTINGS, isCardBackId, type CardBackId, type RoomSettings } from '@dutch-pub/shared';
 
+import { useChosenCardBack } from '@/lib/looks';
+
 /**
- * How cards look at this table: the room's special-card stamps, and the back to draw. The back
- * is the room's (deck, piles), or inside a seat the seat owner's own (`SeatCardBack`).
+ * How cards look at this table: the room's special-card stamps, and the back drawn on every
+ * face-down card on this device (`tableCardBack`).
  */
 export type CardSettings = Pick<RoomSettings, 'showCardPowers'> & { cardBack: CardBackId };
 
@@ -11,25 +13,44 @@ const DEFAULTS: CardSettings = { showCardPowers: DEFAULT_ROOM_SETTINGS.showCardP
 
 const CardSettingsContext = createContext<CardSettings>(DEFAULTS);
 
-/** Provides the room's card settings to every `PlayingCard` below (the game table). */
-export function CardSettingsProvider({ settings, children }: { settings?: Partial<CardSettings>; children: ReactNode }) {
-    const showCardPowers = settings?.showCardPowers ?? DEFAULTS.showCardPowers;
-    // An unknown back (a newer server's room setting): the default.
-    const cardBack = isCardBackId(settings?.cardBack) ? settings.cardBack : DEFAULTS.cardBack;
-    const value = useMemo(() => ({ showCardPowers, cardBack }), [showCardPowers, cardBack]);
-    return <CardSettingsContext.Provider value={value}>{children}</CardSettingsContext.Provider>;
+/**
+ * The back for every face-down card on this device: everyone's hands and table cards, the deck,
+ * the piles. A purely local preference (each player sees their own choice on every card, so a back
+ * never tells whose card it is): the back chosen in the Looks store, or without one the room's
+ * colour (the owner's choice for players who haven't picked a back). An unknown id (a newer app's
+ * or server's) is skipped the same way, down to the default red.
+ */
+export function tableCardBack(chosen: unknown, room: unknown): CardBackId {
+    if (isCardBackId(chosen)) return chosen;
+    return isCardBackId(room) ? room : DEFAULTS.cardBack;
 }
 
 /**
- * A player's own card back for everything below (their seat: hand fan and face-down table
- * cards), shown to everyone. Drawn by seat, never by card: a card that changes hands takes its
- * new holder's back, so a back never tells which card it is. Without a known back of their own
- * (none chosen, a guest, a bot, an older server or app) the room's back stays.
+ * `tableCardBack` with this player's choice from the Looks store. `chosen` replaces that choice
+ * (previews: the dev table); undefined keeps it.
  */
-export function SeatCardBack({ back, children }: { back?: string | null; children: ReactNode }) {
-    const room = useContext(CardSettingsContext);
-    const own = isCardBackId(back) ? back : null;
-    const value = useMemo(() => (own && own !== room.cardBack ? { ...room, cardBack: own } : room), [own, room]);
+export function useTableCardBack(room: unknown, chosen?: CardBackId | null): CardBackId {
+    const own = useChosenCardBack();
+    return tableCardBack(chosen === undefined ? own : chosen, room);
+}
+
+/**
+ * Provides the card settings to every `PlayingCard` below (the game table): the room's
+ * (`settings`, its `cardBack` the room colour) with this player's own back over it.
+ * `chosenBack`: see `useTableCardBack`.
+ */
+export function CardSettingsProvider({
+    settings,
+    chosenBack,
+    children,
+}: {
+    settings?: Partial<CardSettings>;
+    chosenBack?: CardBackId | null;
+    children: ReactNode;
+}) {
+    const showCardPowers = settings?.showCardPowers ?? DEFAULTS.showCardPowers;
+    const cardBack = useTableCardBack(settings?.cardBack, chosenBack);
+    const value = useMemo(() => ({ showCardPowers, cardBack }), [showCardPowers, cardBack]);
     return <CardSettingsContext.Provider value={value}>{children}</CardSettingsContext.Provider>;
 }
 

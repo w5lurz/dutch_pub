@@ -23,8 +23,9 @@ export type User = {
  */
 /**
  * A room player; `bot`: a seat the owner filled with a bot (no socket: `socketId` is null).
- * `cardBack`: the back everyone sees on this player's cards (null / missing: none chosen, a
- * guest or a bot, or an older server: the room's back).
+ * `cardBack`: the back this player chose (null / missing: none chosen, a guest or a bot, or an
+ * older server). The first apps with looks drew it on this player's cards; the back is now only
+ * a player's own view (each app draws its own choice on every card), so newer apps ignore it.
  */
 export type Player = { username: string; socketId: string | null; avatar?: AvatarId | null; bot?: boolean; cardBack?: CardBackId | null };
 
@@ -35,7 +36,7 @@ export type CardBackColor = 'red' | 'blue';
 export type RoomSettings = {
     /** Special cards show what they do on their face (e.g. CLEAR ALL). */
     showCardPowers: boolean;
-    /** Colour of the card backs (deck, face-down cards, hands). */
+    /** Colour of the card backs (every face-down card) for players without a back of their own (looks). */
     cardBack: CardBackColor;
     /** Seconds each player has for a turn before it is skipped (and for the swap phase); 0 = no timer. */
     turnTimer: TurnTimer;

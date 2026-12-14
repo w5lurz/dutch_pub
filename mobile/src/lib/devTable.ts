@@ -18,11 +18,9 @@ export type PreviewParams = {
     skin?: string;
     /** Another table picture to try with the skin (a URL without `.jpg`, see `previewBackground`). */
     bg?: string;
-    /** A card back id: the room's back (deck, piles, everyone without their own). */
+    /** A card back id: the room's back (every card, for a player without a back of their own). */
     back?: string;
-    /** The opponents' own card backs, by seat order (comma-separated ids; empty or unknown: the room's). */
-    backs?: string;
-    /** Your own card back (your face-down table cards). */
+    /** The back chosen in the Looks store (every card on the table); `none`: none chosen (the room's). */
     myBack?: string;
     /**
      * Your hand is empty and none of your face-up cards fits a King: `same` two Queens face up (only
@@ -54,16 +52,12 @@ export function previewRoomBack(back?: string): CardBackId {
 }
 
 /**
- * Each player's own back for `?backs=` (opponents, in `names`' order) and `?myBack=` (`you`): only
- * known ids; the others keep the room's.
+ * The chosen back for `?myBack=`: a back id, `none` (null: none chosen, so the room's), or
+ * undefined (missing or unknown: the player's own from the Looks store).
  */
-export function previewPlayerBacks(names: readonly string[], you: string, { backs, myBack }: Pick<PreviewParams, 'backs' | 'myBack'>): Record<string, CardBackId> {
-    const byName: Record<string, CardBackId> = {};
-    (backs ?? '').split(',').forEach((id, i) => {
-        if (names[i] && isCardBackId(id)) byName[names[i]] = id;
-    });
-    if (isCardBackId(myBack)) byName[you] = myBack;
-    return byName;
+export function previewChosenBack(myBack?: string): CardBackId | null | undefined {
+    if (myBack === 'none') return null;
+    return isCardBackId(myBack) ? myBack : undefined;
 }
 
 /** The server's bot names (backend `BOT_NAMES`), the longest names a table usually sees: the longest first. */

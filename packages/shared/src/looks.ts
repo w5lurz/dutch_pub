@@ -1,5 +1,5 @@
-// Looks: the table skin each player picks for their own screen, and the card back everyone sees on
-// that player's cards. The ids and the unlock rules are shared, so the server (which checks a
+// Looks: the table skin and the card back each player picks for their own screen (the back is on
+// every card at their table; the others see their own choice). The ids and the unlock rules are shared, so the server (which checks a
 // choice) and the app (which shows what is locked and why) agree. The art lives in the mobile
 // app (mobile/src/components/looks).
 
@@ -9,7 +9,7 @@ export type TableSkinId = (typeof TABLE_SKIN_IDS)[number];
 
 /**
  * Card backs, by id. Only append. 'red' and 'blue' are also the room's deck colours
- * (`CardBackColor`); a player without a back of their own shows the room's.
+ * (`CardBackColor`); a player without a back of their own sees the room's.
  */
 export const CARD_BACK_IDS = ['red', 'blue', 'green', 'charcoal', 'hollandPub'] as const;
 export type CardBackId = (typeof CARD_BACK_IDS)[number];

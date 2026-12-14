@@ -9,7 +9,7 @@ export {
     type CardSize,
     type TableLayout,
 } from './cardSize';
-export { CardSettingsProvider, SeatCardBack, useCardSettings, type CardSettings } from './cardSettings';
+export { CardSettingsProvider, tableCardBack, useCardSettings, useTableCardBack, type CardSettings } from './cardSettings';
 export { CardDragProvider, CardDropZone, useCardDrag } from './CardDrag';
 export { ChatButton } from './ChatButton';
 export { ChatModal } from './ChatModal';

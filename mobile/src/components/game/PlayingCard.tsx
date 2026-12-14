@@ -53,7 +53,7 @@ function CardFace({ card, width, height }: { card: TCard; width: number; height:
     return <CardFaceArt card={card} width={width} height={height} showStamp={showCardPowers} />;
 }
 
-/** The back (the room's, or the seat owner's own: `SeatCardBack`), with an optional "+N" overlay. */
+/** The back (this player's own, else the room's: `useTableCardBack`), with an optional "+N" overlay. */
 function CardBack({ width, height, plusCount }: { width: number; height: number; plusCount: number }) {
     const { cardBack } = useCardSettings();
     return (
@@ -74,7 +74,7 @@ function CardBack({ width, height, plusCount }: { width: number; height: number;
 
 /**
  * A playing card: a French-suited face (`CardFaceArt`, with a stamp on special cards when
- * the room shows card powers) or the back in the room's colour (`CardBackArt`, with an
+ * the room shows card powers) or the table's back (`CardBackArt`, `useTableCardBack`, with an
  * optional "+N" overlay); see `CardSettingsProvider`. Its size is scaled from the
  * window (see `useCardSize`). Pressable cards lift and get a blue outline while pressed.
  */

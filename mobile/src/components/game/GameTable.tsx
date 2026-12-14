@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import i18n from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BotSpeed, CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
+import type { BotSpeed, CardBackId, CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
 import { useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useEmotes } from '@/lib/emotes';
 
@@ -13,7 +13,7 @@ import { AceCallSheet } from './AceCallSheet';
 import { Ashtray } from './Ashtray';
 import { BIG_PICK_UP, useBigPickUp } from './bigPickUp';
 import { CardDragProvider, measure, type Rect, type ViewRef } from './CardDrag';
-import { CardSettingsProvider, SeatCardBack, type CardSettings } from './cardSettings';
+import { CardSettingsProvider, type CardSettings } from './cardSettings';
 import { tableLayout, useCardSize, type CardSize } from './cardSize';
 import { ChatButton } from './ChatButton';
 import { ChatModal } from './ChatModal';
@@ -61,11 +61,10 @@ export type GameTableProps = {
      */
     avatars?: Readonly<Record<string, string | null | undefined>>;
     /**
-     * Each player's own card back by username (you included), e.g. from the room's player list: their
-     * hand and face-down table cards show it to everyone. Missing or null (guests, bots, older
-     * servers): the room's back (`cardSettings`), which the deck and the piles always use.
+     * Previews only (the dev table): the back chosen in the Looks store, instead of this player's own
+     * (null: none chosen). Every face-down card on the table shows it (`useTableCardBack`).
      */
-    cardBacks?: Readonly<Record<string, string | null | undefined>>;
+    chosenCardBack?: CardBackId | null;
     /**
      * Plays a card (or several of the same value at once); returns whether the move was legal (see
      * `useGameActions.layCard`). `call`: with an Ace, the player who must lay a magic card next.
@@ -91,7 +90,7 @@ export type GameTableProps = {
     canSendMessage: boolean;
     /** A guest: reads the chat, can't write in it (only accounts can be suspended). */
     guestChat?: boolean;
-    /** The room's card settings (special-card stamps, back colour); room defaults if omitted. */
+    /** The room's card settings (special-card stamps, the back colour for players without their own); room defaults if omitted. */
     cardSettings?: Partial<CardSettings>;
     /** Ends the game for everyone; only for the room owner (the table menu in the top-left corner offers it). */
     onStopGame?: () => void;
@@ -192,7 +191,7 @@ export function GameTable({
     username,
     playerOrder,
     avatars,
-    cardBacks,
+    chosenCardBack,
     onLayCard,
     onCallPlayer,
     messages: allMessages,
@@ -374,25 +373,22 @@ export function GameTable({
                 else seatRefs.current.delete(seat.name);
             }}
         >
-            {/* Drawn by seat, never by card: their cards show their own back (or the room's). */}
-            <SeatCardBack back={cardBacks?.[seat.name]}>
-                <Seat
-                    name={seat.name}
-                    opponent={swapPhase || game.pickedUp ? { ...game.opponents[seat.name], active: false } : game.opponents[seat.name]}
-                    ready={swapPhase ? !!game.opponents[seat.name].ready : undefined}
-                    secondsLeft={secondsLeft}
-                    // Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
-                    called={!game.blindMiss && game.call?.target === seat.name}
-                    thinking={thinking === seat.name}
-                    position={seat.position}
-                    layout={layout}
-                    avatarId={avatars?.[seat.name]}
-                    // A phone turned sideways: the top seat in one row, close to the table's edge.
-                    compact={layout === 'wide' && short}
-                    small={crowded}
-                    maxWidth={seat.position === 'top-left' || seat.position === 'top-right' ? topPairWidth : undefined}
-                />
-            </SeatCardBack>
+            <Seat
+                name={seat.name}
+                opponent={swapPhase || game.pickedUp ? { ...game.opponents[seat.name], active: false } : game.opponents[seat.name]}
+                ready={swapPhase ? !!game.opponents[seat.name].ready : undefined}
+                secondsLeft={secondsLeft}
+                // Called by an Ace (shown while they are on turn): everyone sees who must lay a magic card.
+                called={!game.blindMiss && game.call?.target === seat.name}
+                thinking={thinking === seat.name}
+                position={seat.position}
+                layout={layout}
+                avatarId={avatars?.[seat.name]}
+                // A phone turned sideways: the top seat in one row, close to the table's edge.
+                compact={layout === 'wide' && short}
+                small={crowded}
+                maxWidth={seat.position === 'top-left' || seat.position === 'top-right' ? topPairWidth : undefined}
+            />
         </View>
     );
     const seatAt = (position: SeatPosition) =>
@@ -473,7 +469,7 @@ export function GameTable({
                 {/* Several games in a row: empty beer and cola cans on the free parts of the table. */}
                 <TableCans streak={game.streak} layout={layout} size={Math.round(cardHeight * 0.6)} seed={tableSeed} />
                 <Screen edges={['top', 'bottom', 'left', 'right']} padded={false} background="none">
-                    <CardSettingsProvider settings={cardSettings}>
+                    <CardSettingsProvider settings={cardSettings} chosenBack={chosenCardBack}>
                         <CardDragProvider>
                             {/* Seats placed on their own (sideways): drawn first, under everything else, so the
                             call banner and the turn pill (with the piles) are drawn over the top seats' cards. */}
@@ -554,35 +550,31 @@ export function GameTable({
                                 </View>
                             )}
 
-                            {/* Your face-down table cards show your own back to everyone else too. */}
-                            <SeatCardBack back={username ? cardBacks?.[username] : undefined}>
-                                <PlayerBoard
-                                    userCards={game.userCards}
-                                    laidCards={game.laidCards}
-                                    active={active && !swapPhase}
-                                    addOnValue={addOn}
-                                    username={username}
-                                    avatar={username ? avatars?.[username] : undefined}
-                                    onLayCard={layCard}
-                                    cardRules={cardRules}
-                                    handSize={layout === 'wide' ? 'lg' : 'md'}
-                                    overlapStacks={window.height < SHORT_HEIGHT}
-                                    // Sideways with 5+ players: the seats around the table need the height.
-                                    lowHand={!!wideSpots}
-                                    stackSize={roomy ? 'smPlus' : 'sm'}
-                                    deckEmpty={game.deck === 0}
-                                    youBeside={layout === 'wide'}
-                                    // Sideways with side seats: room between them for your face-up cards while swapping.
-                                    swapStackSize={layout === 'wide' && hasSides ? 'sm' : 'md'}
-                                    corner={<ChatButton unread={unread} onPress={() => toggleChat(true)} />}
-                                    cornerRight={<LampButton />}
-                                    avatarRef={avatarRef}
-                                    onPressYou={onSendEmote ? () => setEmotePicker(true) : undefined}
-                                    onSwap={swapPhase && !game.ready ? onSwapCards : undefined}
-                                    secondsLeft={secondsLeft}
-                                />
-                            </SeatCardBack>
-
+                            <PlayerBoard
+                                userCards={game.userCards}
+                                laidCards={game.laidCards}
+                                active={active && !swapPhase}
+                                addOnValue={addOn}
+                                username={username}
+                                avatar={username ? avatars?.[username] : undefined}
+                                onLayCard={layCard}
+                                cardRules={cardRules}
+                                handSize={layout === 'wide' ? 'lg' : 'md'}
+                                overlapStacks={window.height < SHORT_HEIGHT}
+                                // Sideways with 5+ players: the seats around the table need the height.
+                                lowHand={!!wideSpots}
+                                stackSize={roomy ? 'smPlus' : 'sm'}
+                                deckEmpty={game.deck === 0}
+                                youBeside={layout === 'wide'}
+                                // Sideways with side seats: room between them for your face-up cards while swapping.
+                                swapStackSize={layout === 'wide' && hasSides ? 'sm' : 'md'}
+                                corner={<ChatButton unread={unread} onPress={() => toggleChat(true)} />}
+                                cornerRight={<LampButton />}
+                                avatarRef={avatarRef}
+                                onPressYou={onSendEmote ? () => setEmotePicker(true) : undefined}
+                                onSwap={swapPhase && !game.ready ? onSwapCards : undefined}
+                                secondsLeft={secondsLeft}
+                            />
                         </CardDragProvider>
                     </CardSettingsProvider>
 
@@ -606,7 +598,7 @@ export function GameTable({
                         onCall={callFromBlindAce}
                     />
                     {/* The room's card stamps on the face-up cards to choose from, as on the table. */}
-                    <CardSettingsProvider settings={cardSettings}>
+                    <CardSettingsProvider settings={cardSettings} chosenBack={chosenCardBack}>
                         <FaceUpPickSheet
                             key={choiceKey ?? 'none'}
                             visible={faceUpSheet}

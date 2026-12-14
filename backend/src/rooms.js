@@ -267,7 +267,8 @@ export const modifyRooms = newRooms => {
 
 /**
  * A room player entry for `socket`'s user, with their chosen avatar (null: generated on the clients)
- * and card back (null: the room's; looks.js). Older apps ignore `cardBack`.
+ * and card back (null: the room's; looks.js). Only the first apps with looks use `cardBack` (on that
+ * player's cards); newer ones draw their own choice on every card and ignore it, apps before looks too.
  */
 export const roomPlayer = (socket, username) => ({
     username,
