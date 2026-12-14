@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withMirror, withPreviewParams } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -72,5 +72,16 @@ describe('dev table URL parameters', () => {
         });
         expect(previewBackground(undefined)).toBeUndefined();
         expect(previewBackground('javascript:alert(1)')).toBeUndefined();
+    });
+});
+
+describe('?mirror=', () => {
+    it('puts 1 to 3 8s on a 7, or 8s alone; anything else changes nothing', () => {
+        const values = (mirror?: string) => withMirror(game(), mirror).laidCards?.map(card => card.value);
+        expect(values('2')).toEqual([0, 0, 7, 5, 4]);
+        expect(withMirror(game(), '3').laidCards?.slice(0, 3).every(card => card.isMagicCard && card.name === 'Mirror')).toBe(true);
+        expect(values('only')).toEqual([0, 0]);
+        expect(values('4')).toBeUndefined();
+        expect(values(undefined)).toBeUndefined();
     });
 });

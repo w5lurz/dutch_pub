@@ -9,7 +9,7 @@
 | `backend` | `npm run test:e2e` | The real server on a free port against the DB in `backend/.env`: REST, tokens, sockets, a full 2-player game played by bots to a win (leaderboard row created and removed again) |
 | `mobile` | `npm test` | Jest (`jest-expo`) + React Native Testing Library: game helpers, card / opponent / board components, `useGameActions` (moves, auto pick-up) |
 
-Mobile tests live next to the code in `__tests__/` folders. Gestures can't be driven in Jest, so card tests use the screen-reader actions instead (`activate` = tap to select, `play` = what a drop on the laid pile does).
+Mobile tests live next to the code in `__tests__/` folders. Hand cards' gestures aren't driven in Jest, so card tests use the screen-reader actions instead (`activate` = tap to select, `play` = what a drop on the laid pile does). The 8s' peek on the laid pile is driven with Gesture Handler's `createGestureController` (`react-native-gesture-handler/jest-utils`).
 
 ## Manual test matrix
 
@@ -72,6 +72,7 @@ Run before a release, with the backend reachable from all devices. Mix platforms
 - [ ] Several cards at once: tap more cards of the same value (in your hand, or among your face-up cards once the hand is empty) and they are all selected, with "N selected · drag one to lay all" next to your name; tapping a card of another value starts a new selection. Drag any selected card onto the pile: all of them are laid (the last one on top), the hand refills to 3 from the deck, the turn passes. Laying them so that four of a kind are on top burns the pile and you play again; several 10s burn it too. Mixed values or a first card that doesn't fit are refused with a message. Face-down cards stay one at a time.
 - [ ] 4 players (two decks): holding two identical cards (e.g. two 7♥), playing one leaves the other in your hand.
 - [ ] Drag a card onto the laid pile to play it; anywhere else it flies back; an illegal card flies back with a message. In both layouts, and from your table stacks too.
+- [ ] Peek under the 8 (Mirror): with one, two or three 8s on top of the laid pile, drag them aside with a finger (web: the mouse): they follow with a little resistance, the 8s below the top one lag a bit (fanned), the card they mirror shows underneath; let go and they spring back onto the pile, nothing changes in the game. Only 8s on the pile: the dashed "Empty" spot shows under them. Works on your turn and while watching, in both layouts, day and night. On a glowing pile (pick up by tap) a drag picks nothing up, a tap still does. A drag on a card in your hand still plays it. TalkBack / VoiceOver on the pile: "8 (Mirror) on top, worth 7" ("2 8s … with nothing under them: anything goes"). Dev table: `?mirror=1`…`3`, `?mirror=only`, with `&tap=1` for the glowing pile.
 - [ ] Turn the phone while dragging a card: the drag is dropped, the card is back in your hand, nothing is played.
 - [ ] Table spots: play a face-up card from the middle spot: the other cards stay where they are (its face-down card shows alone in the middle); the opponents see the same. Face-down cards are played from the spot you drag.
 - [ ] Face-up cards only after the hand is empty; face-down only after the face-up ones; a failed blind card picks up the pile.

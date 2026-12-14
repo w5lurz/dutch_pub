@@ -21,6 +21,8 @@ import Animated, {
 import { CardDropZone, measure, useCardDrag, type Rect, type ViewRef } from './CardDrag';
 import { useCardSize, type CardSize } from './cardSize';
 import { cardJitter } from './jitter';
+import { mirrorRun } from './mirror';
+import { MirrorPeek } from './MirrorPeek';
 import { EmptyCardSlot, PlayingCard } from './PlayingCard';
 import { useTableTheme } from './tableTheme';
 
@@ -205,10 +207,10 @@ const BURNT_OPACITY = 0.85;
 const BURNT_BACKS = 5;
 const CARDS_PER_BACK = 4;
 
-function Pile({ title, children, inset = false }: { title: string; children: ReactNode; inset?: boolean }) {
+function Pile({ title, children, inset = false, raised = false }: { title: string; children: ReactNode; inset?: boolean; raised?: boolean }) {
     const { labelStyle } = useTableTheme();
     return (
-        <View className="items-center gap-0.5">
+        <View className="items-center gap-0.5" style={raised ? { zIndex: 1 } : undefined}>
             <Text className="text-xs font-bold text-gray-800" style={labelStyle}>
                 {title}
             </Text>
@@ -260,34 +262,35 @@ const pileKey = (card: TCard, fromBottom: number) => `${card.color}-${card.value
 /**
  * The laid pile: the top card and the few below it, each lying a little crooked (fixed per
  * card, see `cardJitter`), so it looks like a real pile. The newest card lands with a zoom.
+ * 8s on top can be dragged aside to see what they mirror (`MirrorPeek`).
  */
 function LaidPile({ cards, size }: { cards: Cards; size: CardSize }) {
-    const { width, height } = useCardSize(size);
-    const shown = cards.slice(0, LAID_BELOW + 1);
+    const { width } = useCardSize(size);
+    // The card the 8s on top mirror is always drawn, however many 8s lie on it.
+    const shown = cards.slice(0, Math.max(LAID_BELOW, mirrorRun(cards)) + 1);
     return (
-        <View style={{ width, height }}>
-            {shown
-                .map((card, i) => {
-                    const fromBottom = cards.length - i;
-                    const { rotation, dx, dy } = cardJitter(pileKey(card, fromBottom), 7, Math.round(width * 0.06));
-                    const style = { position: 'absolute' as const, left: dx, top: dy, transform: [{ rotate: `${rotation}deg` }] };
-                    return i === 0 ? (
-                        // Keyed by the pile size: every newly laid card lands with a short zoom. (The
-                        // zoom animates its own transform, so the tilt sits on the card inside.)
-                        <Animated.View
-                            key={`laid-${cards.length}`}
-                            entering={ZoomIn.duration(200)}
-                            style={{ position: 'absolute', left: dx, top: dy }}
-                        >
-                            <PlayingCard card={card} size={size} style={{ transform: [{ rotate: `${rotation}deg` }] }} />
-                        </Animated.View>
-                    ) : (
-                        <PlayingCard key={pileKey(card, fromBottom)} card={card} size={size} style={style} decorative />
-                    );
-                })
-                // Drawn bottom first, so the top card ends up on top.
-                .reverse()}
-        </View>
+        <MirrorPeek
+            cards={cards}
+            size={size}
+            drawn={shown.map((card, i) => {
+                const fromBottom = cards.length - i;
+                const { rotation, dx, dy } = cardJitter(pileKey(card, fromBottom), 7, Math.round(width * 0.06));
+                const style = { position: 'absolute' as const, left: dx, top: dy, transform: [{ rotate: `${rotation}deg` }] };
+                return i === 0 ? (
+                    // Keyed by the pile size: every newly laid card lands with a short zoom. (The
+                    // zoom animates its own transform, so the tilt sits on the card inside.)
+                    <Animated.View
+                        key={`laid-${cards.length}`}
+                        entering={ZoomIn.duration(200)}
+                        style={{ position: 'absolute', left: dx, top: dy }}
+                    >
+                        <PlayingCard card={card} size={size} style={{ transform: [{ rotate: `${rotation}deg` }] }} />
+                    </Animated.View>
+                ) : (
+                    <PlayingCard key={pileKey(card, fromBottom)} card={card} size={size} style={style} decorative />
+                );
+            })}
+        />
     );
 }
 
@@ -454,7 +457,8 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                         {deck > 0 ? <Deck count={deck} size={size} /> : <EmptyCardSlot size={size} label={i18n.t('game.pile.deckEmpty')} />}
                     </View>
                 </Pile>
-                <Pile title={i18n.t('game.pile.laid', { count: laidCards?.length ?? 0 })}>
+                {/* Raised: the 8s dragged aside (MirrorPeek) pass over the deck and the burnt heap, not under them. */}
+                <Pile title={i18n.t('game.pile.laid', { count: laidCards?.length ?? 0 })} raised>
                     <CardDropZone>
                         {laidCards?.length && onPickUp ? (
                             // Picking up by hand: the pile glows amber, a tap picks it up.
