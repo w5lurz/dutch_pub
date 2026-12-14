@@ -20,22 +20,22 @@ export const FAN_FIT = 10;
  * (more cards than fit: drawn squeezed into the width of `fit` backs, plus "×N").
  */
 export function handFanLayout(count: number, cardWidth: number, fit = FAN_FIT) {
-	const step = Math.max(2, Math.round(cardWidth * STEP));
-	const compressed = count > fit;
-	if (count <= 0) return { drawn: 0, step, width: 0, compressed: false };
-	if (!compressed) return { drawn: count, step, width: cardWidth + (count - 1) * step, compressed };
-	const width = cardWidth + (fit - 1) * step;
-	const drawn = Math.min(count, MAX_DRAWN);
-	return { drawn, step: (width - cardWidth) / (drawn - 1), width, compressed };
+    const step = Math.max(2, Math.round(cardWidth * STEP));
+    const compressed = count > fit;
+    if (count <= 0) return { drawn: 0, step, width: 0, compressed: false };
+    if (!compressed) return { drawn: count, step, width: cardWidth + (count - 1) * step, compressed };
+    const width = cardWidth + (fit - 1) * step;
+    const drawn = Math.min(count, MAX_DRAWN);
+    return { drawn, step: (width - cardWidth) / (drawn - 1), width, compressed };
 }
 
 type HandFanProps = {
-	count: number;
-	size?: CardSize;
-	/** Backs that fit before the fan compresses to a fixed width and shows "×N". */
-	fit?: number;
-	/** Turns the backs (a side seat's hand faces the centre); the count stays upright. */
-	rotate?: 0 | 90 | -90;
+    count: number;
+    size?: CardSize;
+    /** Backs that fit before the fan compresses to a fixed width and shows "×N". */
+    fit?: number;
+    /** Turns the backs (a side seat's hand faces the centre); the count stays upright. */
+    rotate?: 0 | 90 | -90;
 };
 
 /** Total tilt of an opponent's fan, first to last back (degrees), and per back. */
@@ -51,57 +51,57 @@ const FAN_DEG_PER_CARD = 4;
  * the night table too.
  */
 export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: HandFanProps) {
-	const { width: cardWidth, height: cardHeight } = useCardSize(size);
-	const fan = handFanLayout(count, cardWidth, fit);
-	const label = i18n.t('game.cardsInHand', { count });
-	const { labelStyle } = useTableTheme();
+    const { width: cardWidth, height: cardHeight } = useCardSize(size);
+    const fan = handFanLayout(count, cardWidth, fit);
+    const label = i18n.t('game.cardsInHand', { count });
+    const { labelStyle } = useTableTheme();
 
-	if (fan.drawn === 0) {
-		return (
-			// gray-700: dark by day, light at night (the table's palette); gray-500 was the same mid-grey on both.
-			<Text accessibilityLabel={label} className="text-xs text-gray-700" style={labelStyle}>
-				{i18n.t('game.noCards')}
-			</Text>
-		);
-	}
+    if (fan.drawn === 0) {
+        return (
+            // gray-700: dark by day, light at night (the table's palette); gray-500 was the same mid-grey on both.
+            <Text accessibilityLabel={label} className="text-xs text-gray-700" style={labelStyle}>
+                {i18n.t('game.noCards')}
+            </Text>
+        );
+    }
 
-	const spread = Math.min(FAN_SPREAD, (fan.drawn - 1) * FAN_DEG_PER_CARD);
-	const radius = cardHeight * 2.2;
-	const dropAt = (degrees: number) => radius * (1 - Math.cos((degrees * Math.PI) / 180));
-	const maxDrop = dropAt(spread / 2);
-	const height = Math.ceil(cardHeight + maxDrop);
+    const spread = Math.min(FAN_SPREAD, (fan.drawn - 1) * FAN_DEG_PER_CARD);
+    const radius = cardHeight * 2.2;
+    const dropAt = (degrees: number) => radius * (1 - Math.cos((degrees * Math.PI) / 180));
+    const maxDrop = dropAt(spread / 2);
+    const height = Math.ceil(cardHeight + maxDrop);
 
-	return (
-		<View
-			accessible
-			accessibilityLabel={label}
-			className={`items-center gap-1 ${rotate === 0 ? 'flex-row' : ''}`}
-		>
-			<Rotated degrees={rotate} width={fan.width} height={height}>
-				<View style={{ width: fan.width, height }}>
-					{Array.from({ length: fan.drawn }, (_, i) => {
-						const t = fan.drawn > 1 ? i / (fan.drawn - 1) - 0.5 : 0;
-						const tilt = -spread * t;
-						return (
-							<PlayingCard
-								key={i}
-								faceDown
-								size={size}
-								style={{
-									position: 'absolute',
-									// Ends higher than the middle (an arc opening toward the opponent).
-									top: Math.round(maxDrop - dropAt(tilt)),
-									left: Math.round(i * fan.step),
-									transform: [{ rotate: `${tilt}deg` }],
-								}}
-							/>
-						);
-					})}
-				</View>
-			</Rotated>
-			{fan.compressed ? <Text className="text-xs font-semibold text-gray-700">×{count}</Text> : null}
-		</View>
-	);
+    return (
+        <View
+            accessible
+            accessibilityLabel={label}
+            className={`items-center gap-1 ${rotate === 0 ? 'flex-row' : ''}`}
+        >
+            <Rotated degrees={rotate} width={fan.width} height={height}>
+                <View style={{ width: fan.width, height }}>
+                    {Array.from({ length: fan.drawn }, (_, i) => {
+                        const t = fan.drawn > 1 ? i / (fan.drawn - 1) - 0.5 : 0;
+                        const tilt = -spread * t;
+                        return (
+                            <PlayingCard
+                                key={i}
+                                faceDown
+                                size={size}
+                                style={{
+                                    position: 'absolute',
+                                    // Ends higher than the middle (an arc opening toward the opponent).
+                                    top: Math.round(maxDrop - dropAt(tilt)),
+                                    left: Math.round(i * fan.step),
+                                    transform: [{ rotate: `${tilt}deg` }],
+                                }}
+                            />
+                        );
+                    })}
+                </View>
+            </Rotated>
+            {fan.compressed ? <Text className="text-xs font-semibold text-gray-700">×{count}</Text> : null}
+        </View>
+    );
 }
 
 export default HandFan;
