@@ -1,6 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { act, render } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act } from '@testing-library/react-native';
 import { unlockedLooks } from '@dutch-pub/shared';
 
 import { loadLooks } from '@/hooks/useLooks';
@@ -8,7 +6,8 @@ import { api } from '@/lib/api';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 import { getLooks, initLooks, resetLooksForTests } from '@/lib/looks';
 import { LooksSync } from '@/providers/LooksSync';
-import userReducer, { setUser } from '@/store/userSlice';
+import { setUser } from '@/store/userSlice';
+import { renderWithStore } from '@/test/renderWithStore';
 
 jest.mock('@/lib/api', () => ({ api: { getLooks: jest.fn(), setLooks: jest.fn() } }));
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));
@@ -61,13 +60,8 @@ describe('the looks on this device', () => {
     it('loads on sign-in and forgets on sign-out (not before the session is restored)', async () => {
         getSetting.mockImplementation(async (name: string) => (name === 'table-skin' ? 'oilcloth' : null));
         await initLooks();
-        const store = configureStore({ reducer: { user: userReducer } });
         getLooksApi.mockResolvedValue(answer({ tableSkin: 'felt', cardBack: null, ...progress, unlocked: unlockedLooks(progress) }));
-        await render(
-            <Provider store={store}>
-                <LooksSync />
-            </Provider>,
-        );
+        const { store } = await renderWithStore(<LooksSync />);
         // Nobody signed in yet (the session is still loading): the remembered table stays.
         expect(getLooks().tableSkin).toBe('oilcloth');
         expect(getLooksApi).not.toHaveBeenCalled();

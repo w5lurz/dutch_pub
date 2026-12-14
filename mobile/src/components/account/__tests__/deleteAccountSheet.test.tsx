@@ -1,11 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import { Provider } from 'react-redux';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { DeleteConfirmation } from '@dutch-pub/shared';
 
 import { API_URL } from '@/lib/config';
-import { store } from '@/store';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { DeleteAccountSheet, type DeleteAccountSheetProps } from '../DeleteAccountSheet';
 
@@ -24,11 +23,7 @@ jest.mock('@/lib/config', () =>
 );
 
 const renderSheet = (props: Partial<DeleteAccountSheetProps> & Pick<DeleteAccountSheetProps, 'onDelete'>) =>
-    render(
-        <Provider store={store}>
-            <DeleteAccountSheet visible onClose={jest.fn()} {...props} />
-        </Provider>,
-    );
+    renderWithStore(<DeleteAccountSheet visible onClose={jest.fn()} {...props} />);
 
 describe('DeleteAccountSheet', () => {
     beforeEach(() => {

@@ -1,12 +1,9 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { unlockedLooks, type LooksState, type User } from '@dutch-pub/shared';
 
 import { api } from '@/lib/api';
 import { getLooks, resetLooksForTests } from '@/lib/looks';
-import generalReducer from '@/store/generalSlice';
-import userReducer, { setUser } from '@/store/userSlice';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { LooksStore } from '../LooksStore';
 
@@ -29,20 +26,7 @@ const state = (games: number, chosen: Partial<LooksState> = {}, free = false): L
 const GAME_LOOKS = ['Green felt', 'Kitchen oilcloth', 'Green lattice', 'Charcoal lattice', 'Holland Pub'];
 const answer = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
-const makeStore = (user: User) => {
-    const store = configureStore({ reducer: { user: userReducer, general: generalReducer } });
-    store.dispatch(setUser(user));
-    return store;
-};
-const show = async (user: User) => {
-    const store = makeStore(user);
-    await render(
-        <Provider store={store}>
-            <LooksStore />
-        </Provider>,
-    );
-    return store;
-};
+const show = async (user: User) => (await renderWithStore(<LooksStore />, { preloadedState: { user } })).store;
 const anna: User = { id: 1, username: 'anna' };
 
 describe('LooksStore', () => {

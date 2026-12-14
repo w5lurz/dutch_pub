@@ -1,24 +1,19 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
-import { Provider } from 'react-redux';
 
-import { store } from '@/store';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { FriendsSheet } from '../FriendsSheet';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));
-const listeners: Record<string, (payload: unknown) => void> = {};
-const mockSocket = {
-    emit: jest.fn(),
-    on: jest.fn((event: string, listener: (payload: unknown) => void) => (listeners[event] = listener)),
-    off: jest.fn(),
-};
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
 
 const searches = () => mockSocket.emit.mock.calls.filter(([event]) => event === 'search-players').map(([, query]) => query);
 const answer = async (query: string, names: string[]) =>
-    act(async () => listeners['players-found']({ query, players: names.map(username => ({ username, avatar: null })) }));
+    act(async () => mockSocket.serverEmit('players-found', { query, players: names.map(username => ({ username, avatar: null })) }));
 
 describe('Add friend suggestions', () => {
     beforeEach(() => {
@@ -28,11 +23,7 @@ describe('Add friend suggestions', () => {
     afterEach(() => jest.useRealTimers());
 
     const open = async () => {
-        await render(
-            <Provider store={store}>
-                <FriendsSheet visible onClose={jest.fn()} />
-            </Provider>,
-        );
+        await renderWithStore(<FriendsSheet visible onClose={jest.fn()} />);
         return screen.getByLabelText('Add a friend');
     };
 

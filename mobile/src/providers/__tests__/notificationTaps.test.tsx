@@ -1,18 +1,13 @@
 import { useEffect } from 'react';
-import { configureStore } from '@reduxjs/toolkit';
-import { act, render } from '@testing-library/react-native';
+import { act } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
-import { Provider } from 'react-redux';
 
 import { useSession } from '@/hooks/useSession';
 import { api } from '@/lib/api';
-import chatReducer from '@/store/chatSlice';
-import dmReducer, { setOpenChat } from '@/store/dmSlice';
-import friendsReducer from '@/store/friendsSlice';
-import gameReducer from '@/store/gameSlice';
-import generalReducer from '@/store/generalSlice';
-import roomsReducer from '@/store/roomsSlice';
-import userReducer from '@/store/userSlice';
+import { makeStore, type AppStore } from '@/store';
+import { setOpenChat } from '@/store/dmSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { GameSync } from '../GameSync';
 import { NotificationTaps } from '../NotificationTaps';
@@ -24,7 +19,7 @@ jest.mock('expo-router', () => ({
     useRootNavigationState: () => (mockNavigationKey ? { key: mockNavigationKey } : undefined),
 }));
 
-const mockSocket = { connected: true, emit: jest.fn(), connect: jest.fn(), on: jest.fn(), off: jest.fn() };
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true, reconnect: jest.fn() }) }));
 // No push registration (no server) in these tests; the tap handling is the real one.
 jest.mock('@/lib/notifications', () => ({ ...jest.requireActual('@/lib/notifications'), registerForPush: jest.fn(), clearNotifications: jest.fn() }));
@@ -71,20 +66,15 @@ function Restore() {
     return null;
 }
 
-const makeStore = () =>
-    configureStore({
-        reducer: { user: userReducer, rooms: roomsReducer, game: gameReducer, general: generalReducer, chat: chatReducer, friends: friendsReducer, dm: dmReducer },
-    });
-
-/** The root layout's order: the restore, GameSync, then the taps. */
-const show = (store: ReturnType<typeof makeStore>) =>
-    render(
-        <Provider store={store}>
-            <Restore />
-            <GameSync />
-            <NotificationTaps />
-        </Provider>,
-    );
+/** The root layout's order: the restore, GameSync, then the taps. (New elements each time, or a rerender would change nothing.) */
+const rootLayout = () => (
+    <>
+        <Restore />
+        <GameSync />
+        <NotificationTaps />
+    </>
+);
+const show = (store: AppStore) => renderWithStore(rootLayout(), { store });
 
 /** The server answers the restore with `user`. */
 const restored = async (user: object = ME) => {
@@ -125,13 +115,7 @@ describe('tapping a notification', () => {
         await restored();
         expect(mockRouter.push).not.toHaveBeenCalled();
         mockNavigationKey = 'root';
-        await view.rerender(
-            <Provider store={store}>
-                <Restore />
-                <GameSync />
-                <NotificationTaps />
-            </Provider>,
-        );
+        await view.rerender(rootLayout());
         expect(mockRouter.push).toHaveBeenCalledTimes(1);
     });
 

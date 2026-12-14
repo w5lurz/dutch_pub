@@ -1,17 +1,13 @@
-import type { ReactNode } from 'react';
-import { configureStore } from '@reduxjs/toolkit';
-import { act, renderHook } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act } from '@testing-library/react-native';
 import type { Game, TCard } from '@dutch-pub/shared';
 
 import { useGameActions } from '../useGameActions';
-import chatReducer from '@/store/chatSlice';
-import gameReducer, { updateGame } from '@/store/gameSlice';
-import generalReducer from '@/store/generalSlice';
-import roomsReducer, { setRooms } from '@/store/roomsSlice';
-import userReducer, { setUser } from '@/store/userSlice';
+import { updateGame } from '@/store/gameSlice';
+import { setRooms } from '@/store/roomsSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderHookWithStore } from '@/test/renderWithStore';
 
-const mockSocket = { emit: jest.fn() };
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({
     useSocket: () => ({ socket: mockSocket, connected: true }),
 }));
@@ -21,25 +17,22 @@ const card = (value: number, color = 'hearts'): TCard => ({ name: String(value),
 const ROOM = 7;
 
 async function setup(game: Partial<Game>, rooms?: Parameters<typeof setRooms>[0]) {
-    const store = configureStore({
-        reducer: { user: userReducer, rooms: roomsReducer, game: gameReducer, general: generalReducer, chat: chatReducer },
+    const hook = await renderHookWithStore(() => useGameActions(), {
+        preloadedState: {
+            user: { id: 1, username: 'me', inGame: ROOM },
+            ...(rooms && { rooms }),
+            game: {
+                userCards: { hand: [card(5), card(12)], tableFlipped: [], table: 3 },
+                opponents: {},
+                deck: 10,
+                laidCards: [card(9)],
+                burntCards: null,
+                active: true,
+                ...game,
+            },
+        },
     });
-    store.dispatch(setUser({ id: 1, username: 'me', inGame: ROOM }));
-    if (rooms) store.dispatch(setRooms(rooms));
-    store.dispatch(
-        updateGame({
-            userCards: { hand: [card(5), card(12)], tableFlipped: [], table: 3 },
-            opponents: {},
-            deck: 10,
-            laidCards: [card(9)],
-            burntCards: null,
-            active: true,
-            ...game,
-        }),
-    );
-    const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
-    const hook = await renderHook(() => useGameActions(), { wrapper });
-    return { store, hook };
+    return { store: hook.store, hook };
 }
 
 beforeEach(() => mockSocket.emit.mockClear());

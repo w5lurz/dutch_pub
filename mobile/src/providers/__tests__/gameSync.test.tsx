@@ -1,30 +1,13 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { act, render } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
-import type { ChatMessage, Game, TRooms } from '@dutch-pub/shared';
+import { act } from '@testing-library/react-native';
+import type { ChatMessage, Game, ServerToClientEvents, TRooms } from '@dutch-pub/shared';
 
 import { GameSync } from '../GameSync';
-import chatReducer, { setMessages } from '@/store/chatSlice';
-import dmReducer from '@/store/dmSlice';
-import friendsReducer from '@/store/friendsSlice';
-import gameReducer, { initialState as emptyGame, updateGame } from '@/store/gameSlice';
-import generalReducer from '@/store/generalSlice';
-import roomsReducer, { setRooms } from '@/store/roomsSlice';
-import userReducer, { setUser } from '@/store/userSlice';
+import { initialState as emptyGame } from '@/store/gameSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 // A socket that remembers its listeners, so a test can play the server's events.
-type Listener = (...args: unknown[]) => void;
-const mockListeners = new Map<string, Set<Listener>>();
-const mockSocket = {
-    connected: true,
-    emit: jest.fn(),
-    connect: jest.fn(),
-    on: jest.fn((event: string, listener: Listener) => {
-        if (!mockListeners.has(event)) mockListeners.set(event, new Set());
-        mockListeners.get(event)!.add(listener);
-    }),
-    off: jest.fn((event: string, listener: Listener) => mockListeners.get(event)?.delete(listener)),
-};
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
 // No push registration in these tests.
 jest.mock('@/lib/notifications', () => ({ registerForPush: jest.fn(), clearNotifications: jest.fn() }));
@@ -41,9 +24,9 @@ const chat: ChatMessage[] = [{ id: 1, senderName: 'me', message: 'gg', time: '12
 /** The time from the win until the table closes (ms). */
 const WIN_WAIT_MS = 9500;
 
-const fire = async (event: string, ...args: unknown[]) => {
+const fire = async <Event extends keyof ServerToClientEvents>(event: Event, ...args: Parameters<ServerToClientEvents[Event]>) => {
     await act(() => {
-        mockListeners.get(event)?.forEach(listener => listener(...args));
+        mockSocket.serverEmit(event, ...args);
     });
 };
 
@@ -54,25 +37,15 @@ const wait = async (ms: number) => {
 };
 
 async function setup() {
-    const store = configureStore({
-        reducer: { user: userReducer, rooms: roomsReducer, game: gameReducer, general: generalReducer, chat: chatReducer, friends: friendsReducer, dm: dmReducer },
+    const { store } = await renderWithStore(<GameSync />, {
+        preloadedState: { user: { id: 1, username: 'me', inGame: ROOM }, rooms: tableRooms, game: runningGame, chat },
     });
-    store.dispatch(setUser({ id: 1, username: 'me', inGame: ROOM }));
-    store.dispatch(setRooms(tableRooms));
-    store.dispatch(updateGame(runningGame));
-    store.dispatch(setMessages(chat));
-    await render(
-        <Provider store={store}>
-            <GameSync />
-        </Provider>,
-    );
     return store;
 }
 
 beforeEach(() => {
     jest.useFakeTimers();
-    mockListeners.clear();
-    mockSocket.emit.mockClear();
+    mockSocket.reset();
 });
 
 afterEach(() => {

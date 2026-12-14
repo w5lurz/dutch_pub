@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { User } from '@dutch-pub/shared';
 
@@ -8,11 +7,14 @@ import i18n from '@/i18n';
 import { store } from '@/store';
 import { setToast } from '@/store/generalSlice';
 import { setUser } from '@/store/userSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 // No navigator here: the wins line (loaded on focus) stays away.
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useFocusEffect: () => {} }));
-jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: { emit: jest.fn(), connect: jest.fn(), disconnect: jest.fn() }, connected: true, reconnect: jest.fn() }) }));
+const mockSocket = createMockSocket();
+jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true, reconnect: jest.fn() }) }));
 jest.mock('expo-secure-store', () => ({
     getItemAsync: jest.fn(async () => null),
     setItemAsync: jest.fn(async () => {}),
@@ -41,11 +43,7 @@ const sent = (fetchMock: jest.Mock) =>
 
 const renderAccount = (user: User) => {
     store.dispatch(setUser(user));
-    return render(
-        <Provider store={store}>
-            <AccountScreen />
-        </Provider>,
-    );
+    return renderWithStore(<AccountScreen />, { store });
 };
 
 describe('Account tab: Connect Google account', () => {

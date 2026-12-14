@@ -1,22 +1,18 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { store } from '@/store';
 import { setFriends } from '@/store/friendsSlice';
 import { setUser } from '@/store/userSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { AddFriendButton } from '../AddFriendButton';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-const mockSocket = { emit: jest.fn(), on: jest.fn(), off: jest.fn() };
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
 
-const show = (username: string) =>
-    render(
-        <Provider store={store}>
-            <AddFriendButton username={username} />
-        </Provider>,
-    );
+const show = (username: string) => renderWithStore(<AddFriendButton username={username} />, { store });
 
 describe('"Add as friend" for a player met elsewhere', () => {
     beforeEach(async () => {

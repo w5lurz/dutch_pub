@@ -1,7 +1,4 @@
-import type { ReactNode } from 'react';
-import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DEFAULT_ROOM_SETTINGS, generatedAvatarId, type BotSpeed, type TRoom, type TRooms } from '@dutch-pub/shared';
 
 import { BotSpeedIcon } from '@/components/icons';
@@ -11,8 +8,7 @@ import { RoomCard } from '../RoomCard';
 import { RoomSettingsSheet } from '../RoomSettingsSheet';
 import { roomSettingsOf, useRoomSettings } from '@/hooks/useRoomSettings';
 import type { RoomPermissions } from '@/hooks/useRooms';
-import roomsReducer, { setRooms } from '@/store/roomsSlice';
-import userReducer, { setUser } from '@/store/userSlice';
+import { renderHookWithStore } from '@/test/renderWithStore';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
@@ -378,11 +374,7 @@ describe('roomSettingsOf', () => {
 
 describe('useRoomSettings', () => {
     async function setup(rooms: TRooms, roomId?: number) {
-        const store = configureStore({ reducer: { user: userReducer, rooms: roomsReducer } });
-        store.dispatch(setUser({ id: 1, username: 'me' }));
-        store.dispatch(setRooms(rooms));
-        const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
-        return renderHook(() => useRoomSettings(roomId), { wrapper });
+        return renderHookWithStore(() => useRoomSettings(roomId), { preloadedState: { user: { id: 1, username: 'me' }, rooms } });
     }
 
     it('returns the defaults for an unknown room', async () => {

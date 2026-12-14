@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ChatModal } from '@/components/game/ChatModal';
+import { createMockSocket } from '@/test/mockSocket';
 
 import { FriendMenu } from '../FriendMenu';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));
-const mockSocket = { emit: jest.fn(), on: jest.fn(), off: jest.fn() };
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
 
 describe("a friend's menu", () => {

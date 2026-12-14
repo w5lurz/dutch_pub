@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { store } from '@/store';
 import { setInGame, setUser } from '@/store/userSlice';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { UpdateBanner } from '../UpdateBanner';
 
@@ -26,12 +26,7 @@ describe('the "new version" banner', () => {
         (globalThis as unknown as { __DEV__: boolean }).__DEV__ = DEV;
     });
 
-    const show = () =>
-        render(
-            <Provider store={store}>
-                <UpdateBanner />
-            </Provider>,
-        );
+    const show = () => renderWithStore(<UpdateBanner />, { store });
 
     it('shows when an update is downloaded; Restart applies it', async () => {
         mockUpdates.isUpdatePending = false;

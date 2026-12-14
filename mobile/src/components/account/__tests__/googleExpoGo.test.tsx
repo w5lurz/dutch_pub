@@ -1,17 +1,17 @@
-import { render, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { NativeModules } from 'react-native';
-import { Provider } from 'react-redux';
 import type { User } from '@dutch-pub/shared';
 
 import AccountScreen from '@/app/(tabs)/account';
 import { googleSignInAvailable } from '@/lib/googleSignIn';
-import { store } from '@/store';
-import { setUser } from '@/store/userSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 // No navigator here: the wins line (loaded on focus) stays away.
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useFocusEffect: () => {} }));
-jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: { emit: jest.fn(), connect: jest.fn(), disconnect: jest.fn() }, connected: true, reconnect: jest.fn() }) }));
+const mockSocket = createMockSocket();
+jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true, reconnect: jest.fn() }) }));
 jest.mock('expo-secure-store', () => ({
     getItemAsync: jest.fn(async () => null),
     setItemAsync: jest.fn(async () => {}),
@@ -36,12 +36,7 @@ describe('Google sign-in without its native module (Expo Go)', () => {
     it('is not available, and the Account tab shows no Google button (the library is never loaded)', async () => {
         delete NativeModules.RNGoogleSignin;
         expect(googleSignInAvailable()).toBe(false);
-        store.dispatch(setUser(anna));
-        await render(
-            <Provider store={store}>
-                <AccountScreen />
-            </Provider>,
-        );
+        await renderWithStore(<AccountScreen />, { preloadedState: { user: anna } });
         expect(screen.getByText('anna@example.com')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Connect Google account' })).toBeNull();
         // Metro would report a module that throws while loading as a fatal error, try/catch or not.

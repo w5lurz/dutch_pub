@@ -1,12 +1,9 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { User } from '@dutch-pub/shared';
 
 import { api } from '@/lib/api';
-import { useAppSelector } from '@/store';
-import generalReducer from '@/store/generalSlice';
-import userReducer, { setUser } from '@/store/userSlice';
+import { useAppSelector, type AppStore } from '@/store';
+import { renderWithStore } from '@/test/renderWithStore';
 import { AvatarSection } from '../AvatarSection';
 
 jest.mock('@/lib/api', () => ({ api: { setAvatar: jest.fn() } }));
@@ -19,16 +16,9 @@ function Connected() {
     const user = useAppSelector(state => state.user);
     return user ? <AvatarSection user={user} /> : null;
 }
-const Section = ({ store }: { store: ReturnType<typeof makeStore> }) => (
-    <Provider store={store}>
-        <Connected />
-    </Provider>
-);
-let currentStore: ReturnType<typeof makeStore>;
-const makeStore = (user: User) => {
-    const store = configureStore({ reducer: { user: userReducer, general: generalReducer } });
-    store.dispatch(setUser(user));
-    return store;
+let currentStore: AppStore;
+const show = async (user: User) => {
+    currentStore = (await renderWithStore(<Connected />, { preloadedState: { user } })).store;
 };
 
 describe('AvatarSection', () => {
@@ -36,8 +26,7 @@ describe('AvatarSection', () => {
 
     it('saves a chosen avatar and shows it at once', async () => {
         setAvatarApi.mockResolvedValue({ ok: true, json: async () => ({ avatar: 'tiger' }) });
-        currentStore = makeStore({ id: 1, username: 'anna', avatar: null });
-        await render(<Section store={currentStore} />);
+        await show({ id: 1, username: 'anna', avatar: null });
         await fireEvent.press(screen.getByRole('button', { name: 'Change avatar' }));
         await fireEvent.press(screen.getByRole('radio', { name: 'Tiger' }));
         expect(currentStore.getState().user?.avatar).toBe('tiger');
@@ -47,8 +36,7 @@ describe('AvatarSection', () => {
 
     it('puts the old one back when saving fails', async () => {
         setAvatarApi.mockResolvedValue({ ok: false, json: async () => ({ message: 'Unknown avatar.' }) });
-        currentStore = makeStore({ id: 1, username: 'anna', avatar: 'cow' });
-        await render(<Section store={currentStore} />);
+        await show({ id: 1, username: 'anna', avatar: 'cow' });
         await fireEvent.press(screen.getByRole('button', { name: 'Change avatar' }));
         await fireEvent.press(screen.getByRole('radio', { name: 'Tiger' }));
         await waitFor(() => expect(currentStore.getState().general.toast?.message).toBe('Unknown avatar.'));
@@ -56,8 +44,7 @@ describe('AvatarSection', () => {
     });
 
     it('shows guests their generated avatar without a picker', async () => {
-        currentStore = makeStore({ id: 2, username: 'guest', isGuest: true });
-        await render(<Section store={currentStore} />);
+        await show({ id: 2, username: 'guest', isGuest: true });
         expect(screen.getByText('Your avatar is generated from your name. Logged-in players can choose one.')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Change avatar' })).toBeNull();
         expect(screen.getByLabelText(/generated from the name/)).toBeTruthy();

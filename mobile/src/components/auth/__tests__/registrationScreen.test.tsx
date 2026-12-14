@@ -1,14 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import RegistrationScreen from '@/app/registration';
-import { store } from '@/store';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false, replace: jest.fn() } }));
 // Not inside a navigator here: no header to measure.
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }));
-jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: { emit: jest.fn(), connect: jest.fn(), disconnect: jest.fn() }, connected: true, reconnect: jest.fn() }) }));
+const mockSocket = createMockSocket();
+jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true, reconnect: jest.fn() }) }));
 jest.mock('expo-secure-store', () => ({
     getItemAsync: jest.fn(async () => null),
     setItemAsync: jest.fn(async () => {}),
@@ -21,11 +22,7 @@ describe('RegistrationScreen', () => {
     it('registering needs "I am at least 16 years old", which goes to the server', async () => {
         const fetchMock = jest.fn(() => respond(400, { message: 'Registration Failed! Username is already in use!' }));
         globalThis.fetch = fetchMock as unknown as typeof fetch;
-        await render(
-            <Provider store={store}>
-                <RegistrationScreen />
-            </Provider>,
-        );
+        await renderWithStore(<RegistrationScreen />);
         await fireEvent.changeText(screen.getByLabelText('Your preferred username'), 'Julcsi');
         await fireEvent.changeText(screen.getByLabelText('Your email'), 'julcsi@example.hu');
         await fireEvent.changeText(screen.getByLabelText('Password'), 'long-enough-1');

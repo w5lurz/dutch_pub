@@ -1,15 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { store } from '@/store';
 import { invitePromptClosed, promptInvite } from '@/store/friendsSlice';
 import { setRooms } from '@/store/roomsSlice';
 import { setUser } from '@/store/userSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 import { InvitedSheet } from '../InvitedSheet';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-const mockSocket = { emit: jest.fn(), on: jest.fn(), off: jest.fn() };
+const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
@@ -18,12 +19,7 @@ const ROOM = 4;
 const table = (invited: string[], players = [{ username: 'Bence', socketId: 's1' }]) =>
     ({ [ROOM]: { name: 'Kocsma', owner: 'Bence', players, slots: 4, visibility: 'private', settings: {}, invited } }) as never;
 
-const show = () =>
-    render(
-        <Provider store={store}>
-            <InvitedSheet />
-        </Provider>,
-    );
+const show = () => renderWithStore(<InvitedSheet />, { store });
 
 describe('the invitation sheet', () => {
     beforeEach(async () => {

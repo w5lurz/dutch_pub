@@ -1,5 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Provider } from 'react-redux';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
 
@@ -7,6 +6,8 @@ import LoginScreen from '@/app/login';
 import RegistrationScreen from '@/app/registration';
 import { store } from '@/store';
 import { setUser } from '@/store/userSlice';
+import { createMockSocket } from '@/test/mockSocket';
+import { renderWithStore } from '@/test/renderWithStore';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({
@@ -14,7 +15,8 @@ jest.mock('expo-router', () => ({
 }));
 // Not inside a navigator here: no header to measure.
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }));
-jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: { emit: jest.fn(), connect: jest.fn(), disconnect: jest.fn() }, connected: true, reconnect: jest.fn() }) }));
+const mockSocket = createMockSocket();
+jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true, reconnect: jest.fn() }) }));
 jest.mock('expo-secure-store', () => ({
     getItemAsync: jest.fn(async () => null),
     setItemAsync: jest.fn(async () => {}),
@@ -41,12 +43,7 @@ const signIn = jest.mocked(GoogleSignin.signIn);
 const sent = (fetchMock: jest.Mock) =>
     fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => [String(url).replace(/^.*\/api/, '/api'), JSON.parse(String(init.body ?? 'null'))]);
 
-const renderScreen = (Screen: () => React.JSX.Element) =>
-    render(
-        <Provider store={store}>
-            <Screen />
-        </Provider>,
-    );
+const renderScreen = (Screen: () => React.JSX.Element) => renderWithStore(<Screen />, { store });
 
 describe('Continue with Google', () => {
     const fetchMock = jest.fn();
