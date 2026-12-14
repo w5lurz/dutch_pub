@@ -63,5 +63,3 @@ export function useFriends() {
 
     return { friends: withStatus, incoming, outgoing, blocked, loaded, onlineCount, unread, connected, addFriend, acceptFriend, removeFriend, unblock, refresh };
 }
-
-export default useFriends;

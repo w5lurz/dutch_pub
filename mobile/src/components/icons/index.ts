@@ -1,4 +1,3 @@
-export { CardBackSide } from './CardBackSide';
 export { AppLogo } from './AppLogo';
 export { GoogleIcon } from './GoogleIcon';
 export { BotSpeedIcon, type BotSpeedIconProps } from './BotSpeedIcon';

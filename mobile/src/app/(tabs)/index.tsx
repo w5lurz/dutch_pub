@@ -5,7 +5,7 @@ import { AppLogo } from '@/components/icons';
 import { Screen } from '@/components/ui';
 import { AboutSection, CardsSection, HowTheGameWorksSection, SectionHeading, Title, WelcomeActions } from '@/components/welcome';
 
-/** Home tab: the web's Welcome page (about, how the game works, card rules). */
+/** Home tab: about the game, how it works, and the card rules. */
 export default function HomeScreen() {
     const { t } = useTranslation();
     return (
@@ -14,8 +14,6 @@ export default function HomeScreen() {
                 <AppLogo size={64} />
                 <Title>{t('app.name')}</Title>
             </View>
-
-            {/* <WelcomeActions className="mb-2" /> */}
 
             <AboutSection />
             <HowTheGameWorksSection />

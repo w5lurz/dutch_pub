@@ -9,7 +9,7 @@ export type ButtonSize = 'sm' | 'md';
 export type ButtonProps = {
     label: string;
     onPress: () => void;
-    /** Color scheme, as the web's `calculateColorClasses`. Default 'green'. */
+    /** Color scheme. Default 'green'. */
     variant?: ButtonVariant;
     size?: ButtonSize;
     disabled?: boolean;

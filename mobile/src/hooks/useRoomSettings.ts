@@ -28,5 +28,3 @@ export function useRoomSettings(roomId?: number | null): RoomSettings {
     const settings = room?.settings;
     return useMemo(() => roomSettingsOf(settings), [settings]);
 }
-
-export default useRoomSettings;

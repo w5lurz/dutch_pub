@@ -37,7 +37,7 @@ export default function RegistrationScreen() {
     const passwordsMatch = password === confirmPassword;
     const allFilled = username.trim() !== '' && email.trim() !== '' && password !== '' && confirmPassword !== '' && ageConfirmed;
 
-    // Email is checked once the field was left (or on submit); the confirmation live, as on the web.
+    // Email is checked once the field was left (or on submit); the confirmation live.
     const emailError = emailTouched && email.trim() !== '' && !emailValid ? t('auth.invalidEmail') : null;
     const confirmError = confirmPassword !== '' && !passwordsMatch ? t('auth.passwordsDontMatch') : null;
     // The server's rules (packages/shared), shown as soon as something is typed.

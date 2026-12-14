@@ -1,7 +1,5 @@
 import { Image, StyleSheet } from 'react-native';
 
-import type { TableSkin } from '@/components/looks/tableSkins';
-
 import type { TableLayout } from './cardSize';
 import { useTableTheme } from './tableTheme';
 
@@ -10,11 +8,10 @@ import { useTableTheme } from './tableTheme';
  * on grass by default), its landscape picture for the wide layout and the upright one for
  * portrait. A table with an edge is stretched to the screen, so the table always fills it; an
  * even pattern covers it instead (cut, never out of shape). Fills its parent; put it first,
- * behind the game content. `skin` overrides the theme's (the store's previews).
+ * behind the game content.
  */
-export function TableBackground({ layout = 'wide', skin: skinProp }: { layout?: TableLayout; skin?: TableSkin }) {
-    const themeSkin = useTableTheme().skin;
-    const { background } = skinProp ?? themeSkin;
+export function TableBackground({ layout = 'wide' }: { layout?: TableLayout }) {
+    const { background } = useTableTheme().skin;
     return (
         <Image
             source={background[layout]}

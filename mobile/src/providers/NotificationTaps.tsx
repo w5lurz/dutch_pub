@@ -61,5 +61,3 @@ export function NotificationTaps() {
 
     return null;
 }
-
-export default NotificationTaps;

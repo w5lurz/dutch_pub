@@ -12,7 +12,7 @@ import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setToast } from '@/store/generalSlice';
 
-/** Minimum time between two chat messages (as on the web). */
+/** Minimum time between two chat messages. */
 export const CHAT_COOLDOWN_MS = 3000;
 /** The server takes one emotion per 2 seconds per player (more often is ignored there). */
 export const EMOTE_COOLDOWN_MS = 2000;
@@ -242,5 +242,3 @@ export function useGameActions() {
         openFaceUpChoice: !!faceUpGroups && !manualPickUp,
     };
 }
-
-export default useGameActions;

@@ -60,11 +60,11 @@ export function HeartsIcon({ color = 'red', accessibilityLabel, ...props }: Icon
 export type CardSuit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
 
 export type CardIconProps = Omit<IconProps, 'color'> & {
-    /** A card's `color` from the server (`TCard.color`). Unknown values render a spade, as on the web. */
+    /** A card's `color` from the server (`TCard.color`). Unknown values render a spade. */
     suit: CardSuit | (string & {});
 };
 
-/** The suit icon for a card color name (the web's `CardIcon`). */
+/** The suit icon for a card color name. */
 export function CardIcon({ suit, ...props }: CardIconProps) {
     switch (suit) {
         case 'hearts':

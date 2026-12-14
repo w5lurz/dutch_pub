@@ -62,5 +62,3 @@ export function InviteLinks() {
 
     return null;
 }
-
-export default InviteLinks;

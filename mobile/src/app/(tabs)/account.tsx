@@ -109,7 +109,7 @@ export default function AccountScreen() {
 					{user.isGuest ? (
 						<Text className="text-center text-sm text-gray-500">{t('account.guestRooms')}</Text>
 					) : null}
-					{/* As on the web (menu hidden in game), no logging out in the middle of a game. */}
+					{/* No logging out in the middle of a game. */}
 					{user.inGame !== undefined ? (
 						<Text className="mt-2 text-center text-sm text-gray-500">{t('account.logOutAfterGame')}</Text>
 					) : (

@@ -20,7 +20,7 @@ export type CreateRoomModalProps = {
 	ownerName?: string;
 };
 
-/** Bottom-sheet style modal for creating a room (web `CreateRoomForm`). */
+/** Bottom sheet for creating a room. */
 export function CreateRoomModal({ visible, onClose, onCreate, disabled = false, ownerName }: CreateRoomModalProps) {
 	const { t } = useTranslation();
 	const visibilityOptions = useVisibilityOptions();

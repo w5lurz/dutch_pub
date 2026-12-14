@@ -88,5 +88,3 @@ export function useLeaderBoard(): UseLeaderBoardResult {
 
     return { status, data, refresh, reload };
 }
-
-export default useLeaderBoard;

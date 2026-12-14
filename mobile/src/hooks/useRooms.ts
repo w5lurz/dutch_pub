@@ -11,7 +11,6 @@ export type RoomVisibility = 'public' | 'private';
 
 export type NewRoom = { name: string; slots: number; visibility: RoomVisibility; settings: RoomSettings };
 
-/** Same rule as the web's `isPrivate` (utils/utilFunctions.ts). */
 export const isPrivate = (visibility: string) => visibility === 'private';
 
 /** Whether `username` is on the room's invitation list. */
@@ -32,7 +31,7 @@ export type RoomsDerived = {
     isAlreadyOwner: boolean;
 };
 
-/** Pure derived state, as the web `useRooms` (kept separate so it can be checked without React). */
+/** Pure derived state (kept separate so it can be checked without React). */
 export function deriveRooms(rooms: TRooms, user: User): RoomsDerived {
     const username = user?.username;
     const entries = Object.entries(rooms) as [string, TRoom][];
@@ -72,8 +71,8 @@ const NO_PERMISSIONS: RoomPermissions = {
 };
 
 /**
- * Button rules from the web `Rooms.tsx`, plus: no joining a room whose game already started,
- * and a private room only with an invitation (as the server checks).
+ * Which room buttons show. No joining a room whose game already started, and a private room
+ * only with an invitation (as the server checks).
  */
 export function roomPermissions(roomId: number, room: TRoom, user: NonNullable<User>, derived: RoomsDerived): RoomPermissions {
     const { players, slots, owner, inGame = false, visibility = 'private' } = room;
@@ -96,12 +95,12 @@ export function roomPermissions(roomId: number, room: TRoom, user: NonNullable<U
 /** Bots at a one-tap practice table (`startPractice`): a 3-player game. */
 export const PRACTICE_BOTS = 2;
 
-/** Whether the "Create room" button shows, as the web `CreateRoomForm` (registered users only). */
+/** Whether the "Create room" button shows (registered users only). */
 export const canCreateRoom = (user: User, derived: RoomsDerived) => !!user?.email && !derived.isAlreadyOwner && !derived.isInAnyRoom;
 
 /**
  * Rooms lobby: derived state from the store (kept in sync by GameSync) plus actions that
- * only emit socket events. Toasts match the web app.
+ * only emit socket events.
  */
 export function useRooms() {
     const { socket, connected } = useSocket();
@@ -257,5 +256,3 @@ export function useRooms() {
         refresh,
     };
 }
-
-export default useRooms;

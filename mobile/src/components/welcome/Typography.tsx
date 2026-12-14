@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 type TextProps = { children: ReactNode; className?: string };
 
-/** Page title (web `h1`). */
+/** Page title. */
 export function Title({ children, className = '' }: TextProps) {
     return (
         <Text accessibilityRole="header" className={`text-center text-2xl font-semibold text-gray-800 ${className}`}>
@@ -12,7 +12,7 @@ export function Title({ children, className = '' }: TextProps) {
     );
 }
 
-/** Section heading (web `h5`). */
+/** Section heading. */
 export function SectionHeading({ children, className = '' }: TextProps) {
     return (
         <Text accessibilityRole="header" className={`mt-6 text-xl font-semibold text-gray-800 ${className}`}>
@@ -21,7 +21,7 @@ export function SectionHeading({ children, className = '' }: TextProps) {
     );
 }
 
-/** Sub-section heading (web `h6`). */
+/** Sub-section heading. */
 export function SubHeading({ children, className = '' }: TextProps) {
     return (
         <Text accessibilityRole="header" className={`mt-4 text-base font-semibold text-gray-800 ${className}`}>

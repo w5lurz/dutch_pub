@@ -46,5 +46,3 @@ export function usePlayerSearch(query: string, active: boolean) {
 
     return { players: found?.players ?? [], settled: found !== null && found.query === wanted };
 }
-
-export default usePlayerSearch;

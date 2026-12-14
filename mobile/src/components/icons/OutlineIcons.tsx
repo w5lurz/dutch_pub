@@ -4,7 +4,7 @@ import { iconA11y, iconSize, type IconProps } from './types';
 
 type OutlineIconProps = IconProps & { strokeWidth?: number };
 
-// Heroicons outline paths, copied from the web app. Default size 24, `color` is the stroke.
+// Heroicons outline paths. Default size 24, `color` is the stroke.
 
 export function ChatIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLabel, ...props }: OutlineIconProps) {
     return (
@@ -20,7 +20,7 @@ export function ChatIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLa
     );
 }
 
-/** The "X" used by the web's create-room form and chat panel. */
+/** The "X" that closes a sheet or the table chat. */
 export function CloseIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLabel, ...props }: OutlineIconProps) {
     return (
         <Svg viewBox="0 0 24 24" fill="none" {...iconSize(props, 24)} {...iconA11y(accessibilityLabel)}>

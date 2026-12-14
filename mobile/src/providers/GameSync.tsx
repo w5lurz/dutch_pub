@@ -102,7 +102,7 @@ export function GameSync() {
             dispatch(setRooms(state.rooms));
             dispatch(setMessages(state.messages));
             dispatch(updateGame(state.game ?? emptyGame));
-            // `inGame` = the room whose game is running (as on the web).
+            // `inGame` = the room whose game is running.
             dispatch(setInGame(state.game && state.roomId !== null ? state.roomId : undefined));
         };
         const onGameStarted = (game: Game, rooms: TRooms, roomId: number) => {
