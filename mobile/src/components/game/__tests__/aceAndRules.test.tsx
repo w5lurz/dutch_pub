@@ -6,6 +6,7 @@ import { RoomSettingsFields, describeRoomSettings } from '@/components/rooms/Roo
 import { needsAceCall } from '../aceCall';
 import { AceCallSheet } from '../AceCallSheet';
 import { CardDragProvider } from '../CardDrag';
+import { CardSettingsProvider } from '../cardSettings';
 import { PileArea } from '../PileArea';
 import { TableThemeProvider } from '../tableTheme';
 
@@ -110,6 +111,28 @@ describe('PileArea messages', () => {
         await piles({ call: { by: 'me', target: 'Lacika' } });
         expect(screen.getByText('📣 You called Lacika: a magic card or pick up!')).toBeTruthy();
         expect(screen.queryByTestId('called-banner')).toBeNull();
+    });
+
+    it("draws the burnt heap greyed out in the room's back, its title and count clear", async () => {
+        await render(
+            <GestureHandlerRootView>
+                <TableThemeProvider>
+                    <CardSettingsProvider settings={{ cardBack: 'hollandPub' }}>
+                        <CardDragProvider>
+                            <PileArea deck={10} laidCards={[ace]} burntCards={Array.from({ length: 6 }, (_, i) => card(3 + i))} turnOf="Lacika" />
+                        </CardDragProvider>
+                    </CardSettingsProvider>
+                </TableThemeProvider>
+            </GestureHandlerRootView>,
+        );
+        const hidden = { includeHiddenElements: true };
+        // 6 burnt cards: a heap of 2 backs, both the grey picture; the deck's 2 edges keep the normal back.
+        expect(screen.getAllByTestId('card-back-hollandPub-burnt', hidden)).toHaveLength(2);
+        expect(screen.getAllByTestId('card-back-hollandPub', hidden)).toHaveLength(2);
+        // Only a little faded on top (the title is outside the faded view, so it stays clear).
+        expect(screen.getByLabelText('Burnt cards, 6')).toBeTruthy();
+        expect(screen.getByTestId('burnt-heap')).toHaveStyle({ opacity: 0.85 });
+        expect(screen.getByText('Burnt (6)')).toBeTruthy();
     });
 
     it('shows when the turn order is reversed', async () => {

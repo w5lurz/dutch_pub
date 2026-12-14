@@ -74,6 +74,16 @@ describe('CardBackArt', () => {
         }
     });
 
+    it('draws the burnt heap\'s grey picture of every back', async () => {
+        for (const id of CARD_BACK_IDS) {
+            await render(<CardBackArt width={60} height={84} back={id} burnt />);
+            const art = screen.getByTestId(`card-back-${id}-burnt`, HIDDEN);
+            expect(art.props.source).toBe(CARD_BACKS[id].art.burnt);
+            expect(art.props.source).not.toBe(CARD_BACKS[id].art.source);
+            expect(art.props.style).toEqual({ width: 60, height: 84 });
+        }
+    });
+
     it('renders red and blue backs, hidden from screen readers by default', async () => {
         await render(<CardBackArt width={60} height={84} />);
         expect(screen.getByTestId('card-back-red', HIDDEN)).toBeTruthy();
