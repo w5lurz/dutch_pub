@@ -83,7 +83,8 @@ describe('RoomSettingsSheet', () => {
     it('lets the owner pick the card back colour', async () => {
         const onChange = jest.fn();
         await render(<RoomSettingsSheet {...props} canEdit onChange={onChange} />);
-        expect(screen.getByText('Colour of the backs of the cards')).toBeTruthy();
+        // Only for players without a back of their own: a chosen back wins on their device.
+        expect(screen.getByText("For players who haven't picked a back in Looks")).toBeTruthy();
         expect(backOption('Red')).toBeSelected();
         await fireEvent.press(backOption('Blue'));
         expect(onChange).toHaveBeenCalledWith({ cardBack: 'blue' });

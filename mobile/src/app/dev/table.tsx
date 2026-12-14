@@ -15,7 +15,7 @@ import {
     type TableSkinId,
     type TCard,
 } from '@dutch-pub/shared';
-import { previewBackground, previewLamp, previewPlayerBacks, previewRoomBack, previewSkin, withFaceUpPick, withPreviewParams } from '@/lib/devTable';
+import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { setToast } from '@/store/generalSlice';
@@ -35,8 +35,9 @@ import { faceUpChoice } from '@/components/game/faceUpPick';
  * `timer=1`: the turn timer runs (15 s). `lamp=night` (or `day`): the table's lamp fixed; `empty=0,1`: those
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
  * bots' long names (`withPreviewParams`). `faceUpPick=same` / `mixed`: nothing fits your face-up cards, the choice
- * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). Looks: `skin=felt` the table skin; `back=hollandPub` the room's back (deck,
- * piles); `backs=green,,charcoal` the opponents' own backs by seat order; `myBack=blue` yours; `bg=http://…/table-felt`
+ * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). Looks: `skin=felt` the table skin; `back=blue` the room's back (every
+ * card, as for a player without a back of their own); `myBack=charcoal` the back chosen in the Looks store (every card;
+ * `none`: none chosen; without it your real choice); `bg=http://…/table-felt`
  * another picture for the table, e.g. a new version being tried, served locally (lib/devTable.ts).
  */
 
@@ -115,7 +116,7 @@ export default function TablePreview() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; backs?: string; myBack?: string; faceUpPick?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; myBack?: string; faceUpPick?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -123,6 +124,8 @@ export default function TablePreview() {
     const [many, setMany] = useState(params.many === '1');
     const [showCardPowers, setShowCardPowers] = useState(true);
     const [cardBack, setCardBack] = useState<CardBackId>(() => previewRoomBack(params.back));
+    // The back chosen in the Looks store: `?myBack=` (null: none), else (undefined) the player's real one.
+    const [myBack, setMyBack] = useState<CardBackId | null | undefined>(() => previewChosenBack(params.myBack));
     // The table skin: `?skin=`, else the player's own (undefined).
     const [skin, setSkin] = useState<TableSkinId | undefined>(() => previewSkin(params.skin));
     // `?bg=`: another picture for the table (kept for the whole visit, so it stays the same object).
@@ -291,7 +294,7 @@ export default function TablePreview() {
                 playerOrder={PLAYER_ORDER}
                 bots={botsOn ? Object.keys(game.opponents) : undefined}
                 avatars={AVATARS}
-                cardBacks={previewPlayerBacks(Object.keys(game.opponents), 'test', params)}
+                chosenCardBack={myBack}
                 onLayCard={layCard}
                 tableSeed={tableSeed}
                 messages={messages}
@@ -348,8 +351,16 @@ export default function TablePreview() {
                         />
                         <Chip label={showCardPowers ? 'Powers: shown' : 'Powers: hidden'} onPress={() => setShowCardPowers(!showCardPowers)} />
                         <Chip
-                            label={`Backs: ${cardBack}`}
+                            label={`Room back: ${cardBack}`}
                             onPress={() => setCardBack(CARD_BACK_IDS[(CARD_BACK_IDS.indexOf(cardBack) + 1) % CARD_BACK_IDS.length])}
+                        />
+                        {/* Own (the real choice), none (the room's), then every back. */}
+                        <Chip
+                            label={`My back: ${myBack === undefined ? 'own' : (myBack ?? 'none')}`}
+                            onPress={() => {
+                                const order = [undefined, null, ...CARD_BACK_IDS];
+                                setMyBack(order[(order.indexOf(myBack) + 1) % order.length]);
+                            }}
                         />
                         <Chip
                             label={`Table: ${skin ?? 'own'}`}

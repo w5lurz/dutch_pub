@@ -64,8 +64,8 @@ function useAccess(viewer: LooksViewer, state: LooksState | null) {
 }
 
 /**
- * The looks store: the table skins (for the player's own screen) and card backs (everyone sees
- * them on the player's cards), each with a preview, the current choice, and the locked ones with
+ * The looks store: the table skins and card backs (both only for the player's own screen: the back
+ * on every card at the table, `useTableCardBack`), each with a preview, the current choice, and the locked ones with
  * their progress ("Play 10 games to unlock · 3/10"). A tap on an unlocked look chooses it (saved on
  * the account). Guests see the looks and a note to log in; an older server shows the defaults only.
  * `preview` (the dev preview, /dev/looks): a made-up viewer and server answer; choices are only shown.
@@ -147,7 +147,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                             <LookTile
                                 key={skin.id}
                                 name={name}
-                                preview={<TablePreview skin={skin} name={user?.username ?? t('app.name')} />}
+                                preview={<TablePreview skin={skin} name={user?.username ?? t('app.name')} back={looks.cardBack} />}
                                 chosen={chosen}
                                 locked={open ? undefined : reason}
                                 paid={paid}
@@ -167,7 +167,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                 </Text>
                 <Text className="text-sm text-gray-600">{t('looks.backsHint')}</Text>
                 <View className="flex-row flex-wrap gap-3" accessibilityRole="radiogroup" accessibilityLabel={t('looks.backsTitle')}>
-                    {/* No back of your own: your cards show the table's (red or blue, the owner's choice). */}
+                    {/* No back of your own: every card shows the room's colour (red or blue, the owner's choice). */}
                     <LookTile
                         name={t('looks.roomBack')}
                         preview={<BackPreview back="red" second="blue" />}

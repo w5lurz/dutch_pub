@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { unlockedLooks, type LooksState, type User } from '@dutch-pub/shared';
 
@@ -97,6 +97,23 @@ describe('LooksStore', () => {
         expect(setLooksApi).toHaveBeenCalledWith({ tableSkin: 'oilclothFlowers' });
         await fireEvent.press(screen.getByRole('radio', { name: 'Holland Pub' }));
         expect(setLooksApi).toHaveBeenCalledWith({ cardBack: 'hollandPub' });
+    });
+
+    it('the backs: seen on every card by you only; the table tiles show the chosen one', async () => {
+        const HIDDEN = { includeHiddenElements: true };
+        const tableBacks = () =>
+            within(screen.getByTestId('look-table-garden'))
+                .getAllByTestId(/^card-back-/, HIDDEN)
+                .map(art => art.props.testID);
+        getLooksApi.mockResolvedValue(answer(state(3, {}, true)));
+        setLooksApi.mockResolvedValue(answer(state(3, { cardBack: 'charcoal' }, true)));
+        await show(anna);
+        await waitFor(() => expect(screen.getByText('Games finished: 3')).toBeTruthy());
+        expect(screen.getByText('You see every card at the table with your back, the deck too. The others see their own choice.')).toBeTruthy();
+        // None chosen: a red and a blue, the room colours either may be.
+        expect(tableBacks()).toEqual(['card-back-red', 'card-back-blue']);
+        await fireEvent.press(screen.getByRole('radio', { name: 'Charcoal lattice' }));
+        await waitFor(() => expect(tableBacks()).toEqual(['card-back-charcoal', 'card-back-charcoal']));
     });
 
     it('while every look is free, looks earned with games are not marked free', async () => {
