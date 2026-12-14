@@ -195,8 +195,12 @@ const LAID_BELOW = 3;
 /** Most cards drawn for the deck's thickness, and cards per drawn edge. */
 const DECK_EDGES = 4;
 const CARDS_PER_EDGE = 8;
-/** The burnt heap's opacity (2026-12-08): dimmer than the piles you play with. */
-const BURNT_OPACITY = 0.6;
+/**
+ * The burnt heap's opacity, on top of its pale grey backs (`burnt`, 2026-12-14). Opacity alone
+ * (0.6 before) sank the cards into dark tables, where they just looked darker red; the grey
+ * backs read as "used up" on any table, so only a little of the table shows through.
+ */
+const BURNT_OPACITY = 0.85;
 /** Most backs drawn for the burnt heap, and burnt cards per drawn back. */
 const BURNT_BACKS = 5;
 const CARDS_PER_BACK = 4;
@@ -322,6 +326,7 @@ function BurntHeap({ count, size }: { count: number; size: CardSize }) {
                     <PlayingCard
                         key={i}
                         faceDown
+                        burnt
                         size={size}
                         decorative
                         style={{ position: 'absolute', left: dx, top: dy, transform: [{ rotate: `${rotation}deg` }] }}
@@ -479,9 +484,14 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                     <View ref={burntRef} collapsable={false}>
                         {burnt > 0 ? (
                             // Stays in place when cards are burnt (the burnt card sweeps onto it); the first heap fades in.
-                            // Dimmed: it is only information, unlike the deck and the laid pile beside it (title stays clear).
-                            <Animated.View entering={FadeIn.duration(400)} style={{ opacity: BURNT_OPACITY }}>
-                                <BurntHeap count={burnt} size={size} />
+                            // Greyed and a little faded: it is only information, unlike the deck and the laid pile beside it
+                            // (title stays clear). The opacity sits inside the fade-in, which would otherwise end it at 1.
+                            // Composited as one layer, as iOS and the web do anyway: Android otherwise fades each card on
+                            // its own and the lower ones show through the top one.
+                            <Animated.View entering={FadeIn.duration(400)}>
+                                <View testID="burnt-heap" needsOffscreenAlphaCompositing style={{ opacity: BURNT_OPACITY }}>
+                                    <BurntHeap count={burnt} size={size} />
+                                </View>
                             </Animated.View>
                         ) : (
                             <EmptyCardSlot size={size} label={i18n.t('game.pile.burntEmpty')} />

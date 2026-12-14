@@ -24,6 +24,8 @@ export type PlayingCardProps = {
     dimmed?: boolean;
     /** Lightly faded, e.g. table cards that cannot be played yet. */
     faded?: boolean;
+    /** A back drawn pale grey, "used up" (the burnt heap). */
+    burnt?: boolean;
     /** Blue outline (e.g. the top card of a pile). */
     selected?: boolean;
     /** "+N" overlay for a stack of face-down cards (shown when > 0). */
@@ -54,11 +56,11 @@ function CardFace({ card, width, height }: { card: TCard; width: number; height:
 }
 
 /** The back (the room's, or the seat owner's own: `SeatCardBack`), with an optional "+N" overlay. */
-function CardBack({ width, height, plusCount }: { width: number; height: number; plusCount: number }) {
+function CardBack({ width, height, plusCount, burnt }: { width: number; height: number; plusCount: number; burnt: boolean }) {
     const { cardBack } = useCardSettings();
     return (
         <View className="flex-1 overflow-hidden rounded-md">
-            <CardBackArt width={width} height={height} back={cardBack} />
+            <CardBackArt width={width} height={height} back={cardBack} burnt={burnt} />
             {plusCount > 0 ? (
                 <View className="absolute inset-0 items-center justify-center">
                     <View className="rounded-full bg-gray-900/75 px-2 py-0.5">
@@ -86,6 +88,7 @@ export function PlayingCard({
     disabled = false,
     dimmed = false,
     faded = false,
+    burnt = false,
     selected = false,
     plusCount = 0,
     accessibilityLabel,
@@ -106,7 +109,7 @@ export function PlayingCard({
         // Both inside the 2dp outline on each side.
         <CardFace card={card} width={width - 4} height={height - 4} />
     ) : (
-        <CardBack width={width - 4} height={height - 4} plusCount={plusCount} />
+        <CardBack width={width - 4} height={height - 4} plusCount={plusCount} burnt={burnt} />
     );
     // Fading is an overlay in the table theme's fade colour, not `opacity`: a see-through card would show the card
     // below it (table stacks, overlapping hand), and Android applies a parent's opacity to

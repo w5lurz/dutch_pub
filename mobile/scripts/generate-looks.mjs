@@ -1,6 +1,7 @@
 // Renders the looks' raster art (table textures, every card back) into
-// assets/images/looks/. Run from mobile/:  node scripts/generate-looks.mjs [name prefix]
-// (`node scripts/generate-looks.mjs table-` writes only the tables, leaving the card backs alone).
+// assets/images/looks/. Run from mobile/:  node scripts/generate-looks.mjs [part of the name]
+// (`node scripts/generate-looks.mjs table-` writes only the tables, leaving the card backs alone;
+// `-burnt` only the burnt heap's grey backs).
 //
 // The art is drawn on a <canvas> in headless Chrome (DevTools protocol on port 9336, or
 // LOOKS_CDP_PORT), so no image library has to be installed: the app only gets the finished
@@ -17,7 +18,12 @@ import zlib from 'node:zlib';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '..', 'assets', 'images', 'looks');
 const PORT = Number(process.env.LOOKS_CDP_PORT ?? 9336);
-/** Optional: only the pictures whose names start with this (e.g. `table-`), the others are left alone. */
+/**
+ * The burnt heap's grey backs: how much of each pixel's darkness they keep (`burntOf`). 0.5:
+ * the backs' dark fields (luma 48-68) become a light grey around 155-165, pale on any table.
+ */
+const BURNT_KEEP = 0.5;
+/** Optional: only the pictures whose names contain this (e.g. `table-`), the others are left alone. */
 const only = process.argv[2];
 
 const CHROMES = [
@@ -133,7 +139,7 @@ function encodePng(width, height, rgba) {
 // ---- Drawing (runs in the page) ---------------------------------------------------------
 
 /** Every picture, drawn in the page: `{ name: dataUrl }`. */
-async function drawAll({ logo, colors }) {
+async function drawAll({ logo, colors, BURNT_KEEP }) {
     /** A seeded random generator (mulberry32): the same pictures every run. */
     const seeded = seed => () => {
         seed |= 0;
@@ -994,7 +1000,7 @@ async function drawAll({ logo, colors }) {
         await image.decode();
         const [canvas, ctx] = canvasOf(300, 420);
         ctx.drawImage(image, 0, 0);
-        return canvas.toDataURL('image/png');
+        return canvas;
     };
 
     /**
@@ -1003,7 +1009,7 @@ async function drawAll({ logo, colors }) {
      * edge, a thin inner line and the field's own stroke around the lattice. This drawing is the
      * source of truth (it replaced the app's SVG back, which drew the same for every card). The
      * same card and scale as the Holland Pub back; transparent outside the rounded card. Returns
-     * the raw RGBA pixels: Node writes the PNG (much smaller than canvas's own).
+     * its canvas.
      */
     const latticeBack = async ({ field, line }) => {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="-120 -168 240 336">
@@ -1022,17 +1028,43 @@ async function drawAll({ logo, colors }) {
         const image = new Image();
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         await image.decode();
-        const [, ctx] = canvasOf(300, 420);
+        const [canvas, ctx] = canvasOf(300, 420);
         ctx.drawImage(image, 0, 0);
-        const bytes = ctx.getImageData(0, 0, 300, 420).data;
+        return canvas;
+    };
+
+    /** A canvas's raw RGBA pixels: Node writes the PNG (much smaller than canvas's own). */
+    const pixelsOf = (canvas, bytes = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data) => {
         let binary = '';
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        return { width: 300, height: 420, rgba: btoa(binary) };
+        return { width: canvas.width, height: canvas.height, rgba: btoa(binary) };
+    };
+
+    /**
+     * A back as the burnt heap shows it (`back-<id>-burnt.png`): pale ash grey, "used up". Each
+     * pixel keeps its brightness (luma) as grey, pulled towards white to `BURNT_KEEP` of its
+     * distance, so a dark field turns a light grey that stands out on dark tables too, the
+     * lattice stays faintly visible and the white border stays white; alpha (the rounded corners)
+     * unchanged. Baked into a picture because React Native's `filter: grayscale()` is Android
+     * only, and a grey wash over the card can't take a red back's colour out.
+     */
+    const burntOf = canvas => {
+        const bytes = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 0; i < bytes.length; i += 4) {
+            const luma = 0.299 * bytes[i] + 0.587 * bytes[i + 1] + 0.114 * bytes[i + 2];
+            bytes[i] = bytes[i + 1] = bytes[i + 2] = Math.round(255 - (255 - luma) * BURNT_KEEP);
+        }
+        return pixelsOf(canvas, bytes);
     };
 
     const jpeg = (canvas, quality = 0.8) => canvas.toDataURL('image/jpeg', quality);
-    const lattices = {};
-    for (const [id, back] of Object.entries(colors.backs)) lattices[`back-${id}.png`] = await latticeBack(back);
+    const backs = {};
+    for (const [id, back] of Object.entries(colors.backs)) {
+        const canvas = await latticeBack(back);
+        backs[`back-${id}.png`] = pixelsOf(canvas);
+        backs[`back-${id}-burnt.png`] = burntOf(canvas);
+    }
+    const hollandPub = await hollandPubBack();
 
     // Kept in the page and fetched one by one: all of them in one DevTools reply got too big.
     window.looks = {
@@ -1045,8 +1077,9 @@ async function drawAll({ logo, colors }) {
         'table-oilcloth-flowers-portrait.jpg': jpeg(shaped(shapedOilcloth, 741, 1200, 54, { flowers: true })),
         'table-pubwood.jpg': jpeg(shaped(shapedPubWood, 1200, 741, 61)),
         'table-pubwood-portrait.jpg': jpeg(shaped(shapedPubWood, 741, 1200, 62)),
-        'back-holland-pub.png': await hollandPubBack(),
-        ...lattices,
+        'back-holland-pub.png': hollandPub.toDataURL('image/png'),
+        'back-holland-pub-burnt.png': burntOf(hollandPub),
+        ...backs,
     };
     return Object.keys(window.looks);
 }
@@ -1091,7 +1124,7 @@ async function main() {
                 ws.send(JSON.stringify({ id, method, params }));
             });
 
-        const args = { logo: logoSvg('#93c5fd'), colors: latticeColors() };
+        const args = { logo: logoSvg('#93c5fd'), colors: latticeColors(), BURNT_KEEP };
         const { result, exceptionDetails } = await send('Runtime.evaluate', {
             expression: `(${drawAll.toString()})(${JSON.stringify(args)})`,
             awaitPromise: true,
@@ -1099,7 +1132,7 @@ async function main() {
         }).then(message => message.result);
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
         for (const name of result.value) {
-            if (only && !name.startsWith(only)) continue;
+            if (only && !name.includes(only)) continue;
             const picture = await send('Runtime.evaluate', { expression: `window.looks[${JSON.stringify(name)}]`, returnByValue: true }).then(
                 message => message.result.result.value,
             );
