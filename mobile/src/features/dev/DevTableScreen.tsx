@@ -40,7 +40,7 @@ import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, pre
  * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). `mirror=2`: two 8s on a 7 on the laid pile, to drag aside (`mirror=only`: 8s alone, `withMirror`). Looks: `skin=felt` the table skin; `back=blue` the room's back (every
  * card, as for a player without a back of their own); `myBack=charcoal` the back chosen in the Looks store (every card;
  * `none`: none chosen; without it your real choice); `bg=http://…/table-felt`
- * another picture for the table, e.g. a new version being tried, served locally (lib/devTable.ts).
+ * another picture for the table, e.g. a new version being tried, served locally (devTable.ts).
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
