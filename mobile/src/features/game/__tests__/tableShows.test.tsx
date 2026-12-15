@@ -2,7 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import type { Game } from '@dutch-pub/shared';
 
 import { bigPickUp, useBigPickUp } from '../hooks/useBigPickUp';
-import { glassPath } from '../table/GameTable';
+import { glassPath } from '../logic/glassPath';
 import { Librarian, LIBRARIAN_MS } from '../shows/Librarian';
 import { ShotGlass } from '../shows/ShotGlass';
 

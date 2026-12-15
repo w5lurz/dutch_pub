@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState, type ReactNode } from 'react';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { BotSpeed, CardBackId, CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
 
 import i18n from '@/i18n';
-import { useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useEmotes } from '@/lib/emotes';
 import { Screen } from '@/components/ui';
 import { ChatModal } from '@/features/chat';
 
-import { needsAceCall } from '../logic/aceCall';
 import { AceCallSheet } from '../hud/AceCallSheet';
 import { Ashtray } from '../decor/Ashtray';
 import { BIG_PICK_UP, useBigPickUp } from '../hooks/useBigPickUp';
-import { CardDragProvider, measure, type Rect, type ViewRef } from '../cards/CardDrag';
+import { CardDragProvider } from '../cards/CardDrag';
 import { CardSettingsProvider, type CardSettings } from '../cards/cardSettings';
-import { tableLayout, useCardSize, type CardSize } from '../hooks/useCardSize';
+import { useCardSize } from '../hooks/useCardSize';
 import { ChatButton } from '../hud/ChatButton';
 import { Librarian } from '../shows/Librarian';
 import { AvatarAnchors } from '../theme/emoteAnchors';
@@ -27,13 +24,14 @@ import { PickUpBanner } from '../shows/PickUpBanner';
 import { WinBanner } from '../shows/WinBanner';
 import { PileArea } from '../pile/PileArea';
 import { addOnValue } from '../logic/addOn';
+import { GLASS_SIZE } from '../logic/glassPath';
 import { PlayerBoard } from '../hand/PlayerBoard';
-import { CALLED_RISE, Seat, useSmallSeatWidth } from '../seats/Seat';
+import { Seat } from '../seats/Seat';
 import { thinkingBot, ThinkingBubble } from '../seats/ThinkingBubble';
-import { ShotGlass, type Point } from '../shows/ShotGlass';
+import { ShotGlass } from '../shows/ShotGlass';
 import { TableMenu } from '../hud/TableMenu';
 import { SwapPanel } from '../hud/SwapPanel';
-import { CROWDED_OPPONENTS, seatPositions, WIDE_SPOTS, type SeatAssignment, type SeatPosition, type SeatSpot } from '../logic/seats';
+import type { SeatAssignment, SeatPosition } from '../logic/seats';
 import { LampButton } from '../hud/LampButton';
 import { Moth } from '../decor/Moth';
 import { DayVisitors } from '../decor/DayVisitors';
@@ -44,6 +42,12 @@ import { TableLighting } from './TableLighting';
 import { useTableTheme } from '../theme/tableTheme';
 import { useTurnSecondsLeft } from '../hud/TurnCountdown';
 import { useGameSounds } from '../hooks/useGameSounds';
+import { useAceCall } from '../hooks/useAceCall';
+import { useAvatarViews } from '../hooks/useAvatarViews';
+import { useChatUnread } from '../hooks/useChatUnread';
+import { useFaceUpChoice } from '../hooks/useFaceUpChoice';
+import { MENU_LEFT, MENU_ROOM, MENU_TOP, useTableGeometry } from '../hooks/useTableGeometry';
+import { useWinnerGlass } from '../hooks/useWinnerGlass';
 
 export type GameTableProps = {
     game: Game;
@@ -120,61 +124,6 @@ export type GameTableProps = {
     bots?: readonly string[];
 };
 
-/** Below this window height your hand covers half of your table stacks (a phone turned sideways). */
-const SHORT_HEIGHT = 600;
-/** Below this window height the portrait pile column uses smaller cards (it stacks three cards). */
-const COLUMN_SHORT_HEIGHT = 800;
-/** Portrait side seats' distance from the screen's edges (share of its width); 5+ players: nearer. */
-const SIDE_PADDING = 0.1;
-const CROWDED_SIDE_PADDING = 0.025;
-/** 5+ players sideways: the seats' least distance from the screen's edges (dp, beside a camera cut-out). */
-const WIDE_CROWDED_EDGE = 8;
-/** 5+ players sideways: the piles start below this share of the screen's height (below the top seats). */
-const WIDE_TOP_BAND = 0.35;
-/** 5+ players: the gap between the seats down a side (portrait, sideways). */
-const CROWDED_SEAT_GAP = 10;
-/** Portrait, 5+ players: the gap between two seats down a side (6-7 players; three keep the normal gap). */
-const CROWDED_PAIR_GAP = 40;
-/** Portrait, 5+ players: two top seats come this far down onto the table (share of the screen's height). */
-const CROWDED_TOP_DROP = 0.04;
-/** Portrait, 5 players: the single side seats sit this much below the middle (share of the screen's height): about the table's middle (0.2 until 2026-12-03 was too near you). */
-const CROWDED_SIDE_DROP = 0.06;
-/** The table menu's button (`TableMenu`, 40dp): its distance from the safe area's top and left edges. */
-const MENU_TOP = 6;
-const MENU_LEFT = 8;
-/**
- * Portrait with a top-left seat (2, 4, 6 players) and the table menu shown: the top row starts this
- * far in (dp), right of the menu's button and a small gap, so no seat sits under the button (a long
- * name put the top-left avatar under it). The top row's other side keeps its normal padding.
- */
-const MENU_ROOM = MENU_LEFT + 40 + 4;
-/** Portrait, two seats side by side at the top (3 players): the least gap between them (dp). */
-const TOP_PAIR_GAP = 8;
-/** The shot glass's diameter, and its gap to the winner's seat. */
-const GLASS_SIZE = 52;
-const GLASS_GAP = 10;
-
-/**
- * The shot glass's way, in the table's coordinates: from the table's middle to beside the
- * winner's seat `seat` (window coordinates, like `root`), on the side facing the middle (or
- * the right for seats in the middle: the top seat, you), kept on the table.
- */
-export function glassPath(root: Rect, seat: Rect): { from: Point; to: Point } {
-    const x = seat.x - root.x;
-    const y = seat.y - root.y;
-    const middle = root.width / 2;
-    const toRight = x + seat.width / 2 <= middle + 20;
-    const half = GLASS_SIZE / 2;
-    const clamp = (value: number, max: number) => Math.min(max - half - 4, Math.max(half + 4, value));
-    return {
-        from: { x: middle, y: root.height / 2 },
-        to: {
-            x: clamp(toRight ? x + seat.width + GLASS_GAP + half : x - GLASS_GAP - half, root.width),
-            y: clamp(y + seat.height / 2, root.height),
-        },
-    };
-}
-
 /**
  * The game table: opponents seated around it, deck / laid / burnt piles in the centre, your
  * table cards and hand at the bottom, and the chat. Two layouts, by the window's aspect
@@ -218,66 +167,24 @@ export function GameTable({
     // Right after a pick-up everyone sees who it was for a moment: nobody is on turn meanwhile.
     const active = activeProp && !game.pickedUp;
     const { paletteClass } = useTableTheme();
-    const window = useWindowDimensions();
-    const insets = useSafeAreaInsets();
-    const layout = tableLayout(window);
-    const short = window.height < SHORT_HEIGHT;
     const { height: cardHeight } = useCardSize('md');
+    const geometry = useTableGeometry({ game, username, playerOrder, menu: !!onStopGame });
+    const { window, insets, layout, short, order, seats, crowded, wideSpots, sideColumnStyle, topDrop, menuRoom, topPairWidth } = geometry;
+    const { onSeatLayer, spotStyle, topBand, hasSides, sidePadding, pilesColumn, roomy, pileSize } = geometry;
 
     // Chat: unread = messages that arrived while the modal was closed.
-    const [chatOpen, setChatOpen] = useState(false);
-    // Players blocked on this phone: their messages are left out (also from the unread count).
-    const blocked = useBlockedPlayers();
-    const messages = useMemo(() => allMessages.filter(message => !blocked.includes(message.senderName)), [allMessages, blocked]);
-    const [seenCount, setSeenCount] = useState(messages.length);
-    if (messages.length < seenCount) {
-        // History was replaced by a shorter one (new room / re-sync): adjust during render.
-        setSeenCount(messages.length);
-    }
-    const unread = chatOpen ? 0 : messages.length - seenCount;
-    const toggleChat = (open: boolean) => {
-        setSeenCount(messages.length);
-        setChatOpen(open);
-    };
+    const { messages, chatOpen, unread, toggleChat } = useChatUnread(allMessages);
 
     // Emotions: a big copy of the player's avatar acts them out over their seat (`EmoteFace`); yours
     // come from a picker above your avatar. Every seat's avatar registers its view for that.
     const emotes = useEmotes();
     const [emotePicker, setEmotePicker] = useState(false);
-    const avatarViews = useRef(new Map<string, ViewRef>());
-    const registerAvatar = useCallback((name: string, view: ViewRef | null) => {
-        if (view) avatarViews.current.set(name, view);
-        else avatarViews.current.delete(name);
-    }, []);
-    // Looked up when a face or the picker is placed (not during render).
-    const viewOf = useCallback(
-        (name: string | null) =>
-            name === null
-                ? rootRef.current
-                : (avatarViews.current.get(name) ?? (name === username ? avatarRef.current : (seatRefs.current.get(name) ?? null))),
-        [username],
-    );
 
     // A big pick-up (more than six cards) calls the librarian, on every device.
     const [bigPickUp, hideLibrarian] = useBigPickUp(game);
 
-    // The winner's shot glass: from the table's middle to beside the winner's seat (or your
-    // avatar and name), measured once a winner is known.
-    const rootRef = useRef<ViewRef | null>(null);
-    const avatarRef = useRef<ViewRef | null>(null);
-    const seatRefs = useRef(new Map<string, ViewRef>());
-    const [glass, setGlass] = useState<{ winner: string; from: Point; to: Point } | null>(null);
-    useEffect(() => {
-        if (!winner) return;
-        let cancelled = false;
-        const target = winner === username ? avatarRef.current : (seatRefs.current.get(winner) ?? null);
-        Promise.all([measure(rootRef.current), measure(target)]).then(([root, seat]) => {
-            if (!cancelled && root && seat) setGlass({ winner, ...glassPath(root, seat) });
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [winner, username]);
+    const { rootRef, avatarRef, seatRefs, glass } = useWinnerGlass(winner, username);
+    const { registerAvatar, viewOf } = useAvatarViews(username, { rootRef, avatarRef, seatRefs });
 
     const activeOpponent = game.pickedUp ? undefined : Object.entries(game.opponents).find(([, opponent]) => opponent.active)?.[0];
     const turnOf = active ? null : activeOpponent;
@@ -294,73 +201,21 @@ export function GameTable({
     const opponentList = Object.values(game.opponents);
     const readyCount = opponentList.filter(opponent => opponent.ready).length + (game.ready ? 1 : 0);
 
-    // Seats: the known turn order (only players still in the game), then anyone missing from it.
-    const opponentNames = Object.keys(game.opponents);
-    const known = (playerOrder ?? []).filter(name => name === username || name in game.opponents);
-    const order = [...known, ...opponentNames.filter(name => !known.includes(name))];
-    const seats = seatPositions(order, username, layout);
-
-    // An Ace dropped on the pile (with 2+ others to choose from): first pick who must lay a magic
-    // card; the Ace stays in your hand until then. With one other player it is always them.
     const others = order.filter(name => name !== username);
-    const [aceCall, setAceCall] = useState<{ card: TCard | Cards; cardIndex: number } | null>(null);
-    if (aceCall && (!active || swapPhase)) setAceCall(null); // the turn is over (e.g. the timer ran out)
-    const layCard = (card: TCard | number | Cards, cardIndex: number, touchable: boolean) => {
-        const situation = { touchable, active, swapPhase, others: others.length, laidCards: game.laidCards, rules: cardRules };
-        if (!needsAceCall(card, situation)) return onLayCard(card, cardIndex, touchable);
-        setAceCall({ card: card as TCard | Cards, cardIndex });
-        return false;
-    };
-    // Your face-down card was an Ace, already on the pile: the server waits for whom it calls. Once
-    // chosen the sheet closes (a second tap before the server's answer would be refused); if the
-    // choice got lost, the server's clock calls the next player.
-    const choosing = !!username && game.callPick === username;
-    const [callSent, setCallSent] = useState(false);
-    if (callSent && !choosing) setCallSent(false); // the server took it: ready for the next one
-    const blindAceCall = !!onCallPlayer && choosing && active && !winner && !callSent;
-    const callFromBlindAce = (player?: string) => {
-        setCallSent(true);
-        onCallPlayer?.(player);
-    };
-    // Your hand is empty and none of your face-up cards fits: a tap on the pile asks which go along
-    // (on a table that picks up at once, it asks by itself, once per situation). Closed, the pile
-    // stays tappable; once sent, the pick-up's pause ends your turn and the sheet goes.
-    const choiceKey = faceUpChoice?.length && onPickUp && active && !winner ? JSON.stringify([game.laidCards, game.userCards.tableFlipped]) : null;
-    const [faceUpOpenFor, setFaceUpOpenFor] = useState<string | null>(null);
-    const [autoOpenedFor, setAutoOpenedFor] = useState<string | null>(null);
-    if (openFaceUpChoice && choiceKey && autoOpenedFor !== choiceKey) {
-        setAutoOpenedFor(choiceKey);
-        setFaceUpOpenFor(choiceKey);
-    }
-    const faceUpSheet = choiceKey !== null && faceUpOpenFor === choiceKey;
-    const tapPile = onPickUp ? () => (choiceKey ? setFaceUpOpenFor(choiceKey) : onPickUp()) : undefined;
-    // 5+ players: small seats, several down each side.
-    const crowded = seats.length >= CROWDED_OPPONENTS;
-    // Seats down each side; more than one with 7-8 players sideways, 6-8 upright.
-    const sideCount = seats.filter(seat => seat.position === 'left').length;
-    const portraitCrowded = crowded && layout === 'portrait';
-    // Sideways, 5+ players: every seat at its own spot (`WIDE_SPOTS`).
-    const wideSpots = crowded && layout === 'wide' ? WIDE_SPOTS[seats.length] : undefined;
-    // Portrait, 5+ players: the side columns. Two seats a side stand further apart; a single one sits
-    // lower, toward you (5 players).
-    const sideColumnStyle = !portraitCrowded
-        ? undefined
-        : sideCount === 1
-          ? { transform: [{ translateY: Math.round(window.height * CROWDED_SIDE_DROP) }] }
-          : { gap: sideCount === 2 ? CROWDED_PAIR_GAP : CROWDED_SEAT_GAP };
-    // Portrait, 5 or 7 players: the two top seats a bit lower, onto the table.
-    const topDrop = portraitCrowded && seats.some(seat => seat.position === 'top-left') ? Math.round(window.height * CROWDED_TOP_DROP) : 0;
-    const smallSeatWidth = useSmallSeatWidth();
+    const { aceCall, layCard, callAce, cancelAceCall, blindAceCall, callFromBlindAce } = useAceCall({
+        game,
+        username,
+        active,
+        swapPhase,
+        others,
+        cardRules,
+        winner,
+        onLayCard,
+        onCallPlayer,
+    });
+    const { choiceKey, faceUpSheet, tapPile, closeFaceUpSheet, pickFaceUp } = useFaceUpChoice({ game, faceUpChoice, onPickUp, openFaceUpChoice, active, winner });
     // Play goes up the left side: the first left seat is the lowest (drawn last).
     const leftUpward = [...seats].reverse();
-    // Portrait, the table menu over the top-left corner: the top row starts right of its button.
-    const menuRoom = !!onStopGame && layout === 'portrait' && seats.some(seat => seat.position === 'top-left');
-    // Portrait, two seats at the top (3 players): each gets at most half the row (its padding and a gap
-    // taken off), so two long names end in "…" instead of the seats running into each other or off the screen.
-    const topPairWidth =
-        layout === 'portrait' && !crowded && seats.some(seat => seat.position === 'top-left')
-            ? Math.floor((window.width - insets.left - insets.right - (menuRoom ? MENU_ROOM : 8) - 8 - TOP_PAIR_GAP) / 2)
-            : undefined;
     const renderSeat = (seat: SeatAssignment, style?: StyleProp<ViewStyle>) => (
         // Measured for the winner's shot glass.
         <View
@@ -393,37 +248,6 @@ export function GameTable({
     );
     const seatAt = (position: SeatPosition) =>
         (position === 'left' ? leftUpward : seats).filter(seat => seat.position === position).map(seat => renderSeat(seat));
-    // Sideways, 5+ players: a seat's place, from the screen's real edges (the safe-area padding undone),
-    // kept clear of a camera cut-out at the sides.
-    // The seats' layer is measured: on Android the window can be narrower than the screen the table is
-    // drawn on (a camera cut-out, the status bar), and shares of the window put the seats off-centre.
-    const [seatLayer, setSeatLayer] = useState<{ width: number; height: number } | null>(null);
-    const tableWidth = seatLayer?.width ?? window.width;
-    const tableHeight = seatLayer?.height ?? window.height;
-    // The top seats stay below the status bar, with room for a "Called" tag over the avatars.
-    const spotStyle = ([x, top]: SeatSpot): ViewStyle => {
-        const margin = Math.max(insets.left, insets.right) + WIDE_CROWDED_EDGE;
-        const left = Math.round(x * tableWidth - smallSeatWidth / 2);
-        return {
-            position: 'absolute',
-            top: Math.max(insets.top + CALLED_RISE, Math.round(top * tableHeight)),
-            left: Math.min(tableWidth - margin - smallSeatWidth, Math.max(margin, left)),
-        };
-    };
-    const hasSides = seats.some(seat => seat.position === 'left' || seat.position === 'right');
-    // Portrait side columns: in from the screen's edges, onto the table (its rim is a few percent
-    // in). Small seats (5+ players) stay nearer the edges: the piles need the middle.
-    const sidePadding = Math.round(window.width * (crowded ? CROWDED_SIDE_PADDING : SIDE_PADDING));
-    // Portrait with seats beside the piles (4 players): the piles stand in a column between the
-    // side seats (at the table's edges), so they need little width.
-    const pilesColumn = layout === 'portrait' && hasSides;
-    // Smaller piles on a short window (your bigger hand needs the height, e.g. a phone turned
-    // sideways); the column (three cards high) is smaller still unless the window is tall.
-    // Sideways with 5+ players: smaller piles, so they fit between the top seats and your cards.
-    // Portrait with only top seats (2-3 players): the middle of the table has room, so the piles and
-    // your table stacks are 10% bigger.
-    const roomy = layout === 'portrait' && !hasSides && !crowded && !short;
-    const pileSize: CardSize = pilesColumn || wideSpots ? (short || window.height < COLUMN_SHORT_HEIGHT ? 'sm' : 'md') : short ? 'md' : roomy ? 'xl' : 'lg';
     const piles = swapPhase ? (
         <SwapPanel
             ready={!!game.ready}
@@ -479,10 +303,7 @@ export function GameTable({
                                     pointerEvents="box-none"
                                     className="absolute"
                                     style={{ top: -insets.top, bottom: -insets.bottom, left: -insets.left, right: -insets.right }}
-                                    onLayout={event => {
-                                        const { width, height } = event.nativeEvent.layout;
-                                        if (width !== seatLayer?.width || height !== seatLayer?.height) setSeatLayer({ width, height });
-                                    }}
+                                    onLayout={onSeatLayer}
                                     accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
                                 >
                                     {seats.map((seat, i) => renderSeat(seat, spotStyle(wideSpots[i])))}
@@ -510,7 +331,7 @@ export function GameTable({
 
                             {wideSpots ? (
                                 // Sideways, 5+ players: the seats have their own spots (below); the piles start under the top ones.
-                                <View style={{ height: Math.max(0, Math.round(tableHeight * WIDE_TOP_BAND) - insets.top) }} />
+                                <View style={{ height: topBand }} />
                             ) : (
                                 <View
                                     className={`flex-row items-start justify-around px-2 ${layout === 'wide' && short ? 'pt-2' : 'pt-1'}`}
@@ -560,7 +381,7 @@ export function GameTable({
                                 onLayCard={layCard}
                                 cardRules={cardRules}
                                 handSize={layout === 'wide' ? 'lg' : 'md'}
-                                overlapStacks={window.height < SHORT_HEIGHT}
+                                overlapStacks={short}
                                 // Sideways with 5+ players: the seats around the table need the height.
                                 lowHand={!!wideSpots}
                                 stackSize={roomy ? 'smPlus' : 'sm'}
@@ -579,14 +400,11 @@ export function GameTable({
                     </CardSettingsProvider>
 
                     <AceCallSheet
-                        visible={!!aceCall}
+                        visible={aceCall}
                         players={others}
                         avatars={avatars}
-                        onCancel={() => setAceCall(null)}
-                        onCall={player => {
-                            if (aceCall) onLayCard(aceCall.card, aceCall.cardIndex, true, player);
-                            setAceCall(null);
-                        }}
+                        onCancel={cancelAceCall}
+                        onCall={callAce}
                     />
                     {/* The face-down Ace can't go back to the hand: closing the sheet calls the next player. */}
                     <AceCallSheet
@@ -603,11 +421,8 @@ export function GameTable({
                             key={choiceKey ?? 'none'}
                             visible={faceUpSheet}
                             groups={faceUpChoice ?? []}
-                            onClose={() => setFaceUpOpenFor(null)}
-                            onPick={cards => {
-                                setFaceUpOpenFor(null);
-                                onPickUp?.(cards);
-                            }}
+                            onClose={closeFaceUpSheet}
+                            onPick={pickFaceUp}
                         />
                     </CardSettingsProvider>
                     <ChatModal
@@ -630,7 +445,7 @@ export function GameTable({
                     </View>
                 ) : null}
                 {/* The winner's shot, sliding over the table (lit by the lamp at night, like the cards). */}
-                {glass && glass.winner === winner ? <ShotGlass from={glass.from} to={glass.to} size={GLASS_SIZE} /> : null}
+                {glass ? <ShotGlass from={glass.from} to={glass.to} size={GLASS_SIZE} /> : null}
                 {/* Last: the lamp lights every card the same, the dragged one included (night only). */}
                 <TableLighting layer="cards" />
                 {/* The lamp itself, hanging above the table at the top edge (it flickers now and then), and a
