@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ChatModal } from '@/features/chat/ChatModal';
+import { TableChat } from '@/features/chat/TableChat';
 import { createMockSocket } from '@/test/mockSocket';
 
 import { FriendMenu } from '../FriendMenu';
@@ -45,7 +45,7 @@ describe("a friend's menu", () => {
 describe('links in the chat', () => {
     it("can't be sent: said under the input, Send is off", async () => {
         const onSend = jest.fn(() => true);
-        await render(<ChatModal visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
         await fireEvent.changeText(screen.getByLabelText('Send a message'), 'nézd: bit.ly/abc');
         expect(screen.getByText('Links are not allowed in the chat.')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Send' }).props.accessibilityState?.disabled).toBe(true);
@@ -57,7 +57,7 @@ describe('links in the chat', () => {
 describe('emojis in the chat', () => {
     it('a tap adds the emoji to the message', async () => {
         const onSend = jest.fn(() => true);
-        await render(<ChatModal visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
         await fireEvent.changeText(screen.getByLabelText('Send a message'), 'Egészségedre');
         await fireEvent.press(screen.getByRole('button', { name: 'Add 🍻' }));
         expect(screen.getByLabelText('Send a message').props.value).toBe('Egészségedre🍻');

@@ -4,7 +4,7 @@ import type { DirectMessage } from '@dutch-pub/shared';
 import dmReducer, { addMessage, addPage, clearChats, setOpenChat } from '@/store/dmSlice';
 import { ReportSheet } from '@/components/ui';
 
-import { ChatModal } from '../ChatModal';
+import { TableChat } from '../TableChat';
 import { acceptChatRules, chatRulesAccepted } from '../chatRules';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -57,7 +57,7 @@ describe('reporting', () => {
     it("at a table: from a player's message", async () => {
         const onReport = jest.fn();
         const messages = [{ id: 1, senderName: 'Julcsi', message: 'hi', time: '10:00' }];
-        await render(<ChatModal visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend onReport={onReport} />);
+        await render(<TableChat visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend onReport={onReport} />);
         await fireEvent.press(screen.getByLabelText('Julcsi at 10:00: hi'));
         await fireEvent.press(screen.getByText('Report Julcsi'));
         await fireEvent.press(screen.getByRole('radio', { name: 'Insults or harassment' }));
@@ -70,7 +70,7 @@ describe('chat rules', () => {
     it('the first message waits for "I agree", then goes; later ones go at once', async () => {
         expect(chatRulesAccepted()).toBe(false);
         const onSend = jest.fn(() => true);
-        await render(<ChatModal visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={[]} username="me" onSend={onSend} canSend />);
         await fireEvent.changeText(screen.getByLabelText('Send a message'), 'hello');
         await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
         expect(onSend).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ describe('chat rules', () => {
 
     it('a guest reads the table chat but has no input (only accounts can be suspended)', async () => {
         const messages = [{ id: 1, senderName: 'Julcsi', message: 'hi', time: '10:00' }];
-        await render(<ChatModal visible onClose={jest.fn()} messages={messages} username="guest" onSend={jest.fn()} canSend guest />);
+        await render(<TableChat visible onClose={jest.fn()} messages={messages} username="guest" onSend={jest.fn()} canSend guest />);
         expect(screen.getByLabelText('Julcsi at 10:00: hi')).toBeTruthy();
         expect(screen.getByText('Log in to write in the chat.')).toBeTruthy();
         expect(screen.queryByLabelText('Send a message')).toBeNull();

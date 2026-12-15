@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CardBackId, Cards, ChatMessage, ReportReason } from '@dutch-pub/shared';
 
-import { ChatModal } from '@/features/chat';
+import { TableChat } from '@/features/chat';
 
 import { CardSettingsProvider, type CardSettings } from '../cards/cardSettings';
 import type { AceCall } from '../hooks/useAceCall';
@@ -63,7 +63,7 @@ export function TableSheets({ username, avatars, others, ace, faceUp, faceUpGrou
                     onPick={faceUp.pickFaceUp}
                 />
             </CardSettingsProvider>
-            <ChatModal
+            <TableChat
                 visible={chatUnread.chatOpen}
                 onClose={() => chatUnread.toggleChat(false)}
                 messages={chatUnread.messages}

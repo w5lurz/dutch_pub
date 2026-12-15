@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { blockPlayer, isBlocked, unblockPlayer } from '@/lib/blockedPlayers';
 
-import { ChatModal } from '../ChatModal';
+import { TableChat } from '../TableChat';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));
@@ -16,7 +16,7 @@ describe('blocking a player in the chat', () => {
     afterEach(() => act(() => unblockPlayer('Julcsi')));
 
     it("blocks someone else from their message, lists them, and unblocks them", async () => {
-        await render(<ChatModal visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend />);
         // Your own message offers nothing.
         expect(screen.getByLabelText('me at 10:01: hello').props.accessibilityState?.disabled).toBe(true);
 
@@ -32,7 +32,7 @@ describe('blocking a player in the chat', () => {
     });
 
     it('cancelling keeps them', async () => {
-        await render(<ChatModal visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend />);
         await fireEvent.press(screen.getByLabelText('Julcsi at 10:00: hi'));
         await fireEvent.press(screen.getByText('Cancel'));
         expect(isBlocked('Julcsi')).toBe(false);

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ChatModal } from '../ChatModal';
+import { TableChat } from '../TableChat';
 import { acceptChatRules } from '../chatRules';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -14,7 +14,7 @@ describe('stickers', () => {
             { id: 1, senderName: 'Julcsi', message: '[sticker:thumbsUp]', time: '10:00' },
             { id: 2, senderName: 'Julcsi', message: 'hi', time: '10:01' },
         ];
-        await render(<ChatModal visible onClose={jest.fn()} messages={messages} username="me" onSend={onSend} canSend />);
+        await render(<TableChat visible onClose={jest.fn()} messages={messages} username="me" onSend={onSend} canSend />);
         expect(screen.getByLabelText('Julcsi at 10:00: Sticker: Thumbs up')).toBeTruthy();
         expect(screen.getByLabelText('Julcsi at 10:01: hi')).toBeTruthy();
 

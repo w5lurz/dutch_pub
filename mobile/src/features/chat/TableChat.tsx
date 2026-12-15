@@ -13,7 +13,7 @@ import { ChatShell } from './ChatShell';
 import { chatRulesAccepted } from './chatRules';
 import { CHAT_AVATAR, MessageBubble } from './MessageBubble';
 
-type ChatModalProps = {
+type TableChatProps = {
     visible: boolean;
     onClose: () => void;
     messages: ChatMessage[];
@@ -47,7 +47,7 @@ const MODAL_ORIENTATIONS = ['portrait', 'landscape', 'landscape-left', 'landscap
  * header then lists the blocked players, to unblock them. It also offers to report them
  * (ReportSheet). The chat rules are accepted once before the first message (ChatRulesSheet).
  */
-export function ChatModal({ visible, onClose, messages, username, onSend, canSend, avatars, onReport, guest = false, playerActions }: ChatModalProps) {
+export function TableChat({ visible, onClose, messages, username, onSend, canSend, avatars, onReport, guest = false, playerActions }: TableChatProps) {
     const colors = useTheme();
     const [text, setText] = useState('');
     const blocked = useBlockedPlayers();
@@ -222,4 +222,4 @@ export function ChatModal({ visible, onClose, messages, username, onSend, canSen
     );
 }
 
-export default ChatModal;
+export default TableChat;

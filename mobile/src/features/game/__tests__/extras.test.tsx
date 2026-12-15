@@ -3,7 +3,7 @@ import { createAudioPlayer } from 'expo-audio';
 import type { Game, TCard } from '@dutch-pub/shared';
 
 import { playSound, setSoundsOn } from '@/lib/sounds';
-import { ChatModal } from '@/features/chat/ChatModal';
+import { TableChat } from '@/features/chat/TableChat';
 
 import { cigaretteLook } from '../decor/Ashtray';
 import { soundFor } from '../hooks/useGameSounds';
@@ -64,14 +64,14 @@ describe('cigaretteLook', () => {
     });
 });
 
-describe('ChatModal', () => {
+describe('TableChat', () => {
     it("shows the sender's avatar by each message", async () => {
         const messages = [
             { id: 1, senderName: 'Julcsi', message: 'hi', time: '10:00' },
             { id: 2, senderName: 'me', message: 'hello', time: '10:01' },
         ];
         await render(
-            <ChatModal visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend avatars={{ Julcsi: 'owl' }} />,
+            <TableChat visible onClose={jest.fn()} messages={messages} username="me" onSend={() => true} canSend avatars={{ Julcsi: 'owl' }} />,
         );
         expect(screen.getByLabelText('Julcsi at 10:00: hi')).toBeTruthy();
         expect(screen.getByLabelText('me at 10:01: hello')).toBeTruthy();
