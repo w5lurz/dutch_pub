@@ -31,18 +31,18 @@ const lattice = (id: keyof typeof BACK_COLORS, source: ImageSourcePropType, burn
 
 // Metro needs each require() with a literal path.
 export const CARD_BACKS: Record<CardBackId, CardBackLook> = {
-    red: lattice('red', require('../../../assets/images/looks/back-red.png'), require('../../../assets/images/looks/back-red-burnt.png')),
-    blue: lattice('blue', require('../../../assets/images/looks/back-blue.png'), require('../../../assets/images/looks/back-blue-burnt.png')),
-    green: lattice('green', require('../../../assets/images/looks/back-green.png'), require('../../../assets/images/looks/back-green-burnt.png')),
-    charcoal: lattice('charcoal', require('../../../assets/images/looks/back-charcoal.png'), require('../../../assets/images/looks/back-charcoal-burnt.png')),
+    red: lattice('red', require('@/assets/images/looks/back-red.png'), require('@/assets/images/looks/back-red-burnt.png')),
+    blue: lattice('blue', require('@/assets/images/looks/back-blue.png'), require('@/assets/images/looks/back-blue-burnt.png')),
+    green: lattice('green', require('@/assets/images/looks/back-green.png'), require('@/assets/images/looks/back-green-burnt.png')),
+    charcoal: lattice('charcoal', require('@/assets/images/looks/back-charcoal.png'), require('@/assets/images/looks/back-charcoal-burnt.png')),
     // The app's lettering in an oval on slate (scripts/generate-looks.mjs).
     hollandPub: {
         id: 'hollandPub',
         nameKey: 'looks.backs.hollandPub',
         art: {
             kind: 'image',
-            source: require('../../../assets/images/looks/back-holland-pub.png'),
-            burnt: require('../../../assets/images/looks/back-holland-pub-burnt.png'),
+            source: require('@/assets/images/looks/back-holland-pub.png'),
+            burnt: require('@/assets/images/looks/back-holland-pub-burnt.png'),
         },
         swatch: '#374151',
     },

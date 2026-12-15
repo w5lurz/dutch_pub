@@ -115,9 +115,9 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         id: 'garden',
         nameKey: 'looks.tables.garden',
         background: {
-            wide: require('../../../../assets/images/table.jpg'),
+            wide: require('@/assets/images/table.jpg'),
             // The same photo turned by 90 degrees.
-            portrait: require('../../../../assets/images/table-portrait.jpg'),
+            portrait: require('@/assets/images/table-portrait.jpg'),
             fit: 'stretch',
         },
         modes: { day: DAY, night: NIGHT },
@@ -131,8 +131,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         id: 'felt',
         nameKey: 'looks.tables.felt',
         background: {
-            wide: require('../../../../assets/images/looks/table-felt.jpg'),
-            portrait: require('../../../../assets/images/looks/table-felt-portrait.jpg'),
+            wide: require('@/assets/images/looks/table-felt.jpg'),
+            portrait: require('@/assets/images/looks/table-felt-portrait.jpg'),
             fit: 'stretch',
         },
         modes: { day: DARK_TABLE_DAY, night: NIGHT },
@@ -148,8 +148,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         id: 'oilcloth',
         nameKey: 'looks.tables.oilcloth',
         background: {
-            wide: require('../../../../assets/images/looks/table-oilcloth.jpg'),
-            portrait: require('../../../../assets/images/looks/table-oilcloth-portrait.jpg'),
+            wide: require('@/assets/images/looks/table-oilcloth.jpg'),
+            portrait: require('@/assets/images/looks/table-oilcloth-portrait.jpg'),
             fit: 'stretch',
         },
         modes: OILCLOTH_MODES,
@@ -165,8 +165,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         id: 'oilclothFlowers',
         nameKey: 'looks.tables.oilclothFlowers',
         background: {
-            wide: require('../../../../assets/images/looks/table-oilcloth-flowers.jpg'),
-            portrait: require('../../../../assets/images/looks/table-oilcloth-flowers-portrait.jpg'),
+            wide: require('@/assets/images/looks/table-oilcloth-flowers.jpg'),
+            portrait: require('@/assets/images/looks/table-oilcloth-flowers-portrait.jpg'),
             fit: 'stretch',
         },
         modes: OILCLOTH_MODES,
@@ -181,8 +181,8 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         id: 'pubWood',
         nameKey: 'looks.tables.pubWood',
         background: {
-            wide: require('../../../../assets/images/looks/table-pubwood.jpg'),
-            portrait: require('../../../../assets/images/looks/table-pubwood-portrait.jpg'),
+            wide: require('@/assets/images/looks/table-pubwood.jpg'),
+            portrait: require('@/assets/images/looks/table-pubwood-portrait.jpg'),
             fit: 'stretch',
         },
         // Dark wood: light text on dark pills by day too, like the felt.

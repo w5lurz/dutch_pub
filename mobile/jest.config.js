@@ -10,6 +10,8 @@ module.exports = {
     // The "react-native" exports of immer and react-redux are ES modules Jest cannot require;
     // use their CommonJS builds.
     moduleNameMapper: {
+        // tsconfig's `@/assets/*` (mobile/assets): jest-expo maps only `@/*` (to src/) from tsconfig.
+        '^@/assets/(.*)$': '<rootDir>/assets/$1',
         '^immer$': '<rootDir>/node_modules/immer/dist/cjs/index.js',
         '^react-redux$': '<rootDir>/node_modules/react-redux/dist/cjs/index.js',
     },

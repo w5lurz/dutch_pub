@@ -11,12 +11,12 @@ import { createSettingStore } from './settingStore';
 // A "Sounds" switch on the Account tab turns them off on this device.
 
 const SOURCES = {
-    lay: require('../../assets/sounds/lay.wav'),
-    invalid: require('../../assets/sounds/invalid.wav'),
-    pickup: require('../../assets/sounds/pickup.wav'),
-    burn: require('../../assets/sounds/burn.wav'),
-    win: require('../../assets/sounds/win.wav'),
-    call: require('../../assets/sounds/call.wav'),
+    lay: require('@/assets/sounds/lay.wav'),
+    invalid: require('@/assets/sounds/invalid.wav'),
+    pickup: require('@/assets/sounds/pickup.wav'),
+    burn: require('@/assets/sounds/burn.wav'),
+    win: require('@/assets/sounds/win.wav'),
+    call: require('@/assets/sounds/call.wav'),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;
