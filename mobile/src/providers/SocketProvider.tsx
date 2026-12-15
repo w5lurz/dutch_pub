@@ -1,15 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 
+import { endLocalSession } from '@/hooks/endLocalSession';
 import i18n, { serverMessage } from '@/i18n';
 import { APP_VERSION, setUpdateRequired } from '@/lib/appVersion';
-import { clearToken } from '@/lib/authToken';
 import { API_URL } from '@/lib/config';
-import { forgetPush } from '@/lib/notifications';
 import { getValidToken, refreshSession } from '@/lib/session';
 import type { AppSocket } from '@/lib/types';
 import { showToast } from '@/lib/toast';
-import { setUser } from '@/store/userSlice';
 import { useAppDispatch } from '@/store';
 
 type SocketContextValue = {
@@ -74,22 +72,20 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                         return;
                     }
                 }
-                // The session is over (or a guest name got taken): drop it and continue anonymously.
-                await forgetPush();
-                await clearToken();
-                dispatch(setUser(null));
-                showToast(dispatch, 'info', i18n.t('session.logInAgain'));
-                socket.connect();
+                // The session is over (or a guest name got taken): drop it and continue anonymously,
+                // told so before the socket connects again.
+                await endLocalSession(dispatch, () => {
+                    showToast(dispatch, 'info', i18n.t('session.logInAgain'));
+                    socket.connect();
+                });
             }
         };
         // The moderator suspended this account (the server disconnects): logged out, told why.
-        const onSuspended = async (message: string) => {
-            await forgetPush();
-            await clearToken();
-            dispatch(setUser(null));
-            showToast(dispatch, 'sad', serverMessage(message), 8000);
-            socket.connect();
-        };
+        const onSuspended = (message: string) =>
+            endLocalSession(dispatch, () => {
+                showToast(dispatch, 'sad', serverMessage(message), 8000);
+                socket.connect();
+            });
         const onActionRejected = (reason: string) =>
             showToast(dispatch, 'sad', serverMessage(reason));
 

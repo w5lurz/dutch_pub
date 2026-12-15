@@ -1,12 +1,11 @@
 import { useCallback } from 'react';
 import type { AuthError, AuthResponse, DeleteConfirmation } from '@dutch-pub/shared';
 
+import { endLocalSession } from '@/hooks/endLocalSession';
 import i18n from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, bodyMessage, type Result } from '@/lib/apiError';
 import { clearToken, getToken, setToken } from '@/lib/authToken';
-import { forgetPush } from '@/lib/notifications';
-import { endSession } from '@/lib/session';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch } from '@/store';
 import { setSessionRestored } from '@/store/generalSlice';
@@ -142,13 +141,8 @@ export function useSession() {
         [startSession],
     );
 
-    const logOut = useCallback(async () => {
-        // No more notifications to this phone; revokes the refresh token on the server and forgets both tokens.
-        await forgetPush();
-        await endSession();
-        dispatch(setUser(null));
-        reconnect();
-    }, [dispatch, reconnect]);
+    // Revokes the refresh token on the server too: it would still work there otherwise.
+    const logOut = useCallback(() => endLocalSession(dispatch, reconnect, { revoke: true }), [dispatch, reconnect]);
 
     /**
      * On app start: if a token is stored, load the user it belongs to (refreshing an expired token
@@ -184,10 +178,7 @@ export function useSession() {
             } catch (err) {
                 return { ok: false, message: await apiErrorMessage(err, i18n.t('errors.deleteFailed')) };
             }
-            await forgetPush();
-            await clearToken();
-            dispatch(setUser(null));
-            reconnect();
+            await endLocalSession(dispatch, reconnect);
             return { ok: true };
         },
         [dispatch, reconnect],
