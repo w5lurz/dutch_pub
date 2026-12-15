@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { CardBackId, Opponent, TCard } from '@dutch-pub/shared';
 
-import { previewLooks, resetLooksForTests } from '@/features/looks';
+import { previewLooks, resetLooksForTests } from '@/features/looks/looksState';
 
 import { CardDragProvider } from '../CardDrag';
 import { CardSettingsProvider, tableCardBack } from '../cardSettings';
