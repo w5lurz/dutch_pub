@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import type { AuthError, AuthResponse, DeleteConfirmation } from '@dutch-pub/shared';
 
-import { endLocalSession } from '@/hooks/endLocalSession';
 import i18n from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, bodyMessage, type Result } from '@/lib/apiError';
@@ -10,6 +9,7 @@ import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch } from '@/store';
 import { setSessionRestored } from '@/store/generalSlice';
 import { setHasGoogle, setUser } from '@/store/userSlice';
+import { endLocalSession } from '@/providers/endLocalSession';
 
 /**
  * A "Continue with Google" step: logged in (`username`), or the next step the server asks for (`next`:

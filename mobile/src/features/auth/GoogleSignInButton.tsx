@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import { GoogleIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
-import { endGoogleSession, getGoogleIdToken, googleSignInAvailable, revokeGoogleAccess as revokeSignedInAccess } from '@/lib/googleSignIn';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
+
+import { endGoogleSession, getGoogleIdToken, googleSignInAvailable, revokeGoogleAccess as revokeSignedInAccess } from './googleAuth';
 
 export { endGoogleSession, googleSignInAvailable };
 

@@ -16,7 +16,7 @@ import { InvitedSheet } from '@/components/friends';
 import { lockPortrait } from '@/components/game/orientation';
 import Toast from '@/components/Toast';
 import UpdateRequired from '@/components/UpdateRequired';
-import { useSession } from '@/hooks/useSession';
+import { useSession } from '@/features/auth';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
 import { InviteLinks } from '@/providers/InviteLinks';

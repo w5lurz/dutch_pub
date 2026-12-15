@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, TextField } from '@/components/ui';
-import { useSession } from '@/hooks/useSession';
+import { useSession } from '@/features/auth';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 

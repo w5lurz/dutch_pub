@@ -9,7 +9,7 @@
 
 import { Platform, TurboModuleRegistry } from 'react-native';
 
-import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from './config';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
 
 type GoogleLibrary = typeof import('@react-native-google-signin/google-signin');
 let library: GoogleLibrary | null | undefined;

@@ -2,12 +2,13 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
 
-import LoginScreen from '@/app/login';
-import RegistrationScreen from '@/app/registration';
 import { store } from '@/store';
 import { setUser } from '@/store/userSlice';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
+
+import LoginScreen from '../LoginScreen';
+import RegistrationScreen from '../RegistrationScreen';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({

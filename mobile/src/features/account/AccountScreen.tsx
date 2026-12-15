@@ -4,10 +4,9 @@ import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { GuestBadge } from '@/components/auth';
+import { GuestBadge, useSession } from '@/features/auth';
 import { AppLogo } from '@/components/icons';
 import { Button, HomeLink, Screen, SettingRow, TextLink } from '@/components/ui';
-import { useSession } from '@/hooks/useSession';
 import { PRIVACY_URL } from '@/lib/config';
 import { setNotificationsOn, useNotificationsOn } from '@/lib/notifications';
 import { setLampFlickerOn, useLampFlickerOn } from '@/lib/lampFlicker';

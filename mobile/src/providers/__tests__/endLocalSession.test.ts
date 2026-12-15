@@ -2,8 +2,7 @@ import { clearToken } from '@/lib/authToken';
 import { forgetPush } from '@/lib/notifications';
 import { endSession } from '@/lib/session';
 import { setUser } from '@/store/userSlice';
-
-import { endLocalSession } from '../endLocalSession';
+import { endLocalSession } from '@/providers/endLocalSession';
 
 jest.mock('@/lib/authToken', () => ({ clearToken: jest.fn(async () => {}) }));
 jest.mock('@/lib/notifications', () => ({ forgetPush: jest.fn(async () => {}) }));

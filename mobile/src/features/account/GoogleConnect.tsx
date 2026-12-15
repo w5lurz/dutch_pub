@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { GoogleSignInButton, googleSignInAvailable } from '@/components/auth/GoogleSignInButton';
+import { GoogleSignInButton, googleSignInAvailable, useSession } from '@/features/auth';
 import { GoogleIcon } from '@/components/icons';
-import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 

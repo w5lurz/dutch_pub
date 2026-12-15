@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native';
 import { NativeModules } from 'react-native';
 import type { User } from '@dutch-pub/shared';
 
-import { googleSignInAvailable } from '@/lib/googleSignIn';
+import { googleSignInAvailable } from '@/features/auth/googleAuth';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
 
@@ -47,7 +47,7 @@ describe('Google sign-in without its native module (Expo Go)', () => {
     it('is not available when loading the library throws all the same', () => {
         jest.isolateModules(() => {
             // eslint-disable-next-line @typescript-eslint/no-require-imports
-            const fresh = require('@/lib/googleSignIn') as typeof import('@/lib/googleSignIn');
+            const fresh = require('@/features/auth/googleAuth') as typeof import('@/features/auth/googleAuth');
             expect(fresh.googleSignInAvailable()).toBe(false);
             expect(mockLoaded).toHaveBeenCalledTimes(1);
             // Not tried again.

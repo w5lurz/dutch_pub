@@ -2,8 +2,9 @@ import { Text } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { AuthForm } from '@/components/auth';
 import { HomeLink } from '@/components/ui';
+
+import { AuthForm } from '../AuthForm';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), navigate: jest.fn(), canDismiss: jest.fn(() => true) } }));

@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { MIN_AGE, usernameError as usernameRule } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, Checkbox, TextField, TextLink } from '@/components/ui';
-import { useSession, type GoogleResult } from '@/hooks/useSession';
 import { serverMessage } from '@/i18n';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 
+import { useSession, type GoogleResult } from './useSession';
 import { AgreePrivacy } from './AgreePrivacy';
 import { GoogleSignInButton, googleSignInAvailable } from './GoogleSignInButton';
 

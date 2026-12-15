@@ -3,7 +3,7 @@ import { Linking, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { DeleteConfirmation } from '@dutch-pub/shared';
 
-import { endGoogleSession, GoogleSignInButton, googleSignInAvailable, revokeGoogleAccess } from '@/components/auth/GoogleSignInButton';
+import { endGoogleSession, GoogleSignInButton, googleSignInAvailable, revokeGoogleAccess } from '@/features/auth';
 import { BottomSheet, Button, TextField, TextLink } from '@/components/ui';
 import { ACCOUNT_DELETE_URL } from '@/lib/config';
 
