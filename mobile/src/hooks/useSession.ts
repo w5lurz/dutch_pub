@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import type { AuthError, AuthResponse, DeleteConfirmation } from '@dutch-pub/shared';
 
-import i18n, { serverMessage } from '@/i18n';
+import i18n from '@/i18n';
 import { api } from '@/lib/api';
+import { apiErrorMessage, bodyMessage, type Result } from '@/lib/apiError';
 import { clearToken, getToken, setToken } from '@/lib/authToken';
 import { forgetPush } from '@/lib/notifications';
 import { endSession } from '@/lib/session';
@@ -11,25 +12,15 @@ import { useAppDispatch } from '@/store';
 import { setSessionRestored } from '@/store/generalSlice';
 import { setHasGoogle, setUser } from '@/store/userSlice';
 
-type Result = { ok: true } | { ok: false; message: string };
-
 /**
  * A "Continue with Google" step: logged in (`username`), or the next step the server asks for (`next`:
  * a username for a new account; the password of the account that uses the Google account's email), or why not.
  */
 export type GoogleResult =
-    | { ok: true; username: string }
+    // `next?: undefined` so that callers can tell the failures apart by `next`.
+    | (Result<{ username: string }> & { next?: undefined })
     | { ok: false; next: 'register'; email: string }
-    | { ok: false; next: 'link'; email: string; username: string }
-    | { ok: false; next?: undefined; message: string };
-
-const errorMessage = async (res: Response, fallback: string) => {
-    try {
-        return serverMessage(((await res.json()) as { message?: string }).message) ?? fallback;
-    } catch {
-        return fallback;
-    }
-};
+    | { ok: false; next: 'link'; email: string; username: string };
 
 /**
  * Login / registration / guest / logout / restore for the mobile app (token based, see PLAN.md Step 3).
@@ -62,11 +53,11 @@ export function useSession() {
         async (username: string, password: string): Promise<Result> => {
             try {
                 const res = await api.loginUser(username, password);
-                if (!res.ok) return { ok: false, message: await errorMessage(res, i18n.t('errors.loginFailed')) };
+                if (!res.ok) return { ok: false, message: await apiErrorMessage(res, i18n.t('errors.loginFailed')) };
                 await startSession((await res.json()) as AuthResponse);
                 return { ok: true };
-            } catch {
-                return { ok: false, message: i18n.t('errors.noServer') };
+            } catch (err) {
+                return { ok: false, message: await apiErrorMessage(err, i18n.t('errors.loginFailed')) };
             }
         },
         [startSession],
@@ -76,10 +67,10 @@ export function useSession() {
     const register = useCallback(async (username: string, email: string, password: string, ageConfirmed: boolean): Promise<Result> => {
         try {
             const res = await api.registration(username, email, password, ageConfirmed);
-            if (res.status !== 201) return { ok: false, message: await errorMessage(res, i18n.t('errors.registrationFailed')) };
+            if (res.status !== 201) return { ok: false, message: await apiErrorMessage(res, i18n.t('errors.registrationFailed')) };
             return { ok: true };
-        } catch {
-            return { ok: false, message: i18n.t('errors.noServer') };
+        } catch (err) {
+            return { ok: false, message: await apiErrorMessage(err, i18n.t('errors.registrationFailed')) };
         }
     }, []);
 
@@ -96,9 +87,9 @@ export function useSession() {
                 const body = ((await res.json().catch(() => null)) ?? {}) as AuthError;
                 if (body.code === 'GOOGLE_NO_ACCOUNT') return { ok: false, next: 'register', email: body.email ?? '' };
                 if (body.code === 'GOOGLE_LINK_REQUIRED') return { ok: false, next: 'link', email: body.email ?? '', username: body.username ?? '' };
-                return { ok: false, message: serverMessage(body.message) ?? i18n.t('google.failed') };
-            } catch {
-                return { ok: false, message: i18n.t('errors.noServer') };
+                return { ok: false, message: bodyMessage(body, i18n.t('google.failed')) };
+            } catch (err) {
+                return { ok: false, message: await apiErrorMessage(err, i18n.t('google.failed')) };
             }
         },
         [startSession],
@@ -127,9 +118,9 @@ export function useSession() {
         async (idToken: string): Promise<Result> => {
             try {
                 const res = await api.connectGoogle(idToken);
-                if (!res.ok) return { ok: false, message: await errorMessage(res, i18n.t('google.failed')) };
-            } catch {
-                return { ok: false, message: i18n.t('errors.noServer') };
+                if (!res.ok) return { ok: false, message: await apiErrorMessage(res, i18n.t('google.failed')) };
+            } catch (err) {
+                return { ok: false, message: await apiErrorMessage(err, i18n.t('google.failed')) };
             }
             dispatch(setHasGoogle(true));
             return { ok: true };
@@ -141,11 +132,11 @@ export function useSession() {
         async (username: string): Promise<Result> => {
             try {
                 const res = await api.addGuest(username);
-                if (!res.ok) return { ok: false, message: await errorMessage(res, i18n.t('errors.guestFailed')) };
+                if (!res.ok) return { ok: false, message: await apiErrorMessage(res, i18n.t('errors.guestFailed')) };
                 await startSession((await res.json()) as AuthResponse);
                 return { ok: true };
-            } catch {
-                return { ok: false, message: i18n.t('errors.noServer') };
+            } catch (err) {
+                return { ok: false, message: await apiErrorMessage(err, i18n.t('errors.guestFailed')) };
             }
         },
         [startSession],
@@ -189,9 +180,9 @@ export function useSession() {
         async (confirmation: DeleteConfirmation): Promise<Result> => {
             try {
                 const res = await api.deleteAccount(confirmation);
-                if (res.status !== 204) return { ok: false, message: await errorMessage(res, i18n.t('errors.deleteFailed')) };
-            } catch {
-                return { ok: false, message: i18n.t('errors.noServer') };
+                if (res.status !== 204) return { ok: false, message: await apiErrorMessage(res, i18n.t('errors.deleteFailed')) };
+            } catch (err) {
+                return { ok: false, message: await apiErrorMessage(err, i18n.t('errors.deleteFailed')) };
             }
             await forgetPush();
             await clearToken();

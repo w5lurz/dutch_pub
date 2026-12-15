@@ -8,6 +8,7 @@ import { AuthForm } from '@/components/auth';
 import { Button, TextField } from '@/components/ui';
 import i18n, { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
+import { apiErrorMessage, responseMessage } from '@/lib/apiError';
 
 /**
  * "Forgot password?": asks the server to email a link for setting a new password. The link
@@ -33,11 +34,10 @@ export default function ForgotPasswordScreen() {
         setError(null);
         try {
             const res = await api.requestPasswordReset(email.trim(), i18n.language);
-            const body = (await res.json().catch(() => ({}))) as { message?: string };
-            if (res.ok) setSent(serverMessage(body.message) ?? t('forgot.sent'));
-            else setError(serverMessage(body.message) ?? t('forgot.failed'));
-        } catch {
-            setError(t('errors.noServer'));
+            if (res.ok) setSent(await responseMessage(res, t('forgot.sent')));
+            else setError(await apiErrorMessage(res, t('forgot.failed')));
+        } catch (err) {
+            setError(await apiErrorMessage(err, t('forgot.failed')));
         } finally {
             setLoading(false);
         }

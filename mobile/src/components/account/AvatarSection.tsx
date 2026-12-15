@@ -4,22 +4,14 @@ import { useTranslation } from 'react-i18next';
 import type { AvatarId, User } from '@dutch-pub/shared';
 
 import { Avatar, AvatarPicker, BottomSheet, Button, describeAvatar } from '@/components/ui';
-import i18n, { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/apiError';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 import { setAvatar } from '@/store/userSlice';
 
 type AvatarSectionProps = {
     user: NonNullable<User>;
-};
-
-const errorMessage = async (res: Response) => {
-    try {
-        return serverMessage(((await res.json()) as { message?: string }).message) ?? i18n.t('account.avatarFailed');
-    } catch {
-        return i18n.t('account.avatarFailed');
-    }
 };
 
 /**
@@ -42,9 +34,9 @@ export function AvatarSection({ user }: AvatarSectionProps) {
         let failure: string | null = null;
         try {
             const res = await api.setAvatar(avatar);
-            if (!res.ok) failure = await errorMessage(res);
-        } catch {
-            failure = t('errors.noServer');
+            if (!res.ok) failure = await apiErrorMessage(res, t('account.avatarFailed'));
+        } catch (err) {
+            failure = await apiErrorMessage(err, t('account.avatarFailed'));
         } finally {
             setSaving(false);
         }

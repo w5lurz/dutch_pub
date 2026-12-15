@@ -2,6 +2,7 @@ import type { LooksState, LooksUpdate } from '@dutch-pub/shared';
 
 import { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
+import { apiErrorMessage, type Result } from '@/lib/apiError';
 import { applyLooksState, getLooks, previewLooks, resetLooks, restoreLooks, setLooksStatus } from '@/lib/looks';
 
 // The player's looks on the server (`/api/users/me/looks`), kept in lib/looks.ts.
@@ -20,13 +21,14 @@ export async function loadLooks(): Promise<void> {
     }
 }
 
-export type ChooseResult = { ok: true } | { ok: false; message: string };
+// The server's own text, translated: a failure here reads the same as one the server reports.
+const somethingWrong = () => serverMessage('Something went wrong. Please try again.');
 
 /**
  * Chooses a table skin and / or card back: shown at once, saved on the account, put back as it
  * was if the server refuses (the message says why, in the app's language).
  */
-export async function chooseLooks(update: LooksUpdate): Promise<ChooseResult> {
+export async function chooseLooks(update: LooksUpdate): Promise<Result> {
     const previous = previewLooks(update);
     try {
         const res = await api.setLooks(update);
@@ -35,10 +37,10 @@ export async function chooseLooks(update: LooksUpdate): Promise<ChooseResult> {
             return { ok: true };
         }
         restoreLooks(previous);
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        return { ok: false, message: serverMessage(body?.message ?? 'Something went wrong. Please try again.') };
+        return { ok: false, message: await apiErrorMessage(res, somethingWrong()) };
     } catch {
         restoreLooks(previous);
-        return { ok: false, message: serverMessage('Something went wrong. Please try again.') };
+        // Not "no server": this also catches an answer that could not be read or applied.
+        return { ok: false, message: somethingWrong() };
     }
 }
