@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { Game, TCard } from '@dutch-pub/shared';
 
-import { withFaceUpPick } from '@/lib/devTable';
+import { withFaceUpPick } from '@/features/dev/devTable';
 
 import { bigPickUp } from '../hooks/useBigPickUp';
 import { faceUpChoice, faceUpLine } from '../logic/faceUpPick';

@@ -121,7 +121,7 @@ function RootLayout() {
                                 <Stack.Screen name="chat/[username]" options={{ headerShown: false }} />
                                 {/* An invitation link: goes straight on to the Play tab. */}
                                 <Stack.Screen name="join/[roomId]" options={{ headerShown: false }} />
-                                {/* Dev-only mock game table (UI work), see src/app/dev/table.tsx. */}
+                                {/* Dev-only mock game table (UI work), see src/features/dev/DevTableScreen.tsx. */}
                                 <Stack.Screen name="dev/table" options={{ headerShown: false }} />
                                 <Stack.Screen name="dev/cards" options={{ title: 'Card preview' }} />
                                 <Stack.Screen name="dev/avatars" options={{ title: 'Avatar preview' }} />
