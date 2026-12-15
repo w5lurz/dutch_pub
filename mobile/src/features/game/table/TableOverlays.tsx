@@ -3,7 +3,8 @@ import type { Emote, Game } from '@dutch-pub/shared';
 import { useEmotes } from '@/lib/emotes';
 
 import type { ViewRef } from '../cards/CardDrag';
-import { BIG_PICK_UP, useBigPickUp } from '../hooks/useBigPickUp';
+import { useBigPickUp } from '../hooks/useBigPickUp';
+import { BIG_PICK_UP } from '../logic/bigPickUp';
 import { faceUpLine } from '../logic/faceUpPick';
 import { ThinkingBubble } from '../seats/ThinkingBubble';
 import { EmoteFace } from '../shows/EmoteFace';

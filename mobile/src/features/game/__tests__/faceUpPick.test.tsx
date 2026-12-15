@@ -3,7 +3,7 @@ import type { Game, TCard } from '@dutch-pub/shared';
 
 import { withFaceUpPick } from '@/features/dev/devTable';
 
-import { bigPickUp } from '../hooks/useBigPickUp';
+import { bigPickUp } from '../logic/bigPickUp';
 import { faceUpChoice, faceUpLine } from '../logic/faceUpPick';
 import { FaceUpPickSheet } from '../hud/FaceUpPickSheet';
 import { Librarian } from '../shows/Librarian';
