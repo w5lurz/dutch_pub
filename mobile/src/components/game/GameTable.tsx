@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import i18n from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BotSpeed, CardBackId, CardRules, Cards, ChatMessage, Emote, Game, ReportReason, TCard } from '@dutch-pub/shared';
+
+import i18n from '@/i18n';
 import { useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useEmotes } from '@/lib/emotes';
-
 import { Screen } from '@/components/ui';
+import { ChatModal } from '@/features/chat';
 
 import { needsAceCall } from './aceCall';
 import { AceCallSheet } from './AceCallSheet';
@@ -16,7 +17,6 @@ import { CardDragProvider, measure, type Rect, type ViewRef } from './CardDrag';
 import { CardSettingsProvider, type CardSettings } from './cardSettings';
 import { tableLayout, useCardSize, type CardSize } from './cardSize';
 import { ChatButton } from './ChatButton';
-import { ChatModal } from './ChatModal';
 import { Librarian } from './Librarian';
 import { AvatarAnchors } from './emoteAnchors';
 import { EmoteFace } from './EmoteFace';

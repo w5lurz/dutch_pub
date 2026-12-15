@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ChatModal } from '@/components/game/ChatModal';
+import { ChatModal } from '@/features/chat/ChatModal';
 import { createMockSocket } from '@/test/mockSocket';
 
 import { FriendMenu } from '../FriendMenu';

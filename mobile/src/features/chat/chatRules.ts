@@ -1,4 +1,4 @@
-import { createSettingStore, onOff } from './settingStore';
+import { createSettingStore, onOff } from '@/lib/settingStore';
 
 // The chat rules (backend /rules page): accepted once on this phone, before the first chat
 // message (between friends or at a table). The Play Store asks apps with chat between users to

@@ -3,8 +3,9 @@ import { createAudioPlayer } from 'expo-audio';
 import type { Game, TCard } from '@dutch-pub/shared';
 
 import { playSound, setSoundsOn } from '@/lib/sounds';
+import { ChatModal } from '@/features/chat/ChatModal';
+
 import { cigaretteLook } from '../Ashtray';
-import { ChatModal } from '../ChatModal';
 import { soundFor } from '../gameSounds';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);

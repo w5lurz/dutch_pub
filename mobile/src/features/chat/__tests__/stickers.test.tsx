@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ChatModal } from '@/components/game/ChatModal';
-import { acceptChatRules } from '@/lib/chatRules';
+import { ChatModal } from '../ChatModal';
+import { acceptChatRules } from '../chatRules';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));

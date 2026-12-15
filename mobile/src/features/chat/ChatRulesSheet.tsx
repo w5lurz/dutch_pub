@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { MIN_AGE } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, TextLink } from '@/components/ui';
-import { acceptChatRules } from '@/lib/chatRules';
 import { RULES_URL } from '@/lib/config';
+
+import { acceptChatRules } from './chatRules';
 
 export type ChatRulesSheetProps = {
     visible: boolean;

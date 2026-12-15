@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Provider } from 'react-redux';
 
 import ConnectionBanner from '@/components/ConnectionBanner';
-import { WarningSheet } from '@/components/chat';
+import { WarningSheet, initChatRules } from '@/features/chat';
 import { InvitedSheet, InviteLinks } from '@/features/friends';
 import { lockPortrait } from '@/components/game/orientation';
 import Toast from '@/components/Toast';
@@ -24,7 +24,6 @@ import { NotificationTaps } from '@/providers/NotificationTaps';
 import { HEADER_COLOR, navigationTheme, useTheme } from '@/lib/theme';
 import { initAppearance } from '@/lib/appearance';
 import { initCrashReporting } from '@/lib/crashReporting';
-import { initChatRules } from '@/lib/chatRules';
 import { initNotifications } from '@/lib/notifications';
 import { initLampFlicker } from '@/lib/lampFlicker';
 import { initSounds } from '@/lib/sounds';

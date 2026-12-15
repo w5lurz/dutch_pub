@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { DirectMessage } from '@dutch-pub/shared';
 
-import { ChatModal } from '@/components/game/ChatModal';
-import { acceptChatRules, chatRulesAccepted } from '@/lib/chatRules';
 import dmReducer, { addMessage, addPage, clearChats, setOpenChat } from '@/store/dmSlice';
 
+import { ChatModal } from '../ChatModal';
+import { acceptChatRules, chatRulesAccepted } from '../chatRules';
 import { ReportSheet } from '../ReportSheet';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);

@@ -12,7 +12,6 @@ export {
 export { CardSettingsProvider, tableCardBack, useCardSettings, useTableCardBack, type CardSettings } from './cardSettings';
 export { CardDragProvider, CardDropZone, useCardDrag } from './CardDrag';
 export { ChatButton } from './ChatButton';
-export { ChatModal } from './ChatModal';
 export { TableMenu } from './TableMenu';
 export { Librarian } from './Librarian';
 export { ShotGlass } from './ShotGlass';

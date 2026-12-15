@@ -1,14 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
-import i18n, { serverMessage } from '@/i18n';
 import { containsLink, NO_LINKS, stickerOf, stickerText, type ChatMessage, type Emote, type ReportReason } from '@dutch-pub/shared';
 
-import { ChatRulesSheet, ChatSticker, EmojiRow, ReportSheet } from '@/components/chat';
+import i18n, { serverMessage } from '@/i18n';
 import { CloseIcon } from '@/components/icons';
 import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField, useBottomBarPadding } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
-import { chatRulesAccepted } from '@/lib/chatRules';
 import { useTheme } from '@/lib/theme';
+
+import { ChatRulesSheet } from './ChatRulesSheet';
+import { ChatSticker } from './ChatSticker';
+import { EmojiRow } from './EmojiRow';
+import { ReportSheet } from './ReportSheet';
+import { chatRulesAccepted } from './chatRules';
 
 type ChatModalProps = {
     visible: boolean;
