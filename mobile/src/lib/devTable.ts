@@ -1,4 +1,4 @@
-import { isCardBackId, isTableSkinId, type CardBackId, type Cards, type Game, type TableSkinId } from '@dutch-pub/shared';
+import { deckCard, isCardBackId, isTableSkinId, SPECIAL_CARDS, type CardBackId, type Cards, type Game, type TableSkinId } from '@dutch-pub/shared';
 import type { TableSkin } from '@/components/looks/tableSkins';
 
 /**
@@ -112,7 +112,7 @@ export function withFaceUpPick(game: Game, faceUpPick?: string): Game {
     return { ...game, faceUpPickUp: true, active: true, opponents, deck: 0, laidCards: [king, { name: '7', value: 7, color: 'hearts' }], userCards: { ...game.userCards, hand: [], tableFlipped: faceUp } };
 }
 
-const mirrorCard = (color: string) => ({ name: 'Mirror', value: 0, color, isMagicCard: true });
+const mirrorCard = (color: string) => deckCard(SPECIAL_CARDS.mirror.value, color);
 const MIRROR_SUITS = ['hearts', 'spades', 'diamonds'];
 
 /** The mock game with `?mirror=` (see `PreviewParams`): the laid pile replaced; unchanged without it. */

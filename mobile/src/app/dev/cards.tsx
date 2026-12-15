@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { CARD_BACK_IDS, CARD_SUITS, isCardBackId, type CardBackId, type CardRank, type CardSuit, type TCard } from '@dutch-pub/shared';
+import { CARD_BACK_IDS, CARD_SUITS, deckCard, isCardBackId,type CardBackId, type CardRank, type CardSuit, type TCard } from '@dutch-pub/shared';
 
 import { CardBackArt, CardFaceArt } from '@/components/cards';
 import { cardDimensions, type CardSize } from '@/components/game/cardSize';
@@ -22,18 +22,10 @@ const PHONE = { width: 780, height: 360 };
 const SIZES: CardSize[] = ['lg', 'md', 'sm', 'xs', 'xxs'];
 const RANKS: CardRank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const RANK_VALUE: Record<CardRank, number> = { A: 14, '8': 0, J: 11, Q: 12, K: 13, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '9': 9, '10': 10 };
-const NAMES: Record<number, string> = { 0: 'Mirror', 2: 'Start Over', 9: 'You lose', 10: 'Clear all', 11: 'J', 12: 'Q', 13: 'K', 14: 'Call Next' };
-const MAGIC = new Set([0, 2, 10, 14]);
-
+/** The card as dealt; `special` false: without its magic / tease flag (no stamp). */
 const card = (rank: CardRank, suit: CardSuit, special = true): TCard => {
-    const value = RANK_VALUE[rank];
-    return {
-        name: NAMES[value] ?? String(value),
-        value,
-        color: suit,
-        ...(special && MAGIC.has(value) ? { isMagicCard: true } : {}),
-        ...(special && value === 9 ? { isTeaseCard: true } : {}),
-    };
+    const dealt = deckCard(RANK_VALUE[rank], suit);
+    return special ? dealt : { name: dealt.name, value: dealt.value, color: dealt.color };
 };
 
 /** The samples asked for in the plan: A♠, 7♥, 10♦, J♣, Q♥, K♠ (as plain cards, no stamps). */

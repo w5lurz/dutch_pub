@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canLayCard, cardStrength, checkFaceUpPick, defaultFaceUpPick, faceUpGroups, hasAnyPlayableCard, isCallNext, isReverse, takesFaceUp } from './rules';
 import type { Cards, TCard, UserCards } from './types';
 
-// One suit of the deck from backend/src/game.js (suit doesn't affect the rules).
+// One suit of the deck as the server deals it (suit doesn't affect the rules).
 const SUIT: Cards = [
     { name: 'Start Over', value: 2, color: 'clubs', isMagicCard: true },
     { name: '3', value: 3, color: 'clubs' },

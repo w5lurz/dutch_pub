@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
-import type { TCard } from '@dutch-pub/shared';
+import { deckCard, SPECIAL_CARDS, type TCard } from '@dutch-pub/shared';
 
 import { CardFaceArt } from '@/components/cards';
 import { ExpandIcon } from '@/components/ui';
@@ -13,11 +13,11 @@ const bold = { b: <Strong /> };
 
 /** The small card pictures next to the special cards (any suit; the art draws the rank). */
 const CARD_PICTURE = { width: 40, height: 58 };
-const START_OVER: TCard = { name: 'Start Over', value: 2, color: 'hearts', isMagicCard: true };
-const MIRROR: TCard = { name: 'Mirror', value: 0, color: 'spades', isMagicCard: true };
-const CLEAR_ALL: TCard = { name: 'Clear all', value: 10, color: 'diamonds', isMagicCard: true };
-const CALL_NEXT: TCard = { name: 'Call Next', value: 14, color: 'clubs', isMagicCard: true };
-const GOTCHA: TCard = { name: 'You lose', value: 9, color: 'hearts', isTeaseCard: true };
+const START_OVER = deckCard(SPECIAL_CARDS.startOver.value, 'hearts');
+const MIRROR = deckCard(SPECIAL_CARDS.mirror.value, 'spades');
+const CLEAR_ALL = deckCard(SPECIAL_CARDS.clearAll.value, 'diamonds');
+const CALL_NEXT = deckCard(SPECIAL_CARDS.callNext.value, 'clubs');
+const GOTCHA = deckCard(SPECIAL_CARDS.gotcha.value, 'hearts');
 
 /** A section that opens and closes with its heading (closed by default: the home page stays short). */
 function Section({ title, children }: { title: string; children: ReactNode }) {

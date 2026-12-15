@@ -1,18 +1,19 @@
+import { SPECIAL_CARDS } from './cards';
 import type { Cards, RoomSettings, TCard, UserCards } from './types';
 
-// Special cards (see the deck in backend/src/game.js):
+// Special cards (`SPECIAL_CARDS` in cards.ts):
 //   2  "Start Over" (magic) - the next card can be anything >= 2
 //   0  "Mirror"     (magic) - the next card is compared to the first non-Mirror card below it
 //   9  "You lose"   (tease, shown as "Gotcha": not magic) - the next card must be between 3 and 7
 //   10 "Clear all"  (magic) - burns the pile (handled on the server)
 //   14 "Call Next"  (magic) - only magic cards can follow
 
-const isStartOver = (card: TCard) => !!card.isMagicCard && card.value === 2;
+const isStartOver = (card: TCard) => !!card.isMagicCard && card.value === SPECIAL_CARDS.startOver.value;
 /** The 8, "Mirror": worth the first non-Mirror card below it (see `canLayCard`). */
-export const isMirror = (card: TCard) => !!card.isMagicCard && card.value === 0;
+export const isMirror = (card: TCard) => !!card.isMagicCard && card.value === SPECIAL_CARDS.mirror.value;
 
 /** "Call Next" (Ace): whoever lays it picks the player who must lay a magic card next. */
-export const isCallNext = (card: TCard) => !!card.isMagicCard && card.value === 14;
+export const isCallNext = (card: TCard) => !!card.isMagicCard && card.value === SPECIAL_CARDS.callNext.value;
 
 /** A 6: reverses the turn order when the room's "6 reverses" rule is on. */
 export const isReverse = (card: TCard) => !card.isMagicCard && !card.isTeaseCard && card.value === 6;

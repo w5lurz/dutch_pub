@@ -4,6 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import {
     canLayCard,
     CARD_BACK_IDS,
+    deckCard,
     EMOTES,
     TABLE_SKIN_IDS,
     type BotSpeed,
@@ -42,25 +43,8 @@ import { faceUpChoice } from '@/components/game/faceUpPick';
  */
 
 const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
-const NAMES: Record<number, string> = {
-    0: 'Mirror',
-    2: 'Start Over',
-    9: 'You lose',
-    10: 'Clear all',
-    11: 'J',
-    12: 'Q',
-    13: 'K',
-    14: 'Call Next',
-};
-const MAGIC = new Set([0, 2, 10, 14]);
-
-const card = (value: number, suit: (typeof SUITS)[number]): TCard => ({
-    name: NAMES[value] ?? String(value),
-    value,
-    color: suit,
-    ...(MAGIC.has(value) ? { isMagicCard: true } : {}),
-    ...(value === 9 ? { isTeaseCard: true } : {}),
-});
+/** A card as the server deals it. */
+const card = (value: number, suit: (typeof SUITS)[number]): TCard => deckCard(value, suit);
 
 /** A deterministic mix of every value and suit. */
 const VALUES = [3, 4, 5, 6, 7, 0, 9, 10, 11, 12, 13, 14, 2];

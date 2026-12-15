@@ -1,12 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { isSpecialCard, type TCard } from '@dutch-pub/shared';
+import { isSpecialCard, SPECIAL_CARDS, type TCard } from '@dutch-pub/shared';
 
 import { cardName, shortCardName } from '@/i18n/cards';
 
 import { STAMP_INK } from './palette';
-
-/** The special cards' English names (as the server sends them), for their short stamps. */
-const SPECIAL_NAMES = ['Start Over', 'Mirror', 'You lose', 'Clear all', 'Call Next'];
 
 /** Card width (dp) from which the full text is stamped; below it the short form. */
 const FULL_FROM_WIDTH = 56;
@@ -20,7 +17,7 @@ export function stampText(card: Pick<TCard, 'name' | 'isMagicCard' | 'isTeaseCar
 
 /** The short form of a full stamp text ("CLEAR ALL" -> "CLEAR"); else its first word. */
 export function shortStampText(text: string): string {
-    const name = SPECIAL_NAMES.find(special => cardName({ name: special }).toUpperCase() === text);
+    const name = Object.values(SPECIAL_CARDS).map(special => special.name).find(special => cardName({ name: special }).toUpperCase() === text);
     return (name && shortCardName({ name })?.toUpperCase()) || text.split(' ')[0];
 }
 

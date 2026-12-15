@@ -38,3 +38,38 @@ export function isRedSuit(suit: string): boolean {
 export function isSpecialCard(card: Pick<TCard, 'isMagicCard' | 'isTeaseCard'>): boolean {
     return !!card.isMagicCard || !!card.isTeaseCard;
 }
+
+/** Which rule a special card carries. The apps name it in the player's language by this id. */
+export type SpecialCardId = 'startOver' | 'mirror' | 'gotcha' | 'clearAll' | 'callNext';
+
+/**
+ * The special cards' identity, the one list of them (what they do: `canLayCard` in rules.ts):
+ * the value, the English `name` the server sends, and whether it is a magic card or the tease card.
+ * The 9 stays "You lose" on the wire (installed apps and the server know it by that name), though
+ * players see it as "Gotcha".
+ */
+export const SPECIAL_CARDS: Readonly<Record<SpecialCardId, { value: number; name: string; kind: 'magic' | 'tease' }>> = {
+    startOver: { value: 2, name: 'Start Over', kind: 'magic' },
+    mirror: { value: 0, name: 'Mirror', kind: 'magic' },
+    gotcha: { value: 9, name: 'You lose', kind: 'tease' },
+    clearAll: { value: 10, name: 'Clear all', kind: 'magic' },
+    callNext: { value: 14, name: 'Call Next', kind: 'magic' },
+};
+
+export const SPECIAL_CARD_IDS = Object.keys(SPECIAL_CARDS) as SpecialCardId[];
+
+/** The special card with this name as the server sends it ("Clear all": 'clearAll'), undefined for an ordinary card. */
+export function specialCardId(name: string): SpecialCardId | undefined {
+    return SPECIAL_CARD_IDS.find(id => SPECIAL_CARDS[id].name === name);
+}
+
+/** A suit's values in the deck's order, 2 to Ace (the 8 is 0, "Mirror"). */
+export const DECK_VALUES: readonly number[] = [2, 3, 4, 5, 6, 7, 0, 9, 10, 11, 12, 13, 14];
+
+/** The card of this value and suit as the deck has it: special cards with their name and flag, J / Q / K by letter, the rest by number. */
+export function deckCard(value: number, color: string): TCard {
+    const id = SPECIAL_CARD_IDS.find(special => SPECIAL_CARDS[special].value === value);
+    if (!id) return { name: value >= 11 ? cardRank({ value }) : String(value), value, color };
+    const { name, kind } = SPECIAL_CARDS[id];
+    return { name, value, color, ...(kind === 'magic' ? { isMagicCard: true } : { isTeaseCard: true }) };
+}
