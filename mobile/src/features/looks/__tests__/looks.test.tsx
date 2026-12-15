@@ -1,13 +1,14 @@
 import { act } from '@testing-library/react-native';
 import { unlockedLooks } from '@dutch-pub/shared';
 
-import { loadLooks } from '@/hooks/useLooks';
 import { api } from '@/lib/api';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
-import { getLooks, initLooks, resetLooksForTests } from '@/lib/looks';
-import { LooksSync } from '@/providers/LooksSync';
 import { setUser } from '@/store/userSlice';
 import { renderWithStore } from '@/test/renderWithStore';
+
+import { loadLooks } from '../useLooks';
+import { getLooks, initLooks, resetLooksForTests } from '../looksState';
+import { LooksSync } from '../LooksSync';
 
 jest.mock('@/lib/api', () => ({ api: { getLooks: jest.fn(), setLooks: jest.fn() } }));
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));

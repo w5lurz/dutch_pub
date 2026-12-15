@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-import { loadLooks } from '@/hooks/useLooks';
-import { resetLooks } from '@/lib/looks';
 import { useAppSelector } from '@/store';
 
+import { loadLooks } from './useLooks';
+import { resetLooks } from './looksState';
+
 /**
- * Keeps the player's looks (lib/looks.ts) in step with who is signed in: loaded from the server
+ * Keeps the player's looks (looksState.ts) in step with who is signed in: loaded from the server
  * when someone signs in (or the session is restored), back to the defaults when they sign out.
  * Until the server answers, the table shows the choice remembered on this device. Mount once.
  */

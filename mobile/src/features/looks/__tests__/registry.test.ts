@@ -8,9 +8,9 @@ import fr from '@/i18n/locales/fr';
 import hu from '@/i18n/locales/hu';
 import uk from '@/i18n/locales/uk';
 import zh from '@/i18n/locales/zh';
+import { CARD_BACK_LIST, CARD_BACKS, cardBackFor } from '@/components/cards/cardBacks';
 
-import { CARD_BACK_LIST, CARD_BACKS, cardBackFor } from '../cardBacks';
-import { TABLE_SKIN_LIST, TABLE_SKINS, tableSkinFor, type TableSkin, type TableTheme } from '../tableSkins';
+import { TABLE_SKIN_LIST, TABLE_SKINS, tableSkinFor, type TableSkin, type TableTheme } from '../data/tableSkins';
 
 // Node's file access in Jest (the app's TypeScript setup has no Node types).
 declare const __dirname: string;

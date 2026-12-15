@@ -2,9 +2,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { unlockedLooks, type LooksState, type User } from '@dutch-pub/shared';
 
 import { api } from '@/lib/api';
-import { getLooks, resetLooksForTests } from '@/lib/looks';
 import { renderWithStore } from '@/test/renderWithStore';
 
+import { getLooks, resetLooksForTests } from '../looksState';
 import { LooksStore } from '../LooksStore';
 
 jest.mock('@/lib/api', () => ({ api: { getLooks: jest.fn(), setLooks: jest.fn() } }));

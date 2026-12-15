@@ -14,16 +14,16 @@ import {
 } from '@dutch-pub/shared';
 
 import { Button } from '@/components/ui';
-import { chooseLooks, loadLooks } from '@/hooks/useLooks';
-import { previewLooks, unlockedOf, useLooksSnapshot } from '@/lib/looks';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { showToast } from '@/lib/toast';
+import { CARD_BACK_LIST } from '@/components/cards/cardBacks';
 
-import { CARD_BACK_LIST } from './cardBacks';
+import { chooseLooks, loadLooks } from './useLooks';
+import { previewLooks, unlockedOf, useLooksSnapshot } from './looksState';
 import { BackPreview, TablePreview } from './LookPreviews';
 import { LookTile } from './LookTile';
-import { TABLE_SKIN_LIST } from './tableSkins';
+import { TABLE_SKIN_LIST } from './data/tableSkins';
 
 /** Who is looking: a player with an account, a guest, or anyone while the server can't tell. */
 export type LooksViewer = 'account' | 'guest' | 'unsupported' | 'unknown';

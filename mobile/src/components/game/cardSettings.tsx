@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { DEFAULT_ROOM_SETTINGS, isCardBackId, type CardBackId, type RoomSettings } from '@dutch-pub/shared';
 
-import { useChosenCardBack } from '@/lib/looks';
+import { useChosenCardBack } from '@/features/looks';
 
 /**
  * How cards look at this table: the room's special-card stamps, and the back drawn on every

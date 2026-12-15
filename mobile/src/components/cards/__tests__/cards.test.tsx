@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { CARD_BACK_IDS, CARD_SUITS, type CardRank, type TCard } from '@dutch-pub/shared';
 
-import { CARD_BACKS } from '@/components/looks/cardBacks';
+import { CARD_BACKS } from '@/components/cards/cardBacks';
 
 import { CardBackArt, CardFaceArt, CardStamp, shortStampText, stampText } from '..';
 

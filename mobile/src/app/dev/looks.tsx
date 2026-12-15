@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { unlockedLooks, type LooksState } from '@dutch-pub/shared';
 
-import { LooksStore, type LooksViewer } from '@/components/looks';
+import { LooksStore, type LooksViewer } from '@/features/looks';
 import { Screen } from '@/components/ui';
 
 /**

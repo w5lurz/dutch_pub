@@ -3,7 +3,7 @@ import type { CardBackId, TCard } from '@dutch-pub/shared';
 
 import { CARD_ASPECT, CardBackArt, CardFaceArt } from '@/components/cards';
 
-import type { TableSkin } from './tableSkins';
+import type { TableSkin } from './data/tableSkins';
 
 /** The store's preview size (a phone held upright, small). */
 export const PREVIEW_WIDTH = 132;

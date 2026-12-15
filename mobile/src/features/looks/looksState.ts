@@ -10,12 +10,12 @@ import {
     type TableSkinId,
 } from '@dutch-pub/shared';
 
-import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
+import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
 // The player's looks (packages/shared looks.ts): the table skin and the card back on their own
 // screen (every face-down card there; others see their own choice). The account (the server) is the truth; this device keeps the
 // last known choice, so the table shows it at once on the next start and when offline. Talking
-// to the server is `hooks/useLooks.ts`; this module only holds the state (no network: the game
+// to the server is `useLooks.ts`; this module only holds the state (no network: the game
 // table reads it).
 
 export type LooksStatus =
@@ -83,7 +83,7 @@ export function setLooksStatus(status: LooksStatus): void {
 }
 
 /**
- * Shows a choice at once, before the server confirms it (`chooseLooks` in hooks/useLooks.ts puts
+ * Shows a choice at once, before the server confirms it (`chooseLooks` in useLooks.ts puts
  * the previous snapshot back if it refuses). Not remembered until the server has it.
  */
 export function previewLooks(update: LooksUpdate): LooksSnapshot {

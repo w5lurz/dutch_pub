@@ -1,5 +1,6 @@
 import { deckCard, isCardBackId, isTableSkinId, SPECIAL_CARDS, type CardBackId, type Cards, type Game, type TableSkinId } from '@dutch-pub/shared';
-import type { TableSkin } from '@/components/looks/tableSkins';
+
+import type { TableSkin } from '@/features/looks';
 
 /**
  * URL parameters of the dev table preview (/dev/table) that set up a situation for screenshots,

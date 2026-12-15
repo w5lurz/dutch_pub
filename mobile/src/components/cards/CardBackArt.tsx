@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Image } from 'react-native';
 import type { CardBackId } from '@dutch-pub/shared';
 
-import { cardBackFor } from '@/components/looks/cardBacks';
+import { cardBackFor } from '@/components/cards/cardBacks';
 
 import type { CardBackColor } from './palette';
 

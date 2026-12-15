@@ -3,9 +3,10 @@ import type { LooksState, LooksUpdate } from '@dutch-pub/shared';
 import { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, type Result } from '@/lib/apiError';
-import { applyLooksState, getLooks, previewLooks, resetLooks, restoreLooks, setLooksStatus } from '@/lib/looks';
 
-// The player's looks on the server (`/api/users/me/looks`), kept in lib/looks.ts.
+import { applyLooksState, getLooks, previewLooks, resetLooks, restoreLooks, setLooksStatus } from './looksState';
+
+// The player's looks on the server (`/api/users/me/looks`), kept in looksState.ts.
 
 /** Loads the player's looks (guests get the defaults). An older server (404): defaults only. */
 export async function loadLooks(): Promise<void> {

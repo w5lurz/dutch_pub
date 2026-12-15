@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { TABLE_SKINS, tableSkinFor, type TableMode, type TableSkin, type TableTheme } from '@/components/looks/tableSkins';
+import { TABLE_SKINS, tableSkinFor, type TableMode, type TableSkin, type TableTheme, useChosenTableSkin } from '@/features/looks';
 import { useAppColorScheme } from '@/lib/appearance';
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
-import { useChosenTableSkin } from '@/lib/looks';
 
 export type { TableMode, TableTheme };
 /**
@@ -39,7 +38,7 @@ export function tableModeFor(preference: LampPreference, appDark: boolean): Tabl
 /**
  * Sets the table theme for the game screen (and the preview screens). By default it follows
  * the lamp switch (`useLampSwitch`), which follows the app's appearance until switched; `mode`
- * fixes it instead (tests, previews). The table skin is the player's own choice (lib/looks.ts,
+ * fixes it instead (tests, previews). The table skin is the player's own choice (features/looks/looksState.ts,
  * only on their screen); `skin` fixes it instead (an unknown id: the default table). `background`:
  * another picture for the skin (the dev table, to try new pictures).
  */
