@@ -1,37 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { TRoom, TRooms } from '@dutch-pub/shared';
 
 import { FriendsBar, InviteSheet } from '@/features/friends';
-import { Button, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, createRequestHandled, openFriends } from '@/store/friendsSlice';
-import { CreateRoomModal, GuestJoinForm, RoomCard, RoomSettingsSheet, roomSettingsOf, isInvited, isRoomVisible, useRooms, useShareInviteLink, type NewRoom } from '@/features/rooms';
+import { CreateRoomModal, GuestJoinForm, RoomCard, RoomSettingsSheet, rankRooms, roomSettingsOf, useRooms, useShareInviteLink, type NewRoom } from '@/features/rooms';
 
-type RoomItem = { id: number; room: TRoom };
-
-/** Give up on the refresh spinner if no `rooms-listed` arrives (e.g. a lost reply). */
-const REFRESH_TIMEOUT_MS = 2000;
-
-function NotConnectedHint() {
-    const { t } = useTranslation();
-    return (
-        <View accessibilityLiveRegion="polite" className="rounded-md bg-yellow-100 px-3 py-2">
-            <Text className="text-sm font-medium text-yellow-800">{t('play.notConnected')}</Text>
-        </View>
-    );
-}
-
-function EmptyRooms() {
-    const { t } = useTranslation();
-    return (
-        <View className="items-center gap-2 py-8">
-            <Text className="text-lg text-gray-900">{t('play.emptyTitle')}</Text>
-            <Text className="text-center text-base text-gray-700">{t('play.emptyText')}</Text>
-        </View>
-    );
-}
+import { EmptyRooms } from './EmptyRooms';
+import { NotConnectedHint } from './NotConnectedHint';
+import { PlayActions } from './PlayActions';
+import { useRoomsRefresh } from './hooks/useRoomsRefresh';
 
 export default function PlayScreen() {
     const { t } = useTranslation();
@@ -70,20 +50,9 @@ export default function PlayScreen() {
     // The room whose settings sheet is open.
     const [settingsRoomId, setSettingsRoomId] = useState<number | null>(null);
     const settingsRoom = settingsRoomId !== null ? rooms[settingsRoomId] : undefined;
-    // The rooms list a refresh started from: the spinner stops as soon as a new list arrives.
-    const [refreshedFrom, setRefreshedFrom] = useState<TRooms | null>(null);
-    const refreshing = refreshedFrom !== null && refreshedFrom === rooms;
 
-    // Your room first, then the ones you were invited to, the ones you can join, the rest;
-    // running games last. Private rooms only for their players and the invited.
-    const items = useMemo<RoomItem[]>(() => {
-        const rank = ({ id, room }: RoomItem) =>
-            id === currentRoomId ? 0 : room.inGame ? 4 : isInvited(room, user?.username) ? 1 : permissionsFor(id, room).canJoin ? 2 : 3;
-        return Object.entries(rooms)
-            .map(([id, room]) => ({ id: Number(id), room }))
-            .filter(({ room }) => isRoomVisible(room, user))
-            .sort((a, b) => rank(a) - rank(b) || a.id - b.id);
-    }, [rooms, currentRoomId, permissionsFor, user]);
+    // Your room first, the invited and joinable next, running games last (`rankRooms`).
+    const items = useMemo(() => rankRooms(rooms, user), [rooms, user]);
 
     // Invite in the friends sheet without a table of your own opens "Create table" here (if
     // you can create one: otherwise the invitation is dropped).
@@ -93,17 +62,7 @@ export default function PlayScreen() {
         dispatch(clearInviteAfterCreate());
     }, [createRequested, canCreateRoom, dispatch]);
 
-    useEffect(() => {
-        if (!refreshing) return;
-        const timer = setTimeout(() => setRefreshedFrom(null), REFRESH_TIMEOUT_MS);
-        return () => clearTimeout(timer);
-    }, [refreshing]);
-
-    const onRefresh = () => {
-        if (!connected) return;
-        setRefreshedFrom(rooms);
-        refresh();
-    };
+    const { refreshing, onRefresh } = useRoomsRefresh(rooms, connected, refresh);
 
     const onCreate = (room: NewRoom) => {
         createRoom(room);
@@ -152,25 +111,13 @@ export default function PlayScreen() {
                 ListEmptyComponent={EmptyRooms}
             />
             {/* Below the list, not in it: always in reach, however many rooms there are. */}
-            {/* Practice with bots (guests too: one tap, a game at once) and Create table (accounts). */}
-            {canCreateRoom || (user && !isInAnyRoom) ? (
-                <View className="flex-row gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3">
-                    {user && !isInAnyRoom ? (
-                        <Button
-                            label={t('play.practice')}
-                            variant="outline"
-                            disabled={!connected}
-                            onPress={startPractice}
-                            accessibilityHint={t('play.practiceHint')}
-                            testID="start-practice"
-                            className="flex-1"
-                        />
-                    ) : null}
-                    {canCreateRoom ? (
-                        <Button label={t('play.createRoom')} variant="green" disabled={!connected} onPress={() => setCreateVisible(true)} className="flex-1" />
-                    ) : null}
-                </View>
-            ) : null}
+            <PlayActions
+                canPractice={!!user && !isInAnyRoom}
+                canCreate={canCreateRoom}
+                disabled={!connected}
+                onPractice={startPractice}
+                onCreate={() => setCreateVisible(true)}
+            />
             {/* Hidden as soon as the user can no longer create a room (e.g. joined one meanwhile). */}
             <CreateRoomModal
                 visible={(createVisible || createRequested) && canCreateRoom}

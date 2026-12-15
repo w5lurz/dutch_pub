@@ -90,3 +90,21 @@ export const PRACTICE_BOTS = 2;
 
 /** Whether the "Create room" button shows (registered users only). */
 export const canCreateRoom = (user: User, derived: RoomsDerived) => !!user?.email && !derived.isAlreadyOwner && !derived.isInAnyRoom;
+
+export type RoomItem = { id: number; room: TRoom };
+
+/**
+ * The rooms list as shown on the Play tab: your room first, then the ones you were invited to,
+ * the ones you can join, the rest; running games last (ties by room id). Private rooms only
+ * for their players and the invited (`isRoomVisible`).
+ */
+export function rankRooms(rooms: TRooms, user: User): RoomItem[] {
+    const derived = deriveRooms(rooms, user);
+    const canJoin = (id: number, room: TRoom) => !!user && roomPermissions(id, room, user, derived).canJoin;
+    const rank = ({ id, room }: RoomItem) =>
+        id === derived.currentRoomId ? 0 : room.inGame ? 4 : isInvited(room, user?.username) ? 1 : canJoin(id, room) ? 2 : 3;
+    return Object.entries(rooms)
+        .map(([id, room]) => ({ id: Number(id), room }))
+        .filter(({ room }) => isRoomVisible(room, user))
+        .sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+}
