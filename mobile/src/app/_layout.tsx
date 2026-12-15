@@ -22,7 +22,7 @@ import { GameSync } from '@/providers/GameSync';
 import { InviteLinks } from '@/providers/InviteLinks';
 import { LooksSync } from '@/providers/LooksSync';
 import { NotificationTaps } from '@/providers/NotificationTaps';
-import { navigationTheme, useTheme } from '@/lib/theme';
+import { HEADER_COLOR, navigationTheme, useTheme } from '@/lib/theme';
 import { initAppearance } from '@/lib/appearance';
 import { initCrashReporting } from '@/lib/crashReporting';
 import { initChatRules } from '@/lib/chatRules';
@@ -109,7 +109,7 @@ function RootLayout() {
                         <ThemeProvider value={navigationTheme(colors)}>
                             <Stack
                                 screenOptions={{
-                                    headerStyle: { backgroundColor: '#374151' }, // gray-700, as the web navbar
+                                    headerStyle: { backgroundColor: HEADER_COLOR },
                                     headerTintColor: '#ffffff',
                                     contentStyle: { backgroundColor: colors.surface },
                                 }}

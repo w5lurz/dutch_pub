@@ -1,5 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 
+import { CARD_ASPECT } from '@/components/cards/palette';
+
 export type CardSize = 'xxs' | 'xs' | 'sm' | 'smPlus' | 'md' | 'lg' | 'xl';
 
 /**
@@ -10,8 +12,8 @@ export type CardSize = 'xxs' | 'xs' | 'sm' | 'smPlus' | 'md' | 'lg' | 'xl';
  */
 const SCALE: Record<CardSize, number> = { xxs: 0.4, xs: 0.56, sm: 0.8, smPlus: 0.88, md: 1, lg: 1.1, xl: 1.21 };
 
-/** Height / width of a playing card (the web uses w-20 h-28). */
-export const CARD_ASPECT = 1.4;
+// Defined with the card art; exported here too, where the table's card sizes are.
+export { CARD_ASPECT };
 
 /** Horizontal gap between cards in a row (matches `gap-1.5`). */
 export const CARD_GAP = 6;

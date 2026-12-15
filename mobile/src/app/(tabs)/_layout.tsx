@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { FriendsHost } from '@/components/friends';
 import { LooksButton } from '@/components/looks';
 import { UpdateBanner } from '@/components/UpdateBanner';
-import { useTheme } from '@/lib/theme';
+import { DESKTOP_WIDTH, HEADER_COLOR, useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { unreadCount } from '@/hooks/useFriends';
 import { openFriends } from '@/store/friendsSlice';
@@ -23,9 +23,6 @@ const tabIcon = (name: IoniconName, focusedName: IoniconName) =>
     function TabBarIcon({ focused, color, size }: TabIconArgs) {
         return <Ionicons name={focused ? focusedName : name} color={typeof color === 'string' ? color : undefined} size={size} />;
     };
-
-/** A browser on a wide screen: the screens stay this wide, centred (phone-sized buttons). */
-const DESKTOP_WIDTH = 720;
 
 /**
  * The looks store's icon in the top-right corner, on a row of the screens' own background
@@ -73,7 +70,7 @@ export default function TabsLayout() {
                 // The status bar's strip, "a new version is ready" when there is one, and the looks corner.
                 header: () => (
                     <View>
-                        <View style={{ height: insets.top, backgroundColor: '#374151' }} />
+                        <View style={{ height: insets.top, backgroundColor: HEADER_COLOR }} />
                         <UpdateBanner />
                         <LooksCorner maxWidth={desktop ? DESKTOP_WIDTH : undefined} />
                     </View>

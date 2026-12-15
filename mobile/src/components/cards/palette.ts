@@ -33,5 +33,12 @@ export type CardBackColor = keyof typeof BACK_COLORS;
 /** Ink of the special-card stamp. */
 export const STAMP_INK = '#1d3a9e';
 
-/** The art's viewBox: a 240 x 336 card centred on 0,0 (aspect 1.4, as `CARD_ASPECT`). */
+/**
+ * Height / width of a playing card (the web uses w-20 h-28). Here, with the art, rather than with
+ * the table's card sizes (game/cardSize re-exports it): the looks previews need it too, and
+ * looks importing from the game would pull the table in.
+ */
+export const CARD_ASPECT = 1.4;
+
+/** The art's viewBox: a 240 x 336 card centred on 0,0 (`CARD_ASPECT`; literal, as 240 * 1.4 isn't exactly 336 in floats). */
 export const CARD_VIEWBOX = '-120 -168 240 336';

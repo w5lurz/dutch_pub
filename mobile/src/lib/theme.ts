@@ -3,6 +3,16 @@ import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
 import { useAppColorScheme } from './appearance';
 
 /**
+ * The headers' dark slate (gray-700, as the web navbar): native stack header, the status bar's
+ * strip above the tabs, `ScreenHeader`. A fixed colour, not a theme one: dark in both themes, so
+ * the white titles and icons on it stay readable (the gray-700 class turns light in dark mode).
+ */
+export const HEADER_COLOR = '#374151';
+
+/** A browser on a wide screen: the screens stay this wide, centred (phone-sized buttons). */
+export const DESKTOP_WIDTH = 720;
+
+/**
  * Colours for places that take a colour value instead of a className (navigation,
  * spinners, SVG icons, animated styles). They follow the same rule as the CSS palette
  * in src/global.css: in dark mode each Tailwind scale is reversed (gray-900 <-> gray-100,

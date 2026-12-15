@@ -1,7 +1,7 @@
 import { Image, Text, View } from 'react-native';
 import type { CardBackId, TCard } from '@dutch-pub/shared';
 
-import { CardBackArt, CardFaceArt } from '@/components/cards';
+import { CARD_ASPECT, CardBackArt, CardFaceArt } from '@/components/cards';
 
 import type { TableSkin } from './tableSkins';
 
@@ -9,7 +9,7 @@ import type { TableSkin } from './tableSkins';
 export const PREVIEW_WIDTH = 132;
 export const PREVIEW_HEIGHT = 176;
 const CARD_WIDTH = 34;
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.4);
+const CARD_HEIGHT = Math.round(CARD_WIDTH * CARD_ASPECT);
 
 const SEVEN: TCard = { name: '7', value: 7, color: 'hearts' };
 
@@ -56,7 +56,7 @@ export function TablePreview({ skin, name, back }: { skin: TableSkin; name: stri
 /** A card back, big enough to see its pattern; with `second`, a second back behind it (e.g. "same as the table"). */
 export function BackPreview({ back, second }: { back: CardBackId; second?: CardBackId }) {
     const width = 62;
-    const height = Math.round(width * 1.4);
+    const height = Math.round(width * CARD_ASPECT);
     return (
         <View
             style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}

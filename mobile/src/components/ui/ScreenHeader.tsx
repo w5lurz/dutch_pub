@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HEADER_COLOR } from '@/lib/theme';
+
 import { IconButton } from './IconButton';
 
 export type ScreenHeaderProps = {
@@ -13,9 +15,6 @@ export type ScreenHeaderProps = {
     /** Default: back in the navigation history (or to Play when there is none, e.g. after a notification tap). */
     onBack?: () => void;
 };
-
-/** gray-700, as the native header and the web navbar (the theme turns the gray-700 class light in dark mode). */
-const HEADER_COLOR = '#374151';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/play'));
 

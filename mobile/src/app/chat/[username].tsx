@@ -10,6 +10,7 @@ import Toast from '@/components/Toast';
 import { Avatar, Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
 import i18n, { serverMessage } from '@/i18n';
 import { chatRulesAccepted } from '@/lib/chatRules';
+import { DESKTOP_WIDTH } from '@/lib/theme';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setOpenChat } from '@/store/dmSlice';
@@ -144,7 +145,7 @@ export default function ChatScreen() {
         <Modal visible animationType="fade" onRequestClose={goBack} statusBarTranslucent navigationBarTranslucent>
             {/* A browser on a wide screen: phone-wide, centred (as the tabs). */}
             {/* No bottom edge: the input bar pads it, only while the keyboard is down (useBottomBarPadding). */}
-            <Screen padded={false} edges={['left', 'right']} className="w-full max-w-[720px] self-center">
+            <Screen padded={false} edges={['left', 'right']} className="w-full self-center" style={{ maxWidth: DESKTOP_WIDTH }}>
                 <ScreenHeader
                     onBack={goBack}
                     title={name}
