@@ -19,7 +19,7 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { showToast } from '@/lib/toast';
 import { CARD_BACK_LIST } from '@/components/cards/cardBacks';
 
-import { chooseLooks, loadLooks } from './useLooks';
+import { chooseLooks, loadLooks } from './hooks/useLooks';
 import { previewLooks, unlockedOf, useLooksSnapshot } from './looksState';
 import { BackPreview, TablePreview } from './LookPreviews';
 import { LookTile } from './LookTile';

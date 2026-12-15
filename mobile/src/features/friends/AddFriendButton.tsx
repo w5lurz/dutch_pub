@@ -4,7 +4,7 @@ import { Button } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { showToast } from '@/lib/toast';
 
-import { useFriends } from './useFriends';
+import { useFriends } from './hooks/useFriends';
 
 /** Names that are no account to add: bots, and deleted accounts on the leaderboard. */
 const notAPlayer = (username: string) => username.startsWith('🤖 ') || username === '[deleted]';

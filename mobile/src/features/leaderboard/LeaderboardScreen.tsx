@@ -10,7 +10,7 @@ import { useAppSelector } from '@/store';
 
 import { LeaderBoardHeader, LeaderBoardRow, type LeaderBoardEntry } from './LeaderBoardRow';
 import { Podium } from './Podium';
-import { useLeaderBoard } from './useLeaderBoard';
+import { useLeaderBoard } from './hooks/useLeaderBoard';
 
 const keyExtractor = (item: LeaderBoardEntry) => item.winner;
 

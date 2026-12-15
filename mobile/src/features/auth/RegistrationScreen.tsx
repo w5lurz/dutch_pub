@@ -13,7 +13,7 @@ import { AgreePrivacy } from './AgreePrivacy';
 import { AuthForm } from './AuthForm';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { GoogleSignIn } from './GoogleSignIn';
-import { useSession } from './useSession';
+import { useSession } from './hooks/useSession';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

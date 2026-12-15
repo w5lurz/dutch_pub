@@ -16,7 +16,7 @@ import { showToast } from '@/lib/toast';
 
 import { AppearanceSetting } from './AppearanceSetting';
 import { AvatarSection } from './AvatarSection';
-import { useMyStats } from './useMyStats';
+import { useMyStats } from './hooks/useMyStats';
 import { LanguageSetting } from './LanguageSetting';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 import { GoogleConnect } from './GoogleConnect';

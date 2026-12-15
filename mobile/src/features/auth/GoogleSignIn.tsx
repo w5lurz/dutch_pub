@@ -9,7 +9,7 @@ import { serverMessage } from '@/i18n';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 
-import { useSession, type GoogleResult } from './useSession';
+import { useSession, type GoogleResult } from './hooks/useSession';
 import { AgreePrivacy } from './AgreePrivacy';
 import { GoogleSignInButton, googleSignInAvailable } from './GoogleSignInButton';
 

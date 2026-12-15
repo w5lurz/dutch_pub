@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { act } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 
-import { useSession } from '@/features/auth/useSession';
+import { useSession } from '@/features/auth/hooks/useSession';
 import { api } from '@/lib/api';
 import { makeStore, type AppStore } from '@/store';
 import { setOpenChat } from '@/store/dmSlice';

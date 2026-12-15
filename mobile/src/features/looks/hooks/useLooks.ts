@@ -4,7 +4,7 @@ import { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, type Result } from '@/lib/apiError';
 
-import { applyLooksState, getLooks, previewLooks, resetLooks, restoreLooks, setLooksStatus } from './looksState';
+import { applyLooksState, getLooks, previewLooks, resetLooks, restoreLooks, setLooksStatus } from '../looksState';
 
 // The player's looks on the server (`/api/users/me/looks`), kept in looksState.ts.
 

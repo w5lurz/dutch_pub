@@ -10,7 +10,7 @@ import { showToast } from '@/lib/toast';
 import { AuthForm } from './AuthForm';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { GoogleSignIn } from './GoogleSignIn';
-import { useSession } from './useSession';
+import { useSession } from './hooks/useSession';
 
 export default function LoginScreen() {
     const { t } = useTranslation();

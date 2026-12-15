@@ -5,7 +5,7 @@ import type { TRoom } from '@dutch-pub/shared';
 import { BottomSheet, Button } from '@/components/ui';
 import { isInvited, isPrivate } from '@/features/rooms';
 
-import { useFriends } from './useFriends';
+import { useFriends } from './hooks/useFriends';
 import { FriendRow, StatusText } from './FriendRow';
 
 export type InviteSheetProps = {

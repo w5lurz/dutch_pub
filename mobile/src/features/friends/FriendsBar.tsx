@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronIcon } from '@/components/icons';
 import { Avatar } from '@/components/ui';
 
-import { useFriends } from './useFriends';
+import { useFriends } from './hooks/useFriends';
 
 /** At most this many avatars of friends who are around. */
 const SHOWN = 5;

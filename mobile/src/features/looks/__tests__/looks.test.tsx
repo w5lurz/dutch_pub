@@ -6,7 +6,7 @@ import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 import { setUser } from '@/store/userSlice';
 import { renderWithStore } from '@/test/renderWithStore';
 
-import { loadLooks } from '../useLooks';
+import { loadLooks } from '../hooks/useLooks';
 import { getLooks, initLooks, resetLooksForTests } from '../looksState';
 import { LooksSync } from '../LooksSync';
 

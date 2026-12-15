@@ -8,7 +8,7 @@ import friendsReducer, { clearFriends, inviteLinkHandled, openInviteLink } from 
 import { InviteSheet } from '../InviteSheet';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('../useFriends', () => ({ useFriends: () => ({ friends: [], loaded: true }) }));
+jest.mock('../hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loaded: true }) }));
 
 const room: TRoom = {
     name: 'Pub',

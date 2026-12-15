@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { useAppSelector } from '@/store';
 
-import { loadLooks } from './useLooks';
+import { loadLooks } from './hooks/useLooks';
 import { resetLooks } from './looksState';
 
 /**
