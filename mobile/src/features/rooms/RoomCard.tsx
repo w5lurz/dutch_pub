@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/theme';
 
 import { botSpeedLabel } from './logic/botSpeed';
 import { roomSettingsOf } from './hooks/useRoomSettings';
-import { isPrivate, type RoomPermissions } from './hooks/useRooms';
+import { isPrivate, type RoomPermissions } from './logic/rooms';
 import { describeRoomSettings } from './RoomSettingsFields';
 
 export type RoomCardProps = {

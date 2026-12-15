@@ -9,7 +9,7 @@ import i18n from '@/i18n';
 import type en from '@/i18n/locales/en';
 
 import { BOT_SPEED_LABEL_KEYS } from './logic/botSpeed';
-import type { RoomVisibility } from './hooks/useRooms';
+import type { RoomVisibility } from './logic/rooms';
 
 type SettingKey = keyof RoomSettings;
 type BooleanSettingKey = { [K in SettingKey]: RoomSettings[K] extends boolean ? K : never }[SettingKey];

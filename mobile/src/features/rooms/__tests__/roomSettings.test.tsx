@@ -9,7 +9,7 @@ import { CreateRoomModal } from '../CreateRoomModal';
 import { RoomCard } from '../RoomCard';
 import { RoomSettingsSheet } from '../RoomSettingsSheet';
 import { roomSettingsOf, useRoomSettings } from '../hooks/useRoomSettings';
-import type { RoomPermissions } from '../hooks/useRooms';
+import type { RoomPermissions } from '../logic/rooms';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 

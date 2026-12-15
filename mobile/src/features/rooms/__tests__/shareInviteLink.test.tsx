@@ -4,7 +4,7 @@ import { shareLink } from '@/lib/shareLink';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderHookWithStore } from '@/test/renderWithStore';
 
-import { useRooms } from '../hooks/useRooms';
+import { useShareInviteLink } from '../hooks/useShareInviteLink';
 
 const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));
@@ -17,10 +17,10 @@ const link = (roomId: number, url: string | null) =>
     });
 
 async function share() {
-    const { result } = await renderHookWithStore(() => useRooms());
+    const { result } = await renderHookWithStore(() => useShareInviteLink());
     return (roomId = ROOM) =>
         act(() => {
-            result.current.shareInviteLink(roomId, 'Kocsma');
+            result.current(roomId, 'Kocsma');
         });
 }
 

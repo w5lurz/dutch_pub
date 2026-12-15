@@ -5,7 +5,7 @@ import { friendStatus, sortFriends } from '@/features/friends/hooks/useFriends';
 import friendsReducer, { clearFriends, clearInviteAfterCreate, createRequestHandled, createTableFor, openFriends, setFriendOnline, setFriends } from '@/store/friendsSlice';
 
 import { RoomCard } from '../RoomCard';
-import { deriveRooms, isRoomVisible, roomPermissions, type RoomPermissions } from '../hooks/useRooms';
+import { deriveRooms, isRoomVisible, roomPermissions, type RoomPermissions } from '../logic/rooms';
 
 const room = (extra: Partial<TRoom> = {}): TRoom => ({
     name: 'Pub',

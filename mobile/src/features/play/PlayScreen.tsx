@@ -7,7 +7,7 @@ import { FriendsBar, InviteSheet } from '@/features/friends';
 import { Button, Screen } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, createRequestHandled, openFriends } from '@/store/friendsSlice';
-import { CreateRoomModal, GuestJoinForm, RoomCard, RoomSettingsSheet, roomSettingsOf, isInvited, isRoomVisible, useRooms, type NewRoom } from '@/features/rooms';
+import { CreateRoomModal, GuestJoinForm, RoomCard, RoomSettingsSheet, roomSettingsOf, isInvited, isRoomVisible, useRooms, useShareInviteLink, type NewRoom } from '@/features/rooms';
 
 type RoomItem = { id: number; room: TRoom };
 
@@ -56,10 +56,10 @@ export default function PlayScreen() {
         updateRoomSlots,
         inviteToRoom,
         withdrawInvite,
-        shareInviteLink,
         declineInvite,
         refresh,
     } = useRooms();
+    const shareInviteLink = useShareInviteLink();
     const registered = !!user && !user.isGuest;
     const dispatch = useAppDispatch();
     const createRequested = useAppSelector(state => state.friends.createRequested);

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { normalizeRoomSettings, type RoomSettings } from '@dutch-pub/shared';
 
 import { useAppSelector } from '@/store';
-import { deriveRooms } from './useRooms';
+import { deriveRooms } from '../logic/rooms';
 
 /**
  * A room's settings as sent by the server, valid and complete (`normalizeRoomSettings`). A room from an
