@@ -24,3 +24,5 @@ export function useChatUnread(allMessages: ChatMessage[]) {
     };
     return { messages, chatOpen, unread, toggleChat };
 }
+
+export type ChatUnread = ReturnType<typeof useChatUnread>;

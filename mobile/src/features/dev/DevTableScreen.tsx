@@ -167,13 +167,15 @@ export default function TablePreview() {
                 chosenCardBack={myBack}
                 onLayCard={layCard}
                 tableSeed={tableSeed}
-                messages={messages}
-                onSendMessage={message => {
-                    setMessages(list => [...list, { id: list.length + 1, senderName: 'test', message, time: '17:11' }]);
-                    return true;
+                chat={{
+                    messages,
+                    onSend: message => {
+                        setMessages(list => [...list, { id: list.length + 1, senderName: 'test', message, time: '17:11' }]);
+                        return true;
+                    },
+                    canSend: true,
                 }}
                 onSendEmote={(emote) => showEmote({ username: 'test', emote })}
-                canSendMessage
                 cardSettings={{ showCardPowers, cardBack }}
                 onStopGame={() => router.back()}
                 botSpeed={botSpeed}

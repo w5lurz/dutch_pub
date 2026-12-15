@@ -37,3 +37,5 @@ export function useFaceUpChoice({ game, faceUpChoice, onPickUp, openFaceUpChoice
     };
     return { choiceKey, faceUpSheet, tapPile, closeFaceUpSheet, pickFaceUp };
 }
+
+export type FaceUpChoice = ReturnType<typeof useFaceUpChoice>;

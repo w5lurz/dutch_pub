@@ -104,14 +104,16 @@ export default function GameScreen() {
                 cardSettings={roomSettings}
                 onLayCard={layCard}
                 onCallPlayer={callPlayer}
-                messages={messages}
-                onSendMessage={sendMessage}
-                onReportPlayer={reportPlayer}
-                // Met at the table: add them as a friend from their chat message.
-                chatPlayerActions={name => <AddFriendButton username={name} />}
-                guestChat={isGuest}
+                chat={{
+                    messages,
+                    onSend: sendMessage,
+                    onReport: reportPlayer,
+                    // Met at the table: add them as a friend from their chat message.
+                    playerActions: name => <AddFriendButton username={name} />,
+                    guest: isGuest,
+                    canSend,
+                }}
                 onSendEmote={sendEmote}
-                canSendMessage={canSend}
                 onStopGame={canStop ? stopGame : undefined}
                 // The owner of a table with bots: their speed in the table menu.
                 botSpeed={roomSettings.botSpeed}

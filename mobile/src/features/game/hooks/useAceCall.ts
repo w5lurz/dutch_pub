@@ -50,3 +50,5 @@ export function useAceCall({ game, username, active, swapPhase, others, cardRule
     };
     return { aceCall: !!aceCall, layCard, callAce, cancelAceCall, blindAceCall, callFromBlindAce };
 }
+
+export type AceCall = ReturnType<typeof useAceCall>;
