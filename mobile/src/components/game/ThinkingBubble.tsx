@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
-import type { Game } from '@dutch-pub/shared';
+import { canAct, type Game } from '@dutch-pub/shared';
 
 import { measure, type Rect, type ViewRef } from './CardDrag';
 
@@ -11,7 +11,7 @@ import { measure, type Rect, type ViewRef } from './CardDrag';
  * with no missed blind card or pick-up being shown (nobody moves then) and nobody has won.
  */
 export function thinkingBot(game: Game, bots: readonly string[] | undefined, winner?: string | null): string | null {
-    if (!bots?.length || winner || game.phase === 'swap' || game.blindMiss || game.pickedUp) return null;
+    if (!bots?.length || winner || !canAct(game)) return null;
     const onTurn = Object.entries(game.opponents).find(([, opponent]) => opponent.active)?.[0];
     return onTurn && bots.includes(onTurn) ? onTurn : null;
 }

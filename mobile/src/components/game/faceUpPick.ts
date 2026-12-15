@@ -1,4 +1,4 @@
-import { faceUpGroups, takesFaceUp, type CardRules, type Cards, type Game } from '@dutch-pub/shared';
+import { canAct, faceUpGroups, takesFaceUp, type CardRules, type Cards, type Game } from '@dutch-pub/shared';
 
 import i18n from '@/i18n';
 import { cardName } from '@/i18n/cards';
@@ -10,7 +10,7 @@ import { cardName } from '@/i18n/cards';
  * card left (the server takes it), or a server that doesn't take face-up cards along (`faceUpPickUp`).
  */
 export function faceUpChoice(game: Game, rules: CardRules = {}): Cards[] | null {
-    if (!game.faceUpPickUp || !game.active || game.phase === 'swap' || game.blindMiss || game.pickedUp || game.callPick) return null;
+    if (!game.faceUpPickUp || !game.active || !canAct(game) || game.callPick) return null;
     if (game.userCards.tableFlipped.length < 2 || !takesFaceUp(game.userCards, game.laidCards, rules)) return null;
     return faceUpGroups(game.userCards.tableFlipped);
 }

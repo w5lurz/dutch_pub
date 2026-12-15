@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { haptic } from '@/lib/haptics';
-import { canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
+import { canAct, canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
 
 import { addOnValue } from '@/components/game/addOn';
 import { pileDrawSignature } from '@/components/game/autoDraw';
@@ -50,6 +50,8 @@ export function useGameActions() {
     const laidCards = game.laidCards;
     // Out of turn: more of the card you just laid (until the next player moves).
     const addOn = addOnValue(game, username);
+    // The table takes moves at all now (`canAct`: not while swapping, nor while a missed blind card or a pick-up is shown).
+    const mayAct = canAct(game);
     // The room's house rules that change which cards fit.
     const { nineOnMagic, pickUp } = useRoomSettings();
     const manualPickUp = pickUp === 'manual';
@@ -63,7 +65,7 @@ export function useGameActions() {
                 return false;
             }
             // A missed blind card is being shown, or everyone is seeing who picked up the pile: no moves.
-            if (game.blindMiss || game.pickedUp) return false;
+            if (!mayAct) return false;
             // Several cards laid together: all of the same value, the first must fit the pile.
             const several = Array.isArray(card) ? card : null;
             const first = several ? several[0] : (card as TCard | number);
@@ -98,7 +100,7 @@ export function useGameActions() {
             haptic('light');
             return true;
         },
-        [active, addOn, laidCards, roomId, username, socket, dispatch, game.phase, game.blindMiss, game.pickedUp, cardRules],
+        [active, addOn, laidCards, roomId, username, socket, dispatch, game.phase, mayAct, cardRules],
     );
 
     // Your face-down card was an Ace: whom it calls (none: the next player). Only while the server waits for it.

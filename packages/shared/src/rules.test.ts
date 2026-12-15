@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canLayCard, cardStrength, checkFaceUpPick, defaultFaceUpPick, faceUpGroups, hasAnyPlayableCard, isCallNext, isReverse, takesFaceUp } from './rules';
+import { canAct, canLayCard, cardStrength, checkFaceUpPick, defaultFaceUpPick, faceUpGroups, hasAnyPlayableCard, isCallNext, isReverse, takesFaceUp } from './rules';
 import type { Cards, TCard, UserCards } from './types';
 
 // One suit of the deck as the server deals it (suit doesn't affect the rules).
@@ -211,5 +211,28 @@ describe('taking face-up cards along with the pile', () => {
         }
         // Two decks: two identical Queens face up, both may go.
         expect(checkFaceUpPick([q('hearts'), q('hearts')], [q('hearts'), q('hearts')])).toHaveLength(2);
+    });
+});
+
+describe('canAct', () => {
+    const card: TCard = { name: '7', value: 7, color: 'hearts' };
+
+    it('lets players act while the cards are played', () => {
+        expect(canAct({ phase: 'play' })).toBe(true);
+        // Older servers send no phase: that is the play phase.
+        expect(canAct({})).toBe(true);
+        expect(canAct({ phase: 'play', blindMiss: null, pickedUp: null })).toBe(true);
+    });
+
+    it('stops them in the swap phase', () => {
+        expect(canAct({ phase: 'swap' })).toBe(false);
+    });
+
+    it('stops them while a missed blind card is shown', () => {
+        expect(canAct({ phase: 'play', blindMiss: { username: 'Julcsi', card } })).toBe(false);
+    });
+
+    it('stops them in the pause after a pick-up', () => {
+        expect(canAct({ phase: 'play', pickedUp: { username: 'Julcsi', count: 3 } })).toBe(false);
     });
 });

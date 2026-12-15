@@ -1,5 +1,5 @@
 import { SPECIAL_CARDS } from './cards';
-import type { Cards, RoomSettings, TCard, UserCards } from './types';
+import type { Cards, Game, RoomSettings, TCard, UserCards } from './types';
 
 // Special cards (`SPECIAL_CARDS` in cards.ts):
 //   2  "Start Over" (magic) - the next card can be anything >= 2
@@ -142,4 +142,14 @@ export function checkFaceUpPick(tableFlipped: Cards, chosen: unknown): Cards | n
         own.push(pool.splice(i, 1)[0]);
     }
     return own.every(card => card.value === own[0].value) ? own : null;
+}
+
+/**
+ * Whether the table takes moves now at all: not in the swap phase, not while a missed blind card
+ * is shown (`blindMiss`), nor in the pause after a pick-up (`pickedUp`). The server refuses moves
+ * then, so the app neither sends them nor offers a pick-up or a choice that would be refused.
+ * Whose turn it is, and an Ace's call still being chosen (`callPick`), are up to the caller.
+ */
+export function canAct(game: Pick<Game, 'phase' | 'blindMiss' | 'pickedUp'>): boolean {
+    return game.phase !== 'swap' && !game.blindMiss && !game.pickedUp;
 }
