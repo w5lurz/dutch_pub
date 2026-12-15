@@ -2,8 +2,8 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppLogo } from '@/components/icons';
-import { Screen } from '@/components/ui';
-import { AboutSection, CardsSection, HowTheGameWorksSection, SectionHeading, Title, WelcomeActions } from '@/components/welcome';
+import { Screen, SectionHeading, Title } from '@/components/ui';
+import { AboutSection, CardsSection, HowTheGameWorksSection, WelcomeActions } from '@/features/welcome';
 
 /** Home tab: about the game, how it works, and the card rules. */
 export default function HomeScreen() {
