@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BackHandler, Pressable, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import i18n from '@/i18n';
 
-import { AddFriendButton } from '@/components/friends';
+import i18n from '@/i18n';
+import { AddFriendButton } from '@/features/friends';
 import { GameTable, TableThemeProvider, useAnyOrientationWhileFocused } from '@/components/game';
 import { useGameActions } from '@/hooks/useGameActions';
 import { useRoomSettings } from '@/hooks/useRoomSettings';

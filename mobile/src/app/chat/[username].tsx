@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, NO_LINKS, stickerOf, stickerText, type DirectMessage, type Emote } from '@dutch-pub/shared';
 
 import { ChatRulesSheet, ChatSticker, EmojiRow } from '@/components/chat';
-import { FriendMenu } from '@/components/friends/FriendMenu';
+import { FriendMenu } from '@/features/friends';
 import Toast from '@/components/Toast';
 import { Avatar, Button, IconButton, KeyboardSpacer, Screen, ScreenHeader, TextField, useBottomBarPadding } from '@/components/ui';
 import i18n, { serverMessage } from '@/i18n';

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { PlayerSheet } from '@/components/friends';
+import { PlayerSheet } from '@/features/friends';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useAppSelector } from '@/store';

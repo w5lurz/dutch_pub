@@ -4,13 +4,13 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { BottomSheet, Button, IconButton, TextField } from '@/components/ui';
-import { useFriends } from '@/hooks/useFriends';
-import { usePlayerSearch } from '@/hooks/usePlayerSearch';
 import { isInvited, useRooms } from '@/hooks/useRooms';
 import { useAppDispatch } from '@/store';
 import { chatFromFriends, createTableFor } from '@/store/friendsSlice';
 import { showToast } from '@/lib/toast';
 
+import { useFriends } from './useFriends';
+import { usePlayerSearch } from './usePlayerSearch';
 import { FriendMenu } from './FriendMenu';
 import { FriendRow, FriendSection, StatusText } from './FriendRow';
 import { PlayerSuggestions } from './PlayerSuggestions';

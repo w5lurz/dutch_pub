@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui';
-import { useFriends } from '@/hooks/useFriends';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { showToast } from '@/lib/toast';
+
+import { useFriends } from './useFriends';
 
 /** Names that are no account to add: bots, and deleted accounts on the leaderboard. */
 const notAPlayer = (username: string) => username.startsWith('🤖 ') || username === '[deleted]';

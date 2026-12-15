@@ -2,7 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar, ChevronIcon } from '@/components/ui';
-import { useFriends } from '@/hooks/useFriends';
+
+import { useFriends } from './useFriends';
 
 /** At most this many avatars of friends who are around. */
 const SHOWN = 5;

@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TRoom, TRooms } from '@dutch-pub/shared';
 
-import { FriendsBar, InviteSheet } from '@/components/friends';
+import { FriendsBar, InviteSheet } from '@/features/friends';
 import { CreateRoomModal } from '@/components/rooms/CreateRoomModal';
 import { GuestJoinForm } from '@/components/rooms/GuestJoinForm';
 import { RoomCard } from '@/components/rooms/RoomCard';

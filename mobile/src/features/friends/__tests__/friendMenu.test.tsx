@@ -66,7 +66,7 @@ describe('emojis in the chat', () => {
 
 describe('muted friends and the friends sheet', () => {
     it("muted friends' messages don't count in the badges", () => {
-        const { unreadCount } = jest.requireActual('@/hooks/useFriends');
+        const { unreadCount } = jest.requireActual('../useFriends');
         expect(
             unreadCount([
                 { username: 'Julcsi', avatar: null, online: true, unread: 2 },

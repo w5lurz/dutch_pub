@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { TRoom } from '@dutch-pub/shared';
 
 import { BottomSheet, Button } from '@/components/ui';
-import { useFriends } from '@/hooks/useFriends';
 import { isInvited, isPrivate } from '@/hooks/useRooms';
 
+import { useFriends } from './useFriends';
 import { FriendRow, StatusText } from './FriendRow';
 
 export type InviteSheetProps = {

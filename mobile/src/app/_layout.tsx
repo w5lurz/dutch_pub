@@ -12,14 +12,13 @@ import { Provider } from 'react-redux';
 
 import ConnectionBanner from '@/components/ConnectionBanner';
 import { WarningSheet } from '@/components/chat';
-import { InvitedSheet } from '@/components/friends';
+import { InvitedSheet, InviteLinks } from '@/features/friends';
 import { lockPortrait } from '@/components/game/orientation';
 import Toast from '@/components/Toast';
 import UpdateRequired from '@/components/UpdateRequired';
 import { useSession } from '@/features/auth';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';
-import { InviteLinks } from '@/providers/InviteLinks';
 import { LooksSync, initLooks } from '@/features/looks';
 import { NotificationTaps } from '@/providers/NotificationTaps';
 import { HEADER_COLOR, navigationTheme, useTheme } from '@/lib/theme';

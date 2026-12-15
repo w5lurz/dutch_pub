@@ -5,12 +5,11 @@ import { Platform, useWindowDimensions, View, type ColorValue } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { FriendsHost } from '@/components/friends';
+import { FriendsHost, unreadCount } from '@/features/friends';
 import { LooksButton } from '@/features/looks';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { DESKTOP_WIDTH, HEADER_COLOR, useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { unreadCount } from '@/hooks/useFriends';
 import { openFriends } from '@/store/friendsSlice';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];

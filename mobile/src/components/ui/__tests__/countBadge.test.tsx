@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { FriendRow } from '@/components/friends/FriendRow';
+import { FriendRow } from '@/features/friends/FriendRow';
 
 import { CountBadge } from '../CountBadge';
 

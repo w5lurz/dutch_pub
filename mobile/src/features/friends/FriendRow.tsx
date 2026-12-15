@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Avatar, CountBadge } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
-import type { FriendStatus } from '@/hooks/useFriends';
+
+import type { FriendStatus } from './useFriends';
 
 const DOT: Record<FriendStatus, string> = {
     online: 'bg-green-500',
