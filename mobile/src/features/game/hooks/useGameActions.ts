@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { canAct, canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { canAct, type BotSpeed, type Cards, type TCard } from '@dutch-pub/shared';
 
 import { haptic } from '@/lib/haptics';
 import { useRoomSettings } from '@/features/rooms';
@@ -12,16 +12,15 @@ import { showToast } from '@/lib/toast';
 import { addOnValue } from '../logic/addOn';
 import { pileDrawSignature } from '../logic/autoDraw';
 import { faceUpChoice } from '../logic/faceUpPick';
-
-/** Minimum time between two chat messages. */
-export const CHAT_COOLDOWN_MS = 3000;
-/** The server takes one emotion per 2 seconds per player (more often is ignored there). */
-export const EMOTE_COOLDOWN_MS = 2000;
+import { checkLay, LAY_REFUSAL_TOAST } from '../logic/layCheck';
+import { useReportPlayer } from './useReportPlayer';
+import { useSendEmote } from './useSendEmote';
+import { useTableChat } from './useTableChat';
 
 /**
  * The player's moves in the running game (`user.inGame` is the room id):
  * - `layCard(card, cardIndex, touchable)`: `card` is a hand / face-up card, several of them
- *   of the same value (laid together), or the index of a face-down card. Checked locally first (turn, `touchable`, `canLayCard`); the server
+ *   of the same value (laid together), or the index of a face-down card. Checked locally first (`checkLay`: turn, `touchable`, `canLayCard`); the server
  *   validates again and answers `lay-card-rejected` (toasted by GameSync). Returns whether
  *   the card was sent (false: refused locally, with a toast).
  * - `callPlayer(call?)`: your Ace turned up from a face-down card (`game.callPick`) calls `call`
@@ -31,8 +30,9 @@ export const EMOTE_COOLDOWN_MS = 2000;
  *   (a tap on the pile) emits it. With an empty hand and no face-up card that fits, you first choose
  *   which face-up cards go along (`faceUpChoice`, the groups to choose from; `openFaceUpChoice`: show
  *   the choice without a tap, on a table that picks up at once); `pickUpPile(faceUp)` sends it.
- * - `sendMessage(text)` with a 3 s cooldown (`canSend`).
- * - `sendEmote(emote)`: an emotion above your name for everyone (one per 2 s).
+ * - `sendMessage(text)` with a 3 s cooldown (`canSend`), from `useTableChat`.
+ * - `sendEmote(emote)`: an emotion above your name for everyone (one per 2 s), from `useSendEmote`.
+ * - `reportPlayer(player, reason, note?)`: reports a player of the table's chat, from `useReportPlayer`.
  * - `stopGame()`: the room owner ends the game for everyone (`canStop`: you own the room).
  * - `setBotSpeed(speed)`: the room owner sets the bots' speed (`canSetBotSpeed`: you own the room, bots sit at it).
  * - Swap phase: `swapCards(hand, faceUp)` trades a hand card with a face-up card, `setReady()`
@@ -61,35 +61,17 @@ export function useGameActions() {
     const layCard = useCallback(
         (card: TCard | number | Cards, cardIndex: number, touchable = true, call?: string): boolean => {
             if (roomId === undefined) return false;
-            if (game.phase === 'swap') {
-                showToast(dispatch, 'info', i18n.t('server.swapFirst'));
+            const check = checkLay({ card, phase: game.phase, mayAct, active, addOn, touchable, laidCards, rules: cardRules });
+            if (!check.ok) {
+                const toast = LAY_REFUSAL_TOAST[check.refusal];
+                if (toast) showToast(dispatch, toast.type, i18n.t(toast.key));
+                if (check.refusal === 'cannotLay') {
+                    haptic('error');
+                    playSound('invalid');
+                }
                 return false;
             }
-            // A missed blind card is being shown, or everyone is seeing who picked up the pile: no moves.
-            if (!mayAct) return false;
-            // Several cards laid together: all of the same value, the first must fit the pile.
-            const several = Array.isArray(card) ? card : null;
-            const first = several ? several[0] : (card as TCard | number);
-            if (several && (several.length === 0 || several.some(other => other.value !== several[0].value))) {
-                showToast(dispatch, 'warning', i18n.t('server.sameValue'));
-                return false;
-            }
-            // Out of turn, only more of the card you just laid (`addOnValue`): they fit whatever the pile's rules.
-            const adding = !active && addOn !== null && typeof first === 'object' && (several ?? [first]).every((own) => own.value === addOn);
-            if (!active && !adding) {
-                showToast(dispatch, 'warning', i18n.t('game.toast.notYourTurnYet'));
-                return false;
-            }
-            if (!touchable) {
-                showToast(dispatch, 'warning', i18n.t('game.toast.cannotPlace'));
-                return false;
-            }
-            if (!adding && (first === undefined || !canLayCard(first, laidCards, cardRules))) {
-                showToast(dispatch, 'sad', i18n.t('server.cannotLay'));
-                haptic('error');
-                playSound('invalid');
-                return false;
-            }
+            const { first, several } = check;
             socket.emit('lay-card', {
                 card: first,
                 ...(several && several.length > 1 ? { cards: several } : {}),
@@ -159,40 +141,9 @@ export function useGameActions() {
     // answers is ignored by `drawPile`).
     const mustPickUp = (manualPickUp || !!faceUpGroups) && drawSignature !== null;
 
-    // Chat cooldown.
-    const [canSend, setCanSend] = useState(true);
-    const cooldownTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(() => () => clearTimeout(cooldownTimer.current), []);
-
-    const sendMessage = useCallback(
-        (text: string): boolean => {
-            const message = text.trim();
-            if (!message || !canSend || roomId === undefined) return false;
-            socket.emit('send-message', { roomId, username, message });
-            setCanSend(false);
-            clearTimeout(cooldownTimer.current);
-            cooldownTimer.current = setTimeout(() => setCanSend(true), CHAT_COOLDOWN_MS);
-            return true;
-        },
-        [canSend, roomId, username, socket],
-    );
-
-    // Reporting a player of the table's chat (the server keeps its latest messages with it).
-    const reportPlayer = useCallback(
-        (player: string, reason: ReportReason, note?: string) => socket.emit('report-player', { username: player, context: 'game', reason, ...(note && { note }) }),
-        [socket],
-    );
-
-    // Emotions (a bubble above your name on every phone at the table). Too soon again does nothing.
-    const lastEmote = useRef(0);
-    const sendEmote = useCallback(
-        (emote: Emote) => {
-            if (roomId === undefined || Date.now() - lastEmote.current < EMOTE_COOLDOWN_MS) return;
-            lastEmote.current = Date.now();
-            socket.emit('send-emote', { roomId, username, emote });
-        },
-        [roomId, username, socket],
-    );
+    const { sendMessage, canSend } = useTableChat();
+    const reportPlayer = useReportPlayer();
+    const sendEmote = useSendEmote();
 
     // Stopping the game: only the room's owner (the server checks again). Everyone then gets
     // `game-stopped` (GameSync), which ends the game on every device.
