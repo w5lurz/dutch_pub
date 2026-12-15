@@ -8,6 +8,7 @@ export { CountBadge, type CountBadgeProps } from './CountBadge';
 export { HomeLink, type HomeLinkProps } from './HomeLink';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';
 export { KeyboardSpacer, useBottomBarPadding, type KeyboardSpacerProps } from './KeyboardSpacer';
+export { Pill, type PillColors, type PillProps } from './Pill';
 export { ReportSheet, type ReportSheetProps } from './ReportSheet';
 export { Rotated } from './Rotated';
 export { Screen, type ScreenProps } from './Screen';
