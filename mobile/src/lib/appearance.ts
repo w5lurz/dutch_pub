@@ -1,8 +1,7 @@
-import { useSyncExternalStore } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 import { colorScheme as nativewindColorScheme } from 'nativewind';
 
-import { getDeviceSettingSync, setDeviceSetting } from './deviceSettings';
+import { createSettingStore, oneOf } from './settingStore';
 
 // The app's appearance (Account tab, this device only): follow the phone (`system`, the
 // default and the behaviour before the setting existed), or always light / dark.
@@ -24,11 +23,9 @@ import { getDeviceSettingSync, setDeviceSetting } from './deviceSettings';
 
 export type AppearanceChoice = 'system' | 'light' | 'dark';
 
-const SETTING = 'appearance';
 const isChoice = (value: unknown): value is AppearanceChoice => value === 'system' || value === 'light' || value === 'dark';
 
-let choice: AppearanceChoice = 'system';
-const listeners = new Set<() => void>();
+const appearance = createSettingStore('appearance', 'system', oneOf(isChoice));
 
 /**
  * NativeWind caches the phone's colour scheme and updates it from Appearance's change event,
@@ -71,29 +68,20 @@ function apply(next: AppearanceChoice) {
  * it is `system`, so the app starts exactly as before the setting existed.
  */
 export function initAppearance(): void {
-    const saved = getDeviceSettingSync(SETTING);
-    choice = isChoice(saved) ? saved : 'system';
+    appearance.initSync();
+    const choice = appearance.get();
     if (choice !== 'system') apply(choice);
 }
 
 /** Picks the app's appearance on this device (remembered); applies at once everywhere. */
 export function setAppearance(next: AppearanceChoice): void {
-    if (next === choice) return;
-    choice = next;
+    if (next === appearance.get()) return;
     apply(next);
-    void setDeviceSetting(SETTING, next);
-    listeners.forEach(listener => listener());
+    appearance.set(next);
 }
-
-const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-};
 
 /** The appearance setting (re-renders when it changes). */
-export function useAppearance(): AppearanceChoice {
-    return useSyncExternalStore(subscribe, () => choice);
-}
+export const useAppearance = appearance.use;
 
 /** Light or dark for a setting, given the phone's own colour scheme. */
 export function colorSchemeFor(setting: AppearanceChoice, systemScheme: string | null | undefined): 'light' | 'dark' {
