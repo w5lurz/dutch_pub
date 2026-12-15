@@ -15,7 +15,8 @@ import { AWAY_OPACITY, BADGE_ROOM, SEAT_SIZES } from './seatConstants';
 import { SeatAvatar } from './SeatAvatar';
 import { SEAT_LAYOUTS, type SeatLayoutKind } from './seatLayouts';
 import { AwayTag, CalledTag } from './SeatTags';
-import { stackOffset, TableStacks, tableSpots, useTableStacksWidth } from '../hand/TableStacks';
+import { stackOffset, TableStacks, tableSpots } from '../hand/TableStacks';
+import { useTableStacksWidth } from '../hooks/useTableStacksWidth';
 import { useTableTheme } from '../theme/tableTheme';
 import { TurnCountdown } from '../hud/TurnCountdown';
 

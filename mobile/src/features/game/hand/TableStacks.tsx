@@ -39,12 +39,6 @@ export function stackOffset(cardWidth: number): number {
     return Math.max(3, Math.round(cardWidth * 0.125));
 }
 
-/** Width of `count` stacks of `size` in a row. */
-export function useTableStacksWidth(size: CardSize, count = 3): number {
-    const { width } = useCardSize(size);
-    return count * (width + stackOffset(width)) + Math.max(0, count - 1) * CARD_GAP;
-}
-
 type TableStacksProps = {
     faceUp: Cards;
     faceDownCount: number;

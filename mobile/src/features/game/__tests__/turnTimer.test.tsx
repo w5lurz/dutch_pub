@@ -6,7 +6,8 @@ import { RoomSettingsFields } from '@/features/rooms/RoomSettingsFields';
 import { Seat } from '../seats/Seat';
 import { BADGE_ROOM } from '../seats/seatConstants';
 import { SwapPanel } from '../hud/SwapPanel';
-import { TurnCountdown, useTurnSecondsLeft } from '../hud/TurnCountdown';
+import { TurnCountdown } from '../hud/TurnCountdown';
+import { useTurnSecondsLeft } from '../hooks/useTurnSecondsLeft';
 
 describe('useTurnSecondsLeft', () => {
     beforeEach(() => jest.useFakeTimers());
