@@ -9,7 +9,6 @@ import i18n from '@/i18n';
 import type en from '@/i18n/locales/en';
 
 import { BOT_SPEED_LABEL_KEYS } from './logic/botSpeed';
-import type { RoomVisibility } from './logic/rooms';
 
 type SettingKey = keyof RoomSettings;
 type BooleanSettingKey = { [K in SettingKey]: RoomSettings[K] extends boolean ? K : never }[SettingKey];
@@ -18,7 +17,7 @@ type ChoiceSettingKey = { [K in SettingKey]: RoomSettings[K] extends string | nu
 /** A text of the room settings (`roomSettings.*` in src/i18n/locales). */
 type TextKey = keyof (typeof en)['roomSettings'];
 /** An option with the key of its label instead of the label (translated when shown). */
-type Option<T extends string | number> = Omit<SegmentedOption<T>, 'label'> & { label: TextKey };
+export type Option<T extends string | number> = Omit<SegmentedOption<T>, 'label'> & { label: TextKey };
 
 /** Settings are shown in groups: how the cards look, the bots (only with bots at the table), and the house rules. */
 type Group = 'look' | 'bots' | 'rules';
@@ -34,25 +33,13 @@ type ChoiceField<K extends ChoiceSettingKey = ChoiceSettingKey> = {
 export type RoomSettingField = SwitchField | ChoiceField;
 
 const text = (key: TextKey) => i18n.t(`roomSettings.${key}`);
-const translated = <T extends string | number>(options: readonly Option<T>[]): SegmentedOption<T>[] => options.map(option => ({ ...option, label: text(option.label) }));
+export const translated = <T extends string | number>(options: readonly Option<T>[]): SegmentedOption<T>[] => options.map(option => ({ ...option, label: text(option.label) }));
 
 /** The card back colours as shown in the swatches (the red and blue of the card back art). */
 const CARD_BACK_OPTIONS: ChoiceField<'cardBack'>['options'] = [
     { value: 'red', label: 'red', swatch: '#b91c1c' },
     { value: 'blue', label: 'blue', swatch: '#1d4ed8' },
 ];
-
-/** Who can join a room: guests can't join private rooms. */
-const VISIBILITY_OPTIONS: readonly Option<RoomVisibility>[] = [
-    { label: 'private', value: 'private' },
-    { label: 'public', value: 'public' },
-];
-
-/** The visibility choices in the app's language. */
-export function useVisibilityOptions(): SegmentedOption<RoomVisibility>[] {
-    useTranslation();
-    return translated(VISIBILITY_OPTIONS);
-}
 
 /** Seconds per turn before it is skipped (0: no timer). */
 const TURN_TIMER_OPTIONS: ChoiceField<'turnTimer'>['options'] = [

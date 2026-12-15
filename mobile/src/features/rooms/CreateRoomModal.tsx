@@ -6,7 +6,8 @@ import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '@dutch-pub/shared';
 import { BottomSheet, Button, SegmentedControl, TextField } from '@/components/ui';
 
 import type { NewRoom, RoomVisibility } from './logic/rooms';
-import { RoomSettingsFields, useVisibilityOptions } from './RoomSettingsFields';
+import { useVisibilityOptions } from './hooks/useVisibilityOptions';
+import { RoomSettingsFields } from './RoomSettingsFields';
 
 /** A table seats 2 to 8 players (the server checks the same). */
 const SLOT_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ label: String(value), value }));

@@ -6,7 +6,8 @@ import type { RoomSettings } from '@dutch-pub/shared';
 import { BottomSheet, Button, ChoiceRow } from '@/components/ui';
 
 import type { RoomVisibility } from './logic/rooms';
-import { ReadOnlySetting, RoomSettingsFields, useVisibilityOptions } from './RoomSettingsFields';
+import { useVisibilityOptions } from './hooks/useVisibilityOptions';
+import { ReadOnlySetting, RoomSettingsFields } from './RoomSettingsFields';
 
 /** How long a toggle shows its new value while waiting for the server's broadcast. */
 const PENDING_TIMEOUT_MS = 3000;
