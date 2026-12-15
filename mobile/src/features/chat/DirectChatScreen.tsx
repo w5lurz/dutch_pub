@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Text, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -9,15 +9,13 @@ import Toast from '@/components/shell/Toast';
 import { Button, IconButton, Screen, ScreenHeader } from '@/components/ui';
 import i18n from '@/i18n';
 import { DESKTOP_WIDTH } from '@/lib/theme';
-import { useSocket } from '@/providers/SocketProvider';
-import { useAppDispatch, useAppSelector } from '@/store';
-import { setOpenChat } from '@/store/dmSlice';
-import { chatClosed, clearUnread } from '@/store/friendsSlice';
+import { useAppSelector } from '@/store';
 
 import { ChatRulesSheet } from './ChatRulesSheet';
 import { ChatShell } from './ChatShell';
 import { chatRulesAccepted } from './chatRules';
 import { MessageBubble } from './MessageBubble';
+import { useDirectMessages } from './hooks/useDirectMessages';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/play'));
 
@@ -44,38 +42,18 @@ export default function ChatScreen() {
     const { t } = useTranslation();
     const { username: param } = useLocalSearchParams<{ username: string }>();
     const name = typeof param === 'string' ? param : '';
-    const { socket, connected } = useSocket();
-    const dispatch = useAppDispatch();
+    const { thread, messages, connected, sendMessage, loadEarlier } = useDirectMessages(name);
     const me = useAppSelector(state => state.user?.username);
     const myAvatar = useAppSelector(state => state.user?.avatar);
     const registered = useAppSelector(state => !!state.user && !state.user.isGuest);
     const friend = useAppSelector(state => state.friends.friends.find(each => each.username === name));
     const isFriend = !!friend;
-    const thread = useAppSelector(state => state.dm.threads[name]);
     const [text, setText] = useState('');
     const [rulesOpen, setRulesOpen] = useState(false);
     // A sticker tapped before the chat rules were accepted: sent once they are.
     const [pendingSticker, setPendingSticker] = useState<Emote | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
 
-    // This chat is open: its messages count as read, now and as they come.
-    useEffect(() => {
-        dispatch(setOpenChat(name));
-        dispatch(clearUnread(name));
-        return () => {
-            dispatch(setOpenChat(null));
-            // Opened from the friends sheet: the sheet again.
-            dispatch(chatClosed());
-        };
-    }, [name, dispatch]);
-
-    useEffect(() => {
-        if (!connected || !registered || !name) return;
-        socket.emit('dm-history', { with: name });
-        socket.emit('dm-read', name);
-    }, [socket, connected, registered, name]);
-
-    const messages = useMemo(() => thread?.messages ?? [], [thread]);
     const canWrite = isFriend && connected;
     // Links can't be sent (ChatShell says so at once, under the input).
     const hasLink = containsLink(text);
@@ -89,7 +67,7 @@ export default function ChatScreen() {
             setRulesOpen(true);
             return;
         }
-        socket.emit('dm-send', { to: name, text: clean });
+        sendMessage(clean);
         setText('');
     };
 
@@ -101,12 +79,7 @@ export default function ChatScreen() {
             setRulesOpen(true);
             return;
         }
-        socket.emit('dm-send', { to: name, text: stickerText(emote) });
-    };
-
-    const loadEarlier = () => {
-        const oldest = messages[0];
-        if (oldest) socket.emit('dm-history', { with: name, before: oldest.id });
+        sendMessage(stickerText(emote));
     };
 
     return (
@@ -175,13 +148,13 @@ export default function ChatScreen() {
                     onAccept={() => {
                         setRulesOpen(false);
                         if (pendingSticker) {
-                            if (canWrite) socket.emit('dm-send', { to: name, text: stickerText(pendingSticker) });
+                            if (canWrite) sendMessage(stickerText(pendingSticker));
                             setPendingSticker(null);
                             return;
                         }
                         const clean = text.trim();
                         if (clean && canWrite) {
-                            socket.emit('dm-send', { to: name, text: clean });
+                            sendMessage(clean);
                             setText('');
                         }
                     }}
