@@ -3,11 +3,11 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BOT_SPEEDS, type RoomSettings } from '@dutch-pub/shared';
 
-import { BOT_SPEED_LABEL_KEYS } from '@/components/game/botSpeed';
 import { ChoiceRow, ExpandIcon, SettingRow, type SegmentedOption } from '@/components/ui';
 import i18n from '@/i18n';
 import type en from '@/i18n/locales/en';
 
+import { BOT_SPEED_LABEL_KEYS } from './logic/botSpeed';
 import type { RoomVisibility } from './hooks/useRooms';
 
 type SettingKey = keyof RoomSettings;

@@ -13,7 +13,7 @@ import { Provider } from 'react-redux';
 import ConnectionBanner from '@/components/ConnectionBanner';
 import { WarningSheet, initChatRules } from '@/features/chat';
 import { InvitedSheet, InviteLinks } from '@/features/friends';
-import { lockPortrait } from '@/components/game/orientation';
+import { lockPortrait } from '@/lib/orientation';
 import Toast from '@/components/Toast';
 import UpdateRequired from '@/components/UpdateRequired';
 import { useSession } from '@/features/auth';

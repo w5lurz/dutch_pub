@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { ReportSheet } from '@/features/chat';
-import { BottomSheet, Button } from '@/components/ui';
+import { BottomSheet, Button, ReportSheet } from '@/components/ui';
 import { blockPlayer } from '@/lib/blockedPlayers';
 import { useSocket } from '@/providers/SocketProvider';
 

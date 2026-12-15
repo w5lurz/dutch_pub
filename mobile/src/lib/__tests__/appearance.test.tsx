@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Appearance, Platform, Text } from 'react-native';
 
 import { AppearanceSetting } from '@/features/account/AppearanceSetting';
-import { TableThemeProvider, useLampSwitch, useTableTheme } from '@/components/game';
+import { TableThemeProvider, useLampSwitch, useTableTheme } from '@/features/game/theme/tableTheme';
 import { colorSchemeFor, initAppearance, setAppearance, useAppColorScheme } from '@/lib/appearance';
 import { getDeviceSetting, getDeviceSettingSync, setDeviceSetting } from '@/lib/deviceSettings';
 import { useTheme } from '@/lib/theme';

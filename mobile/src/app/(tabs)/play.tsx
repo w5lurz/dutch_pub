@@ -1,4 +1,4 @@
-// Route only: the screen lives in features/rooms.
-import { PlayScreen } from '@/features/rooms';
+// Route only: the screen lives in features/play.
+import { PlayScreen } from '@/features/play';
 
 export default PlayScreen;

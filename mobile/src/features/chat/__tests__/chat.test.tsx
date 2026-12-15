@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { DirectMessage } from '@dutch-pub/shared';
 
 import dmReducer, { addMessage, addPage, clearChats, setOpenChat } from '@/store/dmSlice';
+import { ReportSheet } from '@/components/ui';
 
 import { ChatModal } from '../ChatModal';
 import { acceptChatRules, chatRulesAccepted } from '../chatRules';
-import { ReportSheet } from '../ReportSheet';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/lib/deviceSettings', () => ({ getDeviceSetting: jest.fn(async () => null), setDeviceSetting: jest.fn(async () => {}) }));

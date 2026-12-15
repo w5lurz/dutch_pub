@@ -4,8 +4,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { CARD_BACK_IDS, CARD_SUITS, deckCard, isCardBackId,type CardBackId, type CardRank, type CardSuit, type TCard } from '@dutch-pub/shared';
 
 import { CardBackArt, CardFaceArt } from '@/components/cards';
-import { cardDimensions, type CardSize } from '@/components/game/cardSize';
-import { PlayingCard } from '@/components/game/PlayingCard';
+import { cardDimensions, type CardSize, PlayingCard } from '@/features/game';
 import { SegmentedControl } from '@/components/ui';
 
 /**

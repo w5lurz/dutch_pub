@@ -16,14 +16,14 @@ import {
     type TableSkinId,
     type TCard,
 } from '@dutch-pub/shared';
+
 import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
-
-import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFocused, useTableLayout } from '@/components/game';
-import { botSpeedNotice } from '@/components/game/botSpeed';
-import { faceUpChoice } from '@/components/game/faceUpPick';
+import { GameTable, summonVisitor, TableThemeProvider, useTableLayout, faceUpChoice } from '@/features/game';
+import { botSpeedNotice } from '@/features/rooms';
+import { useAnyOrientationWhileFocused } from '@/lib/orientation';
 
 /**
  * Dev-only preview of the game table with mock data (UI-PLAN.md U0): check layout and card

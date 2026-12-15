@@ -10,6 +10,8 @@ export { ExpandIcon } from './ExpandIcon';
 export { HomeLink, type HomeLinkProps } from './HomeLink';
 export { IconButton, type IconButtonProps, type IconName } from './IconButton';
 export { KeyboardSpacer, useBottomBarPadding, type KeyboardSpacerProps } from './KeyboardSpacer';
+export { ReportSheet, type ReportSheetProps } from './ReportSheet';
+export { Rotated } from './Rotated';
 export { Screen, type ScreenProps } from './Screen';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './SegmentedControl';

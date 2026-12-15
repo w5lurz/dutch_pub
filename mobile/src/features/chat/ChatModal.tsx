@@ -4,14 +4,13 @@ import { containsLink, NO_LINKS, stickerOf, stickerText, type ChatMessage, type 
 
 import i18n, { serverMessage } from '@/i18n';
 import { CloseIcon } from '@/components/icons';
-import { Avatar, BottomSheet, Button, KeyboardSpacer, Screen, TextField, useBottomBarPadding } from '@/components/ui';
+import { Avatar, BottomSheet, Button, KeyboardSpacer, ReportSheet, Screen, TextField, useBottomBarPadding } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
 import { useTheme } from '@/lib/theme';
 
 import { ChatRulesSheet } from './ChatRulesSheet';
 import { ChatSticker } from './ChatSticker';
 import { EmojiRow } from './EmojiRow';
-import { ReportSheet } from './ReportSheet';
 import { chatRulesAccepted } from './chatRules';
 
 type ChatModalProps = {
