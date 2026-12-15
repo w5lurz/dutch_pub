@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import i18n from '@/i18n';
 import { cardName } from '@/i18n/cards';
 import type { BlindMiss, Cards, PickedUp, TCard } from '@dutch-pub/shared';
@@ -39,7 +39,7 @@ function CalledBanner({ text }: { text: string }) {
     const still = useReducedMotion();
     const pulse = useSharedValue(0);
     useEffect(() => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        haptic('warning');
         if (!still) pulse.set(withRepeat(withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }), -1, true));
     }, [still, pulse]);
     const breathing = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.get() * 0.06 }] }));

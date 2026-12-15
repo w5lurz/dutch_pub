@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { chatPreview } from '@dutch-pub/shared';
 import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
 
@@ -28,10 +28,6 @@ import { setInGame } from '@/store/userSlice';
  * the app waits.
  */
 const GAME_WON_DELAY_MS = 9500;
-
-const haptic = (type: Haptics.NotificationFeedbackType) => {
-    Haptics.notificationAsync(type).catch(() => {}); // unsupported on some platforms (web)
-};
 
 /**
  * Mirrors every server event into the store, so screens only read the store and emit.
@@ -122,7 +118,7 @@ export function GameSync() {
         };
         // Who won shows in the middle of the table (`WinBanner`, from `setWinner`) until the game closes.
         const onGameWon = (winner: string, rooms: TRooms) => {
-            haptic(Haptics.NotificationFeedbackType.Success);
+            haptic('success');
             dispatch(setLastGameEnd('won'));
             dispatch(setWinner(winner));
             clearTimeout(gameWonTimer);
@@ -151,7 +147,7 @@ export function GameSync() {
                       : i18n.t('game.toast.playerStopped', { owner }),
                 reason === 'owner-left' ? 5000 : 3000,
             );
-            haptic(Haptics.NotificationFeedbackType.Warning);
+            haptic('warning');
             dispatch(setLastGameEnd('stopped'));
             dispatch(setWinner(null));
             dispatch(setRooms(rooms));
@@ -163,7 +159,7 @@ export function GameSync() {
         const onTurnTimedOut = (skipped: string) => {
             const mine = skipped === usernameRef.current;
             showToast(dispatch, mine ? 'sad' : 'info', mine ? i18n.t('game.toast.yourTimeUp') : i18n.t('game.toast.playerTimeUp', { name: skipped }));
-            if (mine) haptic(Haptics.NotificationFeedbackType.Warning);
+            if (mine) haptic('warning');
         };
         // A player's app is gone and the table skips absent players: their turn was skipped.
         const onTurnSkippedAway = (skipped: string) =>
@@ -174,7 +170,7 @@ export function GameSync() {
         const onLayCardRejected = (reason: string) => {
             showToast(dispatch, 'sad', serverMessage(reason));
             playSound('invalid');
-            haptic(Haptics.NotificationFeedbackType.Error);
+            haptic('error');
         };
         const onFriends = (list: FriendsList) => dispatch(setFriends(list));
         const onFriendOnline = (notice: { username: string; online: boolean }) => dispatch(setFriendOnline(notice));
@@ -188,7 +184,7 @@ export function GameSync() {
         const onRoomInvited = ({ roomId, from }: RoomInvite) => {
             // The invitation still shows on the table's card.
             if (inGameRef.current || isMuted(from)) return;
-            haptic(Haptics.NotificationFeedbackType.Success);
+            haptic('success');
             // A sheet that stays until answered (a toast was easy to miss).
             dispatch(promptInvite(roomId));
         };

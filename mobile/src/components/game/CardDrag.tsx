@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import type { TCard } from '@dutch-pub/shared';
 
 import { cardDimensions, type CardSize } from './cardSize';
@@ -161,7 +161,7 @@ export function CardDragProvider({ children }: { children: ReactNode }) {
                     dragging.set(true);
                     update();
                     setDragged(card);
-                    Haptics.selectionAsync().catch(() => {});
+                    haptic('selection');
                 },
             );
         },

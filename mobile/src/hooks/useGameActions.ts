@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
 
 import { addOnValue } from '@/components/game/addOn';
@@ -83,7 +83,7 @@ export function useGameActions() {
             }
             if (!adding && (first === undefined || !canLayCard(first, laidCards, cardRules))) {
                 showToast(dispatch, 'sad', i18n.t('server.cannotLay'));
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+                haptic('error');
                 playSound('invalid');
                 return false;
             }
@@ -95,7 +95,7 @@ export function useGameActions() {
                 roomId,
                 username,
             });
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            haptic('light');
             return true;
         },
         [active, addOn, laidCards, roomId, username, socket, dispatch, game.phase, game.blindMiss, game.pickedUp, cardRules],
@@ -107,7 +107,7 @@ export function useGameActions() {
         (call?: string) => {
             if (roomId === undefined || !choosingCall) return;
             socket.emit('call-player', { roomId, username, ...(call ? { call } : {}) });
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            haptic('light');
         },
         [roomId, choosingCall, username, socket],
     );
@@ -137,7 +137,7 @@ export function useGameActions() {
             // Only a real choice (a tap handler may pass its press event).
             socket.emit('draw-cards', { roomId, username, ...(Array.isArray(faceUp) && faceUp.length > 0 ? { faceUp } : {}) });
             // Everyone, you too, then sees who picked up the pile (the banner during the pause after it).
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+            haptic('warning');
         },
         [drawSignature, roomId, username, socket],
     );

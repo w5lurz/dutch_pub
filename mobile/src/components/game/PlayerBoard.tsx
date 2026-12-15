@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import i18n from '@/i18n';
 import { canLayCard, type CardRules, type Cards, type TCard, type UserCards } from '@dutch-pub/shared';
@@ -155,7 +155,7 @@ export function PlayerBoard({
     const places = spread && canSpread ? spreadHandLayout(hand.length, cardWidth, cardHeight, handRoom, HAND_LIFT) : arc.cards;
     const startSpread = () => {
         setSpread(true);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        haptic('light');
     };
 
     // Keyed by the card (plus its occurrence, in case of duplicates), not its position: the cards
