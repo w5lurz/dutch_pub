@@ -5,7 +5,7 @@ import i18n from '@/i18n';
 import { shareLink } from '@/lib/shareLink';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export type RoomVisibility = 'public' | 'private';
 
@@ -111,7 +111,7 @@ export function useRooms() {
     const derived = useMemo(() => deriveRooms(rooms, user), [rooms, user]);
 
     const toast = useCallback(
-        (id: string, message: string) => dispatch(setToast({ id, type: 'success', message, duration: 3000 })),
+        (id: string, message: string) => showToast(dispatch, 'success', message, { id }),
         [dispatch],
     );
 

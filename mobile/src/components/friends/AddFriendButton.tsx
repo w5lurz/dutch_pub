@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 /** Names that are no account to add: bots, and deleted accounts on the leaderboard. */
 const notAPlayer = (username: string) => username.startsWith('🤖 ') || username === '[deleted]';
@@ -51,7 +51,7 @@ export function AddFriendButton({ username, className = 'w-full' }: AddFriendBut
             disabled={!connected}
             onPress={() => {
                 addFriend(username);
-                dispatch(setToast({ id: `friend-request-${Date.now()}`, type: 'success', message: t('friends.toast.requestSent', { name: username }), duration: 3000 }));
+                showToast(dispatch, 'success', t('friends.toast.requestSent', { name: username }));
             }}
             accessibilityLabel={t('friends.addAsFriendLabel', { name: username })}
             className={className}

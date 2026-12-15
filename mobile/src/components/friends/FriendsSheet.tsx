@@ -9,14 +9,11 @@ import { usePlayerSearch } from '@/hooks/usePlayerSearch';
 import { isInvited, useRooms } from '@/hooks/useRooms';
 import { useAppDispatch } from '@/store';
 import { chatFromFriends, createTableFor } from '@/store/friendsSlice';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 import { FriendMenu } from './FriendMenu';
 import { FriendRow, FriendSection, StatusText } from './FriendRow';
 import { PlayerSuggestions } from './PlayerSuggestions';
-
-/** A toast (outside the component: its id needs the time). */
-const toast = (type: 'success' | 'info', message: string, duration: number) => setToast({ id: `friends-${type}-${Date.now()}`, type, message, duration });
 
 export type FriendsSheetProps = {
     visible: boolean;
@@ -48,11 +45,11 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
     const invite = (username: string) => {
         if (ownTable !== null) {
             inviteToRoom(ownTable, username);
-            dispatch(toast('success', t('friends.toast.inviteSent', { name: username }), 3000));
+            showToast(dispatch, 'success', t('friends.toast.inviteSent', { name: username }));
             return;
         }
         dispatch(createTableFor(username));
-        dispatch(toast('info', t('friends.toast.createFirst', { name: username }), 4000));
+        showToast(dispatch, 'info', t('friends.toast.createFirst', { name: username }), 4000);
         router.navigate('/play');
     };
     const [name, setName] = useState('');

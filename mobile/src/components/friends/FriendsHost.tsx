@@ -4,7 +4,7 @@ import i18n from '@/i18n';
 import { useRooms } from '@/hooks/useRooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, closeFriends } from '@/store/friendsSlice';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 import { FriendsSheet } from './FriendsSheet';
 
@@ -23,7 +23,7 @@ export function FriendsHost() {
     useEffect(() => {
         if (!inviteAfterCreate || currentRoomId === null || !currentRoom || currentRoom.owner !== user?.username || currentRoom.inGame) return;
         inviteToRoom(currentRoomId, inviteAfterCreate);
-        dispatch(setToast({ id: `invite-sent-${Date.now()}`, type: 'success', message: i18n.t('friends.toast.inviteSent', { name: inviteAfterCreate }), duration: 3000 }));
+        showToast(dispatch, 'success', i18n.t('friends.toast.inviteSent', { name: inviteAfterCreate }));
         dispatch(clearInviteAfterCreate());
     }, [inviteAfterCreate, currentRoomId, currentRoom, user, inviteToRoom, dispatch]);
 

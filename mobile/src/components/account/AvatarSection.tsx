@@ -7,7 +7,7 @@ import { Avatar, AvatarPicker, BottomSheet, Button, describeAvatar } from '@/com
 import i18n, { serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 import { setAvatar } from '@/store/userSlice';
 
 type AvatarSectionProps = {
@@ -50,7 +50,7 @@ export function AvatarSection({ user }: AvatarSectionProps) {
         }
         if (failure) {
             dispatch(setAvatar(chosen));
-            dispatch(setToast({ id: `avatar-failed-${Date.now()}`, type: 'error', message: failure, duration: 3000 }));
+            showToast(dispatch, 'error', failure);
         }
     };
 

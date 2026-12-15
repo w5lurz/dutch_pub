@@ -4,7 +4,7 @@ import i18n from '@/i18n';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { inviteLinkHandled, promptInvite } from '@/store/friendsSlice';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 /** The server's answer when the socket has no user yet (socketAuth.js): the link is tried again after the reconnect. */
 const NOT_IDENTIFIED = 'You need to log in or join as a guest first.';
@@ -47,7 +47,7 @@ export function InviteLinks() {
     // No user yet: said once per link.
     useEffect(() => {
         if (link && !username) {
-            dispatch(setToast({ id: `invite-link-login-${link.roomId}`, type: 'info', message: i18n.t('play.inviteLinkLogin'), duration: 5000 }));
+            showToast(dispatch, 'info', i18n.t('play.inviteLinkLogin'), { ms: 5000, id: `invite-link-login-${link.roomId}` });
         }
     }, [link, username, dispatch]);
 

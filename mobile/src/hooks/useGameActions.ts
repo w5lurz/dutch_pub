@@ -10,7 +10,7 @@ import i18n from '@/i18n';
 import { playSound } from '@/lib/sounds';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 /** Minimum time between two chat messages. */
 export const CHAT_COOLDOWN_MS = 3000;
@@ -59,9 +59,7 @@ export function useGameActions() {
         (card: TCard | number | Cards, cardIndex: number, touchable = true, call?: string): boolean => {
             if (roomId === undefined) return false;
             if (game.phase === 'swap') {
-                dispatch(
-                    setToast({ id: `swap-first-${Date.now()}`, type: 'info', message: i18n.t('server.swapFirst'), duration: 3000 }),
-                );
+                showToast(dispatch, 'info', i18n.t('server.swapFirst'));
                 return false;
             }
             // A missed blind card is being shown, or everyone is seeing who picked up the pile: no moves.
@@ -70,28 +68,21 @@ export function useGameActions() {
             const several = Array.isArray(card) ? card : null;
             const first = several ? several[0] : (card as TCard | number);
             if (several && (several.length === 0 || several.some(other => other.value !== several[0].value))) {
-                dispatch(
-                    setToast({
-                        id: `lay-cards-mixed-${Date.now()}`,
-                        type: 'warning',
-                        message: i18n.t('server.sameValue'),
-                        duration: 3000,
-                    }),
-                );
+                showToast(dispatch, 'warning', i18n.t('server.sameValue'));
                 return false;
             }
             // Out of turn, only more of the card you just laid (`addOnValue`): they fit whatever the pile's rules.
             const adding = !active && addOn !== null && typeof first === 'object' && (several ?? [first]).every((own) => own.value === addOn);
             if (!active && !adding) {
-                dispatch(setToast({ id: `not-your-turn-${Date.now()}`, type: 'warning', message: i18n.t('game.toast.notYourTurnYet'), duration: 3000 }));
+                showToast(dispatch, 'warning', i18n.t('game.toast.notYourTurnYet'));
                 return false;
             }
             if (!touchable) {
-                dispatch(setToast({ id: `place-card-failed-${Date.now()}`, type: 'warning', message: i18n.t('game.toast.cannotPlace'), duration: 3000 }));
+                showToast(dispatch, 'warning', i18n.t('game.toast.cannotPlace'));
                 return false;
             }
             if (!adding && (first === undefined || !canLayCard(first, laidCards, cardRules))) {
-                dispatch(setToast({ id: `lay-card-failed-${Date.now()}`, type: 'sad', message: i18n.t('server.cannotLay'), duration: 3000 }));
+                showToast(dispatch, 'sad', i18n.t('server.cannotLay'));
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
                 playSound('invalid');
                 return false;

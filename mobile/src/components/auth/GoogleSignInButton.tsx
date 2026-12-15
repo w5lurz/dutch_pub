@@ -5,7 +5,7 @@ import { GoogleIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 import { endGoogleSession, getGoogleIdToken, googleSignInAvailable, revokeGoogleAccess as revokeSignedInAccess } from '@/lib/googleSignIn';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export { endGoogleSession, googleSignInAvailable };
 
@@ -52,7 +52,7 @@ export function GoogleSignInButton({ onIdToken, label, disabled = false, loading
         if (result.status === 'ok') onIdToken(result.idToken);
         else if (result.status !== 'cancelled') {
             const message = result.status === 'playServices' ? t('google.playServices') : t('google.failed');
-            dispatch(setToast({ id: `google-failed-${Date.now()}`, type: 'error', message, duration: 4000 }));
+            showToast(dispatch, 'error', message, 4000);
         }
     };
 

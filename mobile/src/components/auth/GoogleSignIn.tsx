@@ -8,7 +8,7 @@ import { BottomSheet, Button, Checkbox, TextField, TextLink } from '@/components
 import { useSession, type GoogleResult } from '@/hooks/useSession';
 import { serverMessage } from '@/i18n';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 import { AgreePrivacy } from './AgreePrivacy';
 import { GoogleSignInButton, googleSignInAvailable } from './GoogleSignInButton';
@@ -54,8 +54,7 @@ export function GoogleSignIn({ divider }: GoogleSignInProps) {
 
     if (!googleSignInAvailable()) return null;
 
-    const toast = (type: 'success' | 'error', message: string) =>
-        dispatch(setToast({ id: `google-${type}-${Date.now()}`, type, message, duration: 3000 }));
+    const toast = (type: 'success' | 'error', message: string) => showToast(dispatch, type, message);
 
     const close = () => {
         setStep(null);

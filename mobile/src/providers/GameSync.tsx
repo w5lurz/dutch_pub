@@ -16,7 +16,8 @@ import { clearNotifications, registerForPush } from '@/lib/notifications';
 import { isBlocked } from '@/lib/blockedPlayers';
 import { clearEmotes, showEmote } from '@/lib/emotes';
 import { playSound } from '@/lib/sounds';
-import { setLastGameEnd, setToast, setWinner } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
+import { setLastGameEnd, setWinner } from '@/store/generalSlice';
 import { setRooms } from '@/store/roomsSlice';
 import { setInGame } from '@/store/userSlice';
 
@@ -140,18 +141,15 @@ export function GameSync() {
         const onGameStopped = (owner: string, rooms: TRooms, reason?: 'owner-left') => {
             clearTimeout(gameWonTimer);
             roomsAfterWin = undefined;
-            dispatch(
-                setToast({
-                    id: `game-stopped-${Date.now()}`,
-                    type: 'info',
-                    message:
-                        reason === 'owner-left'
-                            ? i18n.t('game.toast.stoppedOwnerGone', { owner })
-                            : owner === usernameRef.current
-                              ? i18n.t('game.toast.youStopped')
-                              : i18n.t('game.toast.playerStopped', { owner }),
-                    duration: reason === 'owner-left' ? 5000 : 3000,
-                }),
+            showToast(
+                dispatch,
+                'info',
+                reason === 'owner-left'
+                    ? i18n.t('game.toast.stoppedOwnerGone', { owner })
+                    : owner === usernameRef.current
+                      ? i18n.t('game.toast.youStopped')
+                      : i18n.t('game.toast.playerStopped', { owner }),
+                reason === 'owner-left' ? 5000 : 3000,
             );
             haptic(Haptics.NotificationFeedbackType.Warning);
             dispatch(setLastGameEnd('stopped'));
@@ -164,35 +162,27 @@ export function GameSync() {
         // A player ran out of time and their turn was skipped (the new turn arrives in `game-updated`).
         const onTurnTimedOut = (skipped: string) => {
             const mine = skipped === usernameRef.current;
-            dispatch(
-                setToast({
-                    id: `turn-timed-out-${Date.now()}`,
-                    type: mine ? 'sad' : 'info',
-                    message: mine ? i18n.t('game.toast.yourTimeUp') : i18n.t('game.toast.playerTimeUp', { name: skipped }),
-                    duration: 3000,
-                }),
-            );
+            showToast(dispatch, mine ? 'sad' : 'info', mine ? i18n.t('game.toast.yourTimeUp') : i18n.t('game.toast.playerTimeUp', { name: skipped }));
             if (mine) haptic(Haptics.NotificationFeedbackType.Warning);
         };
         // A player's app is gone and the table skips absent players: their turn was skipped.
         const onTurnSkippedAway = (skipped: string) =>
-            dispatch(setToast({ id: `turn-skipped-away-${Date.now()}`, type: 'info', message: i18n.t('game.toast.playerAway', { name: skipped }), duration: 3000 }));
+            showToast(dispatch, 'info', i18n.t('game.toast.playerAway', { name: skipped }));
         // The owner changed the bots' speed during the game: everyone notices the new pace (the owner sees it took).
         const onBotSpeedChanged = (speed: BotSpeed, owner?: string) =>
-            dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed, owner), duration: 3000 }));
+            showToast(dispatch, 'info', botSpeedNotice(speed, owner));
         const onLayCardRejected = (reason: string) => {
-            dispatch(setToast({ id: `lay-card-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
+            showToast(dispatch, 'sad', serverMessage(reason));
             playSound('invalid');
             haptic(Haptics.NotificationFeedbackType.Error);
         };
         const onFriends = (list: FriendsList) => dispatch(setFriends(list));
         const onFriendOnline = (notice: { username: string; online: boolean }) => dispatch(setFriendOnline(notice));
-        const notify = (id: string, type: 'info' | 'success' | 'message', message: string, duration = 4000) =>
-            dispatch(setToast({ id: `${id}-${Date.now()}`, type, message, duration }));
+        const notify = (type: 'info' | 'success' | 'message', message: string) => showToast(dispatch, type, message, 4000);
         const onFriendRequested = ({ username: name }: { username: string }) =>
-            notify('friend-requested', 'info', i18n.t('friends.toast.requested', { name }));
+            notify('info', i18n.t('friends.toast.requested', { name }));
         const onFriendAccepted = ({ username: name }: { username: string }) =>
-            notify('friend-accepted', 'success', i18n.t('friends.toast.accepted', { name }));
+            notify('success', i18n.t('friends.toast.accepted', { name }));
         /** A friend whose notifications are off: no toasts for their messages and invitations either. */
         const isMuted = (name: string) => friendsRef.current.some(friend => friend.username === name && friend.muted);
         const onRoomInvited = ({ roomId, from }: RoomInvite) => {
@@ -202,7 +192,7 @@ export function GameSync() {
             // A sheet that stays until answered (a toast was easy to miss).
             dispatch(promptInvite(roomId));
         };
-        const onInviteDeclined = ({ username: name }: { username: string }) => notify('invite-declined', 'info', i18n.t('friends.toast.declined', { name }));
+        const onInviteDeclined = ({ username: name }: { username: string }) => notify('info', i18n.t('friends.toast.declined', { name }));
         const onDirectMessage = (message: DirectMessage) => {
             const me = usernameRef.current;
             if (!me) return;
@@ -218,12 +208,12 @@ export function GameSync() {
                 // A sticker shows as its emoji.
                 const preview = chatPreview(message.text);
                 const text = preview.length > 80 ? `${preview.slice(0, 79)}…` : preview;
-                notify('dm', 'message', i18n.t('chat.newMessage', { name: message.from, text }), 4000);
+                notify('message', i18n.t('chat.newMessage', { name: message.from, text }));
             }
         };
         const onDirectPage = (page: DirectMessagePage) => dispatch(addPage(page));
         const onDirectRead = ({ with: other }: { with: string }) => dispatch(clearUnread(other));
-        const onReportReceived = () => notify('report', 'success', i18n.t('report.sent'), 4000);
+        const onReportReceived = () => notify('success', i18n.t('report.sent'));
         const onMessageSent = (messages: ChatMessage[]) => dispatch(setMessages(messages));
         // Emotions of players blocked on this phone are not shown.
         const onEmoteSent = (emote: EmoteSent) => {

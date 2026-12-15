@@ -8,7 +8,7 @@ import { GameTable, TableThemeProvider, useAnyOrientationWhileFocused } from '@/
 import { useGameActions } from '@/hooks/useGameActions';
 import { useRoomSettings } from '@/hooks/useRoomSettings';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 /**
  * The running game. Opens in portrait; while it is focused the orientation follows the device,
@@ -82,9 +82,7 @@ export default function GameScreen() {
         useCallback(() => {
             if (!running) return;
             const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-                dispatch(
-                    setToast({ id: 'game-back-blocked', type: 'info', message: i18n.t('server.cannotLeaveGame'), duration: 3000 }),
-                );
+                showToast(dispatch, 'info', i18n.t('server.cannotLeaveGame'), { id: 'game-back-blocked' });
                 return true;
             });
             return () => subscription.remove();

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, TextField } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export type GuestJoinFormProps = {
     /** Disables submit (e.g. while the socket is disconnected). */
@@ -36,9 +36,9 @@ export function GuestJoinForm({ disabled = false }: GuestJoinFormProps) {
         const result = await joinAsGuest(trimmed);
         setLoading(false);
         if (result.ok) {
-            dispatch(setToast({ id: 'add-guest-success', type: 'success', message: t('rooms.guest.added', { name: trimmed }), duration: 3000 }));
+            showToast(dispatch, 'success', t('rooms.guest.added', { name: trimmed }), { id: 'add-guest-success' });
         } else {
-            dispatch(setToast({ id: 'add-guest-failed', type: 'error', message: result.message, duration: 3000 }));
+            showToast(dispatch, 'error', result.message, { id: 'add-guest-failed' });
         }
     };
 

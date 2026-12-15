@@ -9,7 +9,7 @@ import { Button, Checkbox, TextField } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { serverMessage } from '@/i18n';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -58,19 +58,12 @@ export default function RegistrationScreen() {
             setLoading(true);
             const session = await logIn(username.trim(), password);
             setLoading(false);
-            dispatch(
-                setToast({
-                    id: `registration-success-${Date.now()}`,
-                    type: 'success',
-                    message: session.ok ? t('auth.welcome', { name: username.trim() }) : t('auth.registered'),
-                    duration: 3000,
-                }),
-            );
+            showToast(dispatch, 'success', session.ok ? t('auth.welcome', { name: username.trim() }) : t('auth.registered'));
             if (!session.ok) router.dismissTo('/login');
             else if (router.canDismiss()) router.dismissAll();
             else router.replace('/');
         } else {
-            dispatch(setToast({ id: `registration-failed-${Date.now()}`, type: 'error', message: result.message, duration: 3000 }));
+            showToast(dispatch, 'error', result.message);
         }
     };
 

@@ -8,7 +8,7 @@ import { API_URL } from '@/lib/config';
 import { forgetPush } from '@/lib/notifications';
 import { getValidToken, refreshSession } from '@/lib/session';
 import type { AppSocket } from '@/lib/types';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 import { setUser } from '@/store/userSlice';
 import { useAppDispatch } from '@/store';
 
@@ -78,7 +78,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                 await forgetPush();
                 await clearToken();
                 dispatch(setUser(null));
-                dispatch(setToast({ id: `session-${Date.now()}`, type: 'info', message: i18n.t('session.logInAgain'), duration: 3000 }));
+                showToast(dispatch, 'info', i18n.t('session.logInAgain'));
                 socket.connect();
             }
         };
@@ -87,11 +87,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             await forgetPush();
             await clearToken();
             dispatch(setUser(null));
-            dispatch(setToast({ id: `suspended-${Date.now()}`, type: 'sad', message: serverMessage(message), duration: 8000 }));
+            showToast(dispatch, 'sad', serverMessage(message), 8000);
             socket.connect();
         };
         const onActionRejected = (reason: string) =>
-            dispatch(setToast({ id: `action-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
+            showToast(dispatch, 'sad', serverMessage(reason));
 
         socket.on('connect', onConnect);
         socket.on('disconnect', onDisconnect);

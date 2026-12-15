@@ -7,7 +7,7 @@ import { AuthForm, AuthSwitchLink, GoogleSignIn } from '@/components/auth';
 import { Button, TextField, TextLink } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export default function LoginScreen() {
     const { t } = useTranslation();
@@ -28,11 +28,11 @@ export default function LoginScreen() {
         setLoading(false);
 
         if (result.ok) {
-            dispatch(setToast({ id: `login-success-${Date.now()}`, type: 'success', message: t('auth.loggedIn'), duration: 3000 }));
+            showToast(dispatch, 'success', t('auth.loggedIn'));
             if (router.canGoBack()) router.back();
             else router.replace('/');
         } else {
-            dispatch(setToast({ id: `login-failed-${Date.now()}`, type: 'error', message: result.message, duration: 3000 }));
+            showToast(dispatch, 'error', result.message);
         }
     };
 

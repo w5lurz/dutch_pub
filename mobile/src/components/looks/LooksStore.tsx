@@ -18,7 +18,7 @@ import { chooseLooks, loadLooks } from '@/hooks/useLooks';
 import { previewLooks, unlockedOf, useLooksSnapshot } from '@/lib/looks';
 import { useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 import { CARD_BACK_LIST } from './cardBacks';
 import { BackPreview, TablePreview } from './LookPreviews';
@@ -101,7 +101,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
         setSaving(true);
         const result = await chooseLooks(update);
         setSaving(false);
-        if (!result.ok) dispatch(setToast({ id: `looks-failed-${Date.now()}`, type: 'error', message: result.message, duration: 4000 }));
+        if (!result.ok) showToast(dispatch, 'error', result.message, 4000);
     };
 
     return (

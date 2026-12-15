@@ -18,7 +18,7 @@ import {
 import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPreviewParams } from '@/lib/devTable';
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 import { GameTable, summonVisitor, TableThemeProvider, useAnyOrientationWhileFocused, useTableLayout } from '@/components/game';
 import { botSpeedNotice } from '@/components/game/botSpeed';
@@ -311,7 +311,7 @@ export default function TablePreview() {
                     botsOn
                         ? speed => {
                               setBotSpeed(speed);
-                              dispatch(setToast({ id: `bot-speed-changed-${Date.now()}`, type: 'info', message: botSpeedNotice(speed), duration: 3000 }));
+                              showToast(dispatch, 'info', botSpeedNotice(speed));
                           }
                         : undefined
                 }

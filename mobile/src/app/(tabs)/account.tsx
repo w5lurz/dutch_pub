@@ -19,7 +19,7 @@ import { setNotificationsOn, useNotificationsOn } from '@/lib/notifications';
 import { setLampFlickerOn, useLampFlickerOn } from '@/lib/lampFlicker';
 import { setSoundsOn, useSoundsOn } from '@/lib/sounds';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 function SignedOut() {
     const { t } = useTranslation();
@@ -64,9 +64,7 @@ export default function AccountScreen() {
     const handleDelete = async (confirmation: DeleteConfirmation) => {
         const result = await deleteAccount(confirmation);
         if (!result.ok) return result.message;
-        dispatch(
-            setToast({ id: `account-deleted-${Date.now()}`, type: 'info', message: t('account.deleted'), duration: 4000 }),
-        );
+        showToast(dispatch, 'info', t('account.deleted'), 4000);
         return null;
     };
 
@@ -74,16 +72,9 @@ export default function AccountScreen() {
         setLoggingOut(true);
         try {
             await logOut();
-            dispatch(
-                setToast({
-                    id: `logout-success-${Date.now()}`,
-                    type: 'success',
-                    message: t('account.loggedOut'),
-                    duration: 3000,
-                }),
-            );
+            showToast(dispatch, 'success', t('account.loggedOut'));
         } catch (e) {
-            dispatch(setToast({ id: `logout-failed-${Date.now()}`, type: 'error', message: String(e), duration: 3000 }));
+            showToast(dispatch, 'error', String(e));
         } finally {
             setLoggingOut(false);
         }

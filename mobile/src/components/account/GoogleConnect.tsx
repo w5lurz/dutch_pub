@@ -6,7 +6,7 @@ import { GoogleSignInButton, googleSignInAvailable } from '@/components/auth/Goo
 import { GoogleIcon } from '@/components/icons';
 import { useSession } from '@/hooks/useSession';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export type GoogleConnectProps = {
     /** Whether a Google account is connected to the logged-in account already. */
@@ -41,13 +41,8 @@ export function GoogleConnect({ connected }: GoogleConnectProps) {
         setBusy(true);
         const result = await connectGoogle(idToken);
         setBusy(false);
-        dispatch(
-            setToast(
-                result.ok
-                    ? { id: `google-connected-${Date.now()}`, type: 'success', message: t('google.connectDone'), duration: 4000 }
-                    : { id: `google-connect-failed-${Date.now()}`, type: 'error', message: result.message, duration: 4000 },
-            ),
-        );
+        if (result.ok) showToast(dispatch, 'success', t('google.connectDone'), 4000);
+        else showToast(dispatch, 'error', result.message, 4000);
     };
 
     return (

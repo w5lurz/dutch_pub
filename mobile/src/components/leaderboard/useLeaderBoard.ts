@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import i18n from '@/i18n';
 import { useAppDispatch } from '@/store';
-import { setToast } from '@/store/generalSlice';
+import { showToast } from '@/lib/toast';
 
 export type LeaderBoardStatus = 'idle' | 'loading' | 'refreshing' | 'loaded' | 'empty' | 'error';
 
@@ -68,14 +68,7 @@ export function useLeaderBoard(): UseLeaderBoardResult {
             } catch (e) {
                 if (id !== requestId.current) return;
                 console.error('Cannot fetch leaderboard data!', String(e));
-                dispatch(
-                    setToast({
-                        id: 'fetch-leaderboard-data-failed',
-                        type: 'error',
-                        message: i18n.t('leaderboard.fetchFailed'),
-                        duration: 3000,
-                    }),
-                );
+                showToast(dispatch, 'error', i18n.t('leaderboard.fetchFailed'), { id: 'fetch-leaderboard-data-failed' });
                 // Keep showing stale rows if we have them; otherwise show the error state.
                 setStatus(hasData.current ? 'loaded' : 'error');
             }
