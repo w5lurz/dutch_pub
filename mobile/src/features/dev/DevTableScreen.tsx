@@ -1,21 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import {
-    canLayCard,
-    CARD_BACK_IDS,
-    deckCard,
-    EMOTES,
-    TABLE_SKIN_IDS,
-    type BotSpeed,
-    type CardBackId,
-    type Cards,
-    type ChatMessage,
-    type Game,
-    type Opponents,
-    type TableSkinId,
-    type TCard,
-} from '@dutch-pub/shared';
+import { CARD_BACK_IDS, EMOTES, TABLE_SKIN_IDS, type BotSpeed, type CardBackId, type Cards, type ChatMessage, type Game, type TableSkinId, type TCard } from '@dutch-pub/shared';
 
 import { showEmote } from '@/lib/emotes';
 import { useAppDispatch } from '@/store';
@@ -25,6 +11,20 @@ import { botSpeedNotice } from '@/features/rooms';
 import { useAnyOrientationWhileFocused } from '@/lib/orientation';
 
 import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPreviewParams } from './devTable';
+import {
+    AVATARS,
+    blindMissPickedUp,
+    HAND_SIZES,
+    layOnMockPile,
+    MESSAGES,
+    mockGame,
+    OPPONENT_NAMES,
+    pickedUpIntoHand,
+    PLAYER_ORDER,
+    swapMockCards,
+    withBigPickUp,
+    withBlindMiss,
+} from './mockGame';
 
 /**
  * Dev-only preview of the game table with mock data (UI-PLAN.md U0): check layout and card
@@ -40,54 +40,9 @@ import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, pre
  * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). `mirror=2`: two 8s on a 7 on the laid pile, to drag aside (`mirror=only`: 8s alone, `withMirror`). Looks: `skin=felt` the table skin; `back=blue` the room's back (every
  * card, as for a player without a back of their own); `myBack=charcoal` the back chosen in the Looks store (every card;
  * `none`: none chosen; without it your real choice); `bg=http://…/table-felt`
- * another picture for the table, e.g. a new version being tried, served locally (devTable.ts).
+ * another picture for the table, e.g. a new version being tried, served locally (devTable.ts). The mock game
+ * and the moves played on it are in mockGame.ts.
  */
-
-const SUITS = ['hearts', 'spades', 'diamonds', 'clubs'] as const;
-/** A card as the server deals it. */
-const card = (value: number, suit: (typeof SUITS)[number]): TCard => deckCard(value, suit);
-
-/** A deterministic mix of every value and suit. */
-const VALUES = [3, 4, 5, 6, 7, 0, 9, 10, 11, 12, 13, 14, 2];
-const deal = (count: number, offset = 0): Cards =>
-    Array.from({ length: count }, (_, i) => card(VALUES[(i + offset) % VALUES.length], SUITS[(i + offset) % SUITS.length]));
-
-/** Up to 7 opponents (a table seats 8). */
-const OPPONENT_NAMES = ['Julcsi', 'lacika', 'Bence', 'Csilla', 'Dani', 'Emese', 'Feri'];
-const HAND_SIZES = [0, 3, 8, 15];
-/** Opponents' hand sizes: a few cards, or so many that the fans compress ("×N"). */
-const OPPONENT_HANDS = { few: [3, 7, 5, 2, 4, 6, 1], many: [9, 14, 20, 11, 16, 12, 18] };
-/** Turn order for the seats: you first, so Julcsi sits next (left, at the bottom, with 4+ players). */
-const PLAYER_ORDER = ['test', ...OPPONENT_NAMES];
-/** Chosen avatars of the mock players (UI-PLAN.md U6); the others get the one generated from their name. */
-const AVATARS = { lacika: 'owl' };
-
-function mockGame(opponents: number, handSize: number, piles: boolean, yourTurn: boolean, many: boolean, onTurn = 0): Game {
-    const others: Opponents = {};
-    OPPONENT_NAMES.slice(0, opponents).forEach((name, i) => {
-        others[name] = {
-            hand: OPPONENT_HANDS[many ? 'many' : 'few'][i],
-            table: 3,
-            tableFlipped: i === 1 ? deal(2, 7) : deal(3, 4 + i),
-            active: !yourTurn && i === Math.min(onTurn, opponents - 1),
-            // With 6+ opponents one of them isn't connected (the "Not here" tag).
-            ...(i === 5 ? { away: true } : {}),
-        };
-    });
-    return {
-        userCards: { hand: deal(handSize).sort((a, b) => a.value - b.value), table: 3, tableFlipped: deal(3, 9) },
-        active: yourTurn,
-        opponents: others,
-        deck: piles ? 21 : 0,
-        laidCards: piles ? [card(5, 'hearts'), card(4, 'clubs')] : null,
-        burntCards: piles ? deal(6, 2) : null,
-    };
-}
-
-const MESSAGES: ChatMessage[] = [
-    { id: 1, senderName: 'Julcsi', message: 'Hi!', time: '17:09' },
-    { id: 2, senderName: 'Julcsi', message: '[sticker:thumbsUp]', time: '17:10' },
-];
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
     return (
@@ -154,43 +109,11 @@ export default function TablePreview() {
         setWinner(null);
     };
 
-    // Plays on the mock pile: hand, then face-up, then face-down (by index), like the server.
+    // Plays on the mock pile like the server (`layOnMockPile`); false when the cards don't fit.
     const layCard = (played: TCard | number | Cards): boolean => {
-        const { hand, tableFlipped, table } = game.userCards;
-        if (typeof played === 'number') {
-            setGame({ ...game, userCards: { ...game.userCards, table: table - 1 }, laidCards: [deal(1, played + 5)[0], ...(game.laidCards ?? [])] });
-            return true;
-        }
-        // One card, or several of the same value laid together (the last one ends up on top).
-        const cards = Array.isArray(played) ? played : [played];
-        if (cards.some(c => c.value !== cards[0].value) || !canLayCard(cards[0], game.laidCards)) return false;
-        const without = (from: Cards) => {
-            const rest = [...from];
-            for (const laid of cards) {
-                const i = rest.findIndex(c => c.value === laid.value && c.color === laid.color);
-                if (i >= 0) rest.splice(i, 1);
-            }
-            return rest;
-        };
-        const fromHand = hand.length > 0;
-        // Like the real game: refill the hand to 3 from the deck; a 10 or four of a kind on top burns the pile.
-        let newHand = fromHand ? without(hand) : hand;
-        let deck = game.deck;
-        while (fromHand && newHand.length < 3 && deck > 0) {
-            newHand = [...newHand, deal(1, deck * 3)[0]].sort((a, b) => a.value - b.value);
-            deck -= 1;
-        }
-        const pile = [...[...cards].reverse(), ...(game.laidCards ?? [])];
-        let run = 0;
-        while (run < pile.length && pile[run].value === pile[0].value) run++;
-        const burns = cards[0].value === 10 || run >= 4;
-        setGame({
-            ...game,
-            deck,
-            userCards: { hand: newHand, tableFlipped: fromHand ? tableFlipped : without(tableFlipped), table },
-            laidCards: burns ? null : pile,
-            burntCards: burns ? [...pile, ...(game.burntCards ?? [])] : game.burntCards,
-        });
+        const next = layOnMockPile(game, played);
+        if (!next) return false;
+        setGame(next);
         return true;
     };
 
@@ -200,34 +123,14 @@ export default function TablePreview() {
     const pickUp = (faceUp?: Cards) => {
         const taken = Array.isArray(faceUp) ? faceUp : [];
         setGame({ ...game, pickedUp: { username: 'test', count: game.laidCards?.length ?? 0, ...(taken.length ? { faceUp: taken } : {}) } });
-        setTimeout(
-            () =>
-                setGame(current => ({
-                    ...current,
-                    userCards: {
-                        ...current.userCards,
-                        hand: [...current.userCards.hand, ...(current.laidCards ?? []), ...taken].sort((a, b) => a.value - b.value),
-                        tableFlipped: current.userCards.tableFlipped.filter(own => !taken.some(t => t.value === own.value && t.color === own.color)),
-                    },
-                    laidCards: null,
-                    pickedUp: null,
-                })),
-            5000,
-        );
+        setTimeout(() => setGame(current => pickedUpIntoHand(current, taken)), 5000);
     };
 
     // Swap phase: as right after the deal (opponents get ready one by one when you are).
     const startSwap = () => setGame({ ...game, phase: 'swap', ready: false, laidCards: null, burntCards: null });
     const swapCards = (hand: TCard, faceUp: TCard) => {
-        const { userCards } = game;
-        const i = userCards.hand.findIndex(c => c.value === hand.value && c.color === hand.color);
-        const j = userCards.tableFlipped.findIndex(c => c.value === faceUp.value && c.color === faceUp.color);
-        if (i < 0 || j < 0) return;
-        const newHand = [...userCards.hand];
-        const newFaceUp = [...userCards.tableFlipped];
-        newHand[i] = faceUp;
-        newFaceUp[j] = hand;
-        setGame({ ...game, userCards: { ...userCards, hand: newHand, tableFlipped: newFaceUp } });
+        const swapped = swapMockCards(game, hand, faceUp);
+        if (swapped) setGame(swapped);
     };
     const ready = () => {
         const opponentsReady = Object.fromEntries(Object.entries(game.opponents).map(([name, o]) => [name, { ...o, ready: true }]));
@@ -236,36 +139,18 @@ export default function TablePreview() {
     };
     // A missed blind card (Julcsi's): on the pile for 3 s, then she picks the pile up.
     const blindMiss = () => {
-        const missed = card(4, 'spades');
-        const pile = [missed, card(12, 'hearts'), ...(game.laidCards ?? [])];
-        setGame({ ...game, laidCards: pile, blindMiss: { username: 'Julcsi', card: missed } });
-        setTimeout(
-            () =>
-                setGame(current => ({
-                    ...current,
-                    blindMiss: null,
-                    laidCards: null,
-                    opponents: { ...current.opponents, Julcsi: { ...current.opponents.Julcsi, hand: current.opponents.Julcsi.hand + pile.length } },
-                })),
-            3000,
-        );
+        const missed = withBlindMiss(game);
+        const count = missed.laidCards?.length ?? 0;
+        setGame(missed);
+        setTimeout(() => setGame(current => blindMissPickedUp(current, count)), 3000);
     };
 
     // Turn timer: 15 s for whoever is on turn (restarts with each change of the mock game); again: off.
     const toggleTimer = () =>
         setGame(game.turnTimeLeft != null ? { ...game, turnTimeLeft: null, turnTime: null } : { ...game, turnTimeLeft: 15000, turnTime: 15000 });
 
-    // A big pick-up (8 cards, as if the pile had them): the librarian comes, for you or for Julcsi
-    // (the server's pickedUp says so; "Pick-up banner" clears it again).
-    const bigPickUp = (who: 'you' | 'Julcsi') => {
-        const cards = deal(8, 3);
-        if (who === 'you') {
-            setGame({ ...game, userCards: { ...game.userCards, hand: [...game.userCards.hand, ...cards].sort((a, b) => a.value - b.value) }, laidCards: null, pickedUp: { username: 'test', count: cards.length } });
-        } else {
-            const julcsi = game.opponents.Julcsi;
-            setGame({ ...game, opponents: { ...game.opponents, Julcsi: { ...julcsi, hand: julcsi.hand + cards.length } }, laidCards: null, pickedUp: { username: 'Julcsi', count: cards.length } });
-        }
-    };
+    // A big pick-up: the librarian comes, for you or for Julcsi ("Pick-up banner" clears it again).
+    const bigPickUp = (who: 'you' | 'Julcsi') => setGame(withBigPickUp(game, who));
 
     // Nothing fits your face-up cards: which go along with the pile.
     const choice = faceUpChoice(game);
