@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { chatPreview } from '@dutch-pub/shared';
-import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, TRooms } from '@dutch-pub/shared';
+import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, ServerToClientEvents, TRooms } from '@dutch-pub/shared';
 
 import { haptic } from '@/lib/haptics';
 import i18n, { serverMessage } from '@/i18n';
@@ -28,6 +28,9 @@ import { setInGame } from '@/store/userSlice';
  * the app waits.
  */
 const GAME_WON_DELAY_MS = 9500;
+
+/** GameSync's listeners, one per server event it mirrors into the store. */
+type ServerHandlers = Partial<ServerToClientEvents>;
 
 /**
  * Mirrors every server event into the store, so screens only read the store and emit.
@@ -216,62 +219,42 @@ export function GameSync() {
             if (!isBlocked(emote.username)) showEmote(emote);
         };
 
-        socket.on('rooms-listed', onRooms);
-        socket.on('joined-room', onRooms);
-        socket.on('left-room', onRooms);
-        socket.on('room-deleted', onRooms);
-        socket.on('game-started', onGameStarted);
-        socket.on('card-laid', onGameUpdated);
-        socket.on('cards-drawn', onGameUpdated);
-        socket.on('game-updated', onGameUpdated);
-        socket.on('game-won', onGameWon);
-        socket.on('game-stopped', onGameStopped);
-        socket.on('turn-timed-out', onTurnTimedOut);
-        socket.on('turn-skipped-away', onTurnSkippedAway);
-        socket.on('bot-speed-changed', onBotSpeedChanged);
-        socket.on('lay-card-rejected', onLayCardRejected);
-        socket.on('game-state', onGameState);
-        socket.on('message-sent', onMessageSent);
-        socket.on('emote-sent', onEmoteSent);
-        socket.on('friends-listed', onFriends);
-        socket.on('friend-online', onFriendOnline);
-        socket.on('friend-requested', onFriendRequested);
-        socket.on('friend-accepted', onFriendAccepted);
-        socket.on('room-invited', onRoomInvited);
-        socket.on('invite-declined', onInviteDeclined);
-        socket.on('dm-received', onDirectMessage);
-        socket.on('dm-history', onDirectPage);
-        socket.on('dm-read', onDirectRead);
-        socket.on('report-received', onReportReceived);
+        // Typed by the server's events, so a misspelled event name or a wrong handler fails tsc.
+        const handlers: ServerHandlers = {
+            'rooms-listed': onRooms,
+            'joined-room': onRooms,
+            'left-room': onRooms,
+            'room-deleted': onRooms,
+            'game-started': onGameStarted,
+            'card-laid': onGameUpdated,
+            'cards-drawn': onGameUpdated,
+            'game-updated': onGameUpdated,
+            'game-won': onGameWon,
+            'game-stopped': onGameStopped,
+            'turn-timed-out': onTurnTimedOut,
+            'turn-skipped-away': onTurnSkippedAway,
+            'bot-speed-changed': onBotSpeedChanged,
+            'lay-card-rejected': onLayCardRejected,
+            'game-state': onGameState,
+            'message-sent': onMessageSent,
+            'emote-sent': onEmoteSent,
+            'friends-listed': onFriends,
+            'friend-online': onFriendOnline,
+            'friend-requested': onFriendRequested,
+            'friend-accepted': onFriendAccepted,
+            'room-invited': onRoomInvited,
+            'invite-declined': onInviteDeclined,
+            'dm-received': onDirectMessage,
+            'dm-history': onDirectPage,
+            'dm-read': onDirectRead,
+            'report-received': onReportReceived,
+        };
+        // Registered and removed in the table's order (object keys keep their insertion order).
+        const listeners = Object.entries(handlers) as [keyof ServerToClientEvents, ServerToClientEvents[keyof ServerToClientEvents]][];
+        for (const [event, handler] of listeners) socket.on(event, handler);
         return () => {
             clearTimeout(gameWonTimer);
-            socket.off('rooms-listed', onRooms);
-            socket.off('joined-room', onRooms);
-            socket.off('left-room', onRooms);
-            socket.off('room-deleted', onRooms);
-            socket.off('game-started', onGameStarted);
-            socket.off('card-laid', onGameUpdated);
-            socket.off('cards-drawn', onGameUpdated);
-            socket.off('game-updated', onGameUpdated);
-            socket.off('game-won', onGameWon);
-            socket.off('game-stopped', onGameStopped);
-            socket.off('turn-timed-out', onTurnTimedOut);
-            socket.off('turn-skipped-away', onTurnSkippedAway);
-            socket.off('bot-speed-changed', onBotSpeedChanged);
-            socket.off('lay-card-rejected', onLayCardRejected);
-            socket.off('game-state', onGameState);
-            socket.off('message-sent', onMessageSent);
-            socket.off('emote-sent', onEmoteSent);
-            socket.off('friends-listed', onFriends);
-            socket.off('friend-online', onFriendOnline);
-            socket.off('friend-requested', onFriendRequested);
-            socket.off('friend-accepted', onFriendAccepted);
-            socket.off('room-invited', onRoomInvited);
-            socket.off('invite-declined', onInviteDeclined);
-            socket.off('dm-received', onDirectMessage);
-            socket.off('dm-history', onDirectPage);
-            socket.off('dm-read', onDirectRead);
-            socket.off('report-received', onReportReceived);
+            for (const [event, handler] of listeners) socket.off(event, handler);
         };
     }, [socket, dispatch]);
 
