@@ -1,7 +1,8 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
-import { RoomSettingsFields } from '@/components/rooms/RoomSettingsFields';
+import { RoomSettingsFields } from '@/features/rooms/RoomSettingsFields';
+
 import { BADGE_ROOM, Seat } from '../Seat';
 import { SwapPanel } from '../SwapPanel';
 import { TurnCountdown, useTurnSecondsLeft } from '../TurnCountdown';

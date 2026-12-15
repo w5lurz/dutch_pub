@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TRoom } from '@dutch-pub/shared';
 
 import { BottomSheet, Button } from '@/components/ui';
-import { isInvited, isPrivate } from '@/hooks/useRooms';
+import { isInvited, isPrivate } from '@/features/rooms';
 
 import { useFriends } from './useFriends';
 import { FriendRow, StatusText } from './FriendRow';

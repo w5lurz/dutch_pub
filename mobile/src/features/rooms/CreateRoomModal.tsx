@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, SegmentedControl, TextField } from '@/components/ui';
-import type { NewRoom, RoomVisibility } from '@/hooks/useRooms';
+
+import type { NewRoom, RoomVisibility } from './hooks/useRooms';
 import { RoomSettingsFields, useVisibilityOptions } from './RoomSettingsFields';
 
 /** A table seats 2 to 8 players (the server checks the same). */

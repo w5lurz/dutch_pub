@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { BottomSheet, Button } from '@/components/ui';
-import { useRooms } from '@/hooks/useRooms';
+import { useRooms } from '@/features/rooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { invitePromptClosed } from '@/store/friendsSlice';
 

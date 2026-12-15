@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { haptic } from '@/lib/haptics';
 import { canAct, canLayCard, type BotSpeed, type Cards, type Emote, type ReportReason, type TCard } from '@dutch-pub/shared';
 
+import { haptic } from '@/lib/haptics';
 import { addOnValue } from '@/components/game/addOn';
 import { pileDrawSignature } from '@/components/game/autoDraw';
 import { faceUpChoice } from '@/components/game/faceUpPick';
-import { useRoomSettings } from '@/hooks/useRoomSettings';
+import { useRoomSettings } from '@/features/rooms';
 import i18n from '@/i18n';
 import { playSound } from '@/lib/sounds';
 import { useSocket } from '@/providers/SocketProvider';

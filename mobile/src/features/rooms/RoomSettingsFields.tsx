@@ -5,9 +5,10 @@ import { BOT_SPEEDS, type RoomSettings } from '@dutch-pub/shared';
 
 import { BOT_SPEED_LABEL_KEYS } from '@/components/game/botSpeed';
 import { ChoiceRow, ExpandIcon, SettingRow, type SegmentedOption } from '@/components/ui';
-import type { RoomVisibility } from '@/hooks/useRooms';
 import i18n from '@/i18n';
 import type en from '@/i18n/locales/en';
+
+import type { RoomVisibility } from './hooks/useRooms';
 
 type SettingKey = keyof RoomSettings;
 type BooleanSettingKey = { [K in SettingKey]: RoomSettings[K] extends boolean ? K : never }[SettingKey];

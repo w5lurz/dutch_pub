@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { RoomSettings } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, ChoiceRow } from '@/components/ui';
-import type { RoomVisibility } from '@/hooks/useRooms';
+
+import type { RoomVisibility } from './hooks/useRooms';
 import { ReadOnlySetting, RoomSettingsFields, useVisibilityOptions } from './RoomSettingsFields';
 
 /** How long a toggle shows its new value while waiting for the server's broadcast. */

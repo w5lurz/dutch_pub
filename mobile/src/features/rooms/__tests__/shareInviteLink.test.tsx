@@ -1,9 +1,10 @@
 import { act } from '@testing-library/react-native';
 
-import { useRooms } from '@/hooks/useRooms';
 import { shareLink } from '@/lib/shareLink';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderHookWithStore } from '@/test/renderWithStore';
+
+import { useRooms } from '../hooks/useRooms';
 
 const mockSocket = createMockSocket();
 jest.mock('@/providers/SocketProvider', () => ({ useSocket: () => ({ socket: mockSocket, connected: true }) }));

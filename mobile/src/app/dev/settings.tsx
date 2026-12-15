@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '@dutch-pub/shared';
 
-import { RoomSettingsSheet } from '@/components/rooms/RoomSettingsSheet';
-import type { RoomVisibility } from '@/hooks/useRooms';
+import { RoomSettingsSheet, type RoomVisibility } from '@/features/rooms';
 import i18n, { LANGUAGES } from '@/i18n';
 
 /**

@@ -3,8 +3,7 @@ import { Redirect } from 'expo-router';
 import { DEFAULT_ROOM_SETTINGS, type BotSpeed, type TRoom } from '@dutch-pub/shared';
 
 import { BotSpeedIcon } from '@/components/icons';
-import { RoomCard } from '@/components/rooms/RoomCard';
-import type { RoomPermissions } from '@/hooks/useRooms';
+import { RoomCard, type RoomPermissions } from '@/features/rooms';
 import { useTheme } from '@/lib/theme';
 
 /**

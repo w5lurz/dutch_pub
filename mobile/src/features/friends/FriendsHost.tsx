@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import i18n from '@/i18n';
-import { useRooms } from '@/hooks/useRooms';
+import { useRooms } from '@/features/rooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, closeFriends } from '@/store/friendsSlice';
 import { showToast } from '@/lib/toast';

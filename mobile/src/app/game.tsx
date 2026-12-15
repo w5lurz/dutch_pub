@@ -6,7 +6,7 @@ import i18n from '@/i18n';
 import { AddFriendButton } from '@/features/friends';
 import { GameTable, TableThemeProvider, useAnyOrientationWhileFocused } from '@/components/game';
 import { useGameActions } from '@/hooks/useGameActions';
-import { useRoomSettings } from '@/hooks/useRoomSettings';
+import { useRoomSettings } from '@/features/rooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { showToast } from '@/lib/toast';
 

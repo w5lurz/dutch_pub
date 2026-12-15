@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DEFAULT_ROOM_SETTINGS, type TCard } from '@dutch-pub/shared';
 
-import { RoomSettingsFields, describeRoomSettings } from '@/components/rooms/RoomSettingsFields';
+import { RoomSettingsFields, describeRoomSettings } from '@/features/rooms/RoomSettingsFields';
+
 import { needsAceCall } from '../aceCall';
 import { AceCallSheet } from '../AceCallSheet';
 import { CardDragProvider } from '../CardDrag';

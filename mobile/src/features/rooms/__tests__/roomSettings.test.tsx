@@ -3,12 +3,13 @@ import { DEFAULT_ROOM_SETTINGS, generatedAvatarId, type BotSpeed, type TRoom, ty
 
 import { BotSpeedIcon } from '@/components/icons';
 import { ChoiceRow, SettingRow } from '@/components/ui';
+import { renderHookWithStore } from '@/test/renderWithStore';
+
 import { CreateRoomModal } from '../CreateRoomModal';
 import { RoomCard } from '../RoomCard';
 import { RoomSettingsSheet } from '../RoomSettingsSheet';
-import { roomSettingsOf, useRoomSettings } from '@/hooks/useRoomSettings';
-import type { RoomPermissions } from '@/hooks/useRooms';
-import { renderHookWithStore } from '@/test/renderWithStore';
+import { roomSettingsOf, useRoomSettings } from '../hooks/useRoomSettings';
+import type { RoomPermissions } from '../hooks/useRooms';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 

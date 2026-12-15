@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { BottomSheet, Button, IconButton, TextField } from '@/components/ui';
-import { isInvited, useRooms } from '@/hooks/useRooms';
+import { isInvited, useRooms } from '@/features/rooms';
 import { useAppDispatch } from '@/store';
 import { chatFromFriends, createTableFor } from '@/store/friendsSlice';
 import { showToast } from '@/lib/toast';
