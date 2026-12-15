@@ -6,7 +6,7 @@ import { EMOTE_MS, showEmote, clearEmotes } from '@/lib/emotes';
 
 import { pileDrawSignature } from '../logic/autoDraw';
 import { PickUpBanner } from '../shows/PickUpBanner';
-import { SeatAvatar } from '../seats/Seat';
+import { SeatAvatar } from '../seats/SeatAvatar';
 import { WinBanner } from '../shows/WinBanner';
 import { cansFor, MAX_CANS } from '../decor/TableCans';
 

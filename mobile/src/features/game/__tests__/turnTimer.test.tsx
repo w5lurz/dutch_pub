@@ -3,7 +3,8 @@ import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
 import { RoomSettingsFields } from '@/features/rooms/RoomSettingsFields';
 
-import { BADGE_ROOM, Seat } from '../seats/Seat';
+import { Seat } from '../seats/Seat';
+import { BADGE_ROOM } from '../seats/seatConstants';
 import { SwapPanel } from '../hud/SwapPanel';
 import { TurnCountdown, useTurnSecondsLeft } from '../hud/TurnCountdown';
 

@@ -4,7 +4,7 @@ import { pileDrawSignature } from '../logic/autoDraw';
 import { baseCardHeight, cardDimensions, tableLayout } from '../hooks/useCardSize';
 import { handFanLayout } from '../seats/HandFan';
 import { handArcLayout, isCrowded, spreadHandLayout } from '../logic/handArc';
-import { isCloseToWinning } from '../seats/Seat';
+import { isCloseToWinning } from '../logic/closeToWinning';
 import { cardJitter } from '../logic/jitter';
 import { seatPositions } from '../logic/seats';
 import { nextSelection } from '../logic/selection';
