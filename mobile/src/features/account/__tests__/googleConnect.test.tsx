@@ -2,13 +2,14 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { User } from '@dutch-pub/shared';
 
-import AccountScreen from '@/app/(tabs)/account';
 import i18n from '@/i18n';
 import { store } from '@/store';
 import { setToast } from '@/store/generalSlice';
 import { setUser } from '@/store/userSlice';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
+
+import AccountScreen from '../AccountScreen';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 // No navigator here: the wins line (loaded on focus) stays away.
