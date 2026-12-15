@@ -2,8 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { BotSpeed, TRoom } from '@dutch-pub/shared';
 
-import { BotSpeedIcon } from '@/components/icons';
-import { Avatar, Button, ChevronIcon } from '@/components/ui';
+import { BotSpeedIcon, ChevronIcon } from '@/components/icons';
+import { Avatar, Button } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 import { botSpeedLabel } from './logic/botSpeed';

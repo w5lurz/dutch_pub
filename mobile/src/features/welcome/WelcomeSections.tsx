@@ -4,7 +4,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { deckCard, SPECIAL_CARDS, type TCard } from '@dutch-pub/shared';
 
 import { CardFaceArt } from '@/components/cards';
-import { Bullet, BulletList, ExpandIcon, Paragraph, SectionHeading, Strong, SubHeading } from '@/components/ui';
+import { ExpandIcon } from '@/components/icons';
+import { Bullet, BulletList, Paragraph, SectionHeading, Strong, SubHeading } from '@/components/ui';
 
 // Home tab texts: `home.*` in src/i18n/locales; <b>...</b> in them is shown bold.
 

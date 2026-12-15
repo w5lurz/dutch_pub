@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FriendsHost, unreadCount } from '@/features/friends';
 import { LooksButton } from '@/features/looks';
-import { UpdateBanner } from '@/components/UpdateBanner';
+import { UpdateBanner } from '@/components/shell/UpdateBanner';
 import { DESKTOP_WIDTH, HEADER_COLOR, useTheme } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { openFriends } from '@/store/friendsSlice';

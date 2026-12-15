@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { BottomSheet, ChevronIcon } from '@/components/ui';
+import { ChevronIcon } from '@/components/icons';
+import { BottomSheet } from '@/components/ui';
 import { LANGUAGES, phoneLanguage, setLanguageChoice, useLanguageChoice, type LanguageChoice } from '@/i18n';
 
 const languageName = (code: string) => LANGUAGES.find(language => language.code === code)?.name ?? code;

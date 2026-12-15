@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BOT_SPEEDS, type RoomSettings } from '@dutch-pub/shared';
 
-import { ChoiceRow, ExpandIcon, SettingRow, type SegmentedOption } from '@/components/ui';
+import { ExpandIcon } from '@/components/icons';
+import { ChoiceRow, SettingRow, type SegmentedOption } from '@/components/ui';
 import i18n from '@/i18n';
 import type en from '@/i18n/locales/en';
 

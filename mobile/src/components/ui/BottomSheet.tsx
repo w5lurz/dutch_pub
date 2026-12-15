@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { CloseIcon } from '@/components/icons';
-import { ToastInModal } from '@/components/Toast';
+import { ToastInModal } from '@/components/shell/Toast';
 import { useTheme } from '@/lib/theme';
 
 import { KeyboardSpacer, useKeyboardShown } from './KeyboardSpacer';

@@ -10,12 +10,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Provider } from 'react-redux';
 
-import ConnectionBanner from '@/components/ConnectionBanner';
+import ConnectionBanner from '@/components/shell/ConnectionBanner';
 import { WarningSheet, initChatRules } from '@/features/chat';
 import { InvitedSheet, InviteLinks } from '@/features/friends';
 import { lockPortrait } from '@/lib/orientation';
-import Toast from '@/components/Toast';
-import UpdateRequired from '@/components/UpdateRequired';
+import Toast from '@/components/shell/Toast';
+import UpdateRequired from '@/components/shell/UpdateRequired';
 import { useSession } from '@/features/auth';
 import { initLanguage } from '@/i18n';
 import { GameSync } from '@/providers/GameSync';

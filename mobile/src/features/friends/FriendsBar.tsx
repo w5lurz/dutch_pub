@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar, ChevronIcon } from '@/components/ui';
+import { ChevronIcon } from '@/components/icons';
+import { Avatar } from '@/components/ui';
 
 import { useFriends } from './useFriends';
 
