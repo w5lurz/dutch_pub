@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { RoomSettings } from '@dutch-pub/shared';
+import { BOT_SPEEDS, type RoomSettings } from '@dutch-pub/shared';
 
+import { BOT_SPEED_LABEL_KEYS } from '@/components/game/botSpeed';
 import { ChoiceRow, ExpandIcon, SettingRow, type SegmentedOption } from '@/components/ui';
 import type { RoomVisibility } from '@/hooks/useRooms';
 import i18n from '@/i18n';
@@ -79,11 +80,7 @@ const PICK_UP_OPTIONS: ChoiceField<'pickUp'>['options'] = [
 ];
 
 /** How long the bots think before a move: x1.6, as is, x0.6 (backend/src/bots.js). */
-const BOT_SPEED_OPTIONS: ChoiceField<'botSpeed'>['options'] = [
-    { value: 'slow', label: 'botSlow' },
-    { value: 'normal', label: 'botNormal' },
-    { value: 'fast', label: 'botFast' },
-];
+const BOT_SPEED_OPTIONS: ChoiceField<'botSpeed'>['options'] = BOT_SPEEDS.map(value => ({ value, label: BOT_SPEED_LABEL_KEYS[value] }));
 
 /** Every room setting with its copy. A new setting is one line here (a switch, or a choice of a few options). */
 export const ROOM_SETTING_FIELDS: readonly RoomSettingField[] = [

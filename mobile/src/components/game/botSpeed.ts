@@ -1,15 +1,18 @@
 import { BOT_SPEEDS, type BotSpeed } from '@dutch-pub/shared';
 import i18n from '@/i18n';
 
-/** The speeds' names: the room settings' own texts, so the table menu and the room sheet agree. */
-const LABEL_KEYS = {
-    slow: 'roomSettings.botSlow',
-    normal: 'roomSettings.botNormal',
-    fast: 'roomSettings.botFast',
+/**
+ * The speeds' names, as keys under `roomSettings.*` in src/i18n/locales. The one list, so the table
+ * menu, the room settings and the room card's badge agree.
+ */
+export const BOT_SPEED_LABEL_KEYS = {
+    slow: 'botSlow',
+    normal: 'botNormal',
+    fast: 'botFast',
 } as const satisfies Record<BotSpeed, string>;
 
 /** A bot speed's name in the app's language ("Fast"). */
-export const botSpeedLabel = (speed: BotSpeed) => i18n.t(LABEL_KEYS[speed]);
+export const botSpeedLabel = (speed: BotSpeed) => i18n.t(`roomSettings.${BOT_SPEED_LABEL_KEYS[speed]}`);
 
 /** The choices for a segmented control, slowest first (read when shown: the language may change). */
 export const botSpeedOptions = () => BOT_SPEEDS.map(speed => ({ value: speed, label: botSpeedLabel(speed) }));

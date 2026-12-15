@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { BotSpeed, TRoom } from '@dutch-pub/shared';
 
+import { botSpeedLabel } from '@/components/game/botSpeed';
 import { BotSpeedIcon } from '@/components/icons';
 import { Avatar, Button, ChevronIcon } from '@/components/ui';
 import { roomSettingsOf } from '@/hooks/useRoomSettings';
@@ -39,12 +40,6 @@ function Badge({ label, className }: { label: string; className: string }) {
     );
 }
 
-const BOT_SPEED_LABEL_KEYS = {
-    slow: 'roomSettings.botSlow',
-    normal: 'roomSettings.botNormal',
-    fast: 'roomSettings.botFast',
-} as const satisfies Record<BotSpeed, string>;
-
 /**
  * The bots' pace as a badge (a speedometer and Slow / Normal / Fast), so players can tell a
  * table with fast bots from a slow one before joining; read out as "Bot speed: Fast".
@@ -55,7 +50,7 @@ const BOT_SPEED_BADGE: Record<BotSpeed, string> = { slow: 'bg-green-200', normal
 function BotSpeedBadge({ speed }: { speed: BotSpeed }) {
     const { t } = useTranslation();
     const { text } = useTheme();
-    const label = t(BOT_SPEED_LABEL_KEYS[speed]);
+    const label = botSpeedLabel(speed);
     return (
         <View
             accessible
