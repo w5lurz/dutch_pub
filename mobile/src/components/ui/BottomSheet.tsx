@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { CloseIcon } from '@/components/icons';
-import { ToastInModal } from '@/components/shell/Toast';
 import { useTheme } from '@/lib/theme';
 
 import { KeyboardSpacer, useKeyboardShown } from './KeyboardSpacer';
+import { useModalToastSlot } from './ModalToastSlot';
 
 export type BottomSheetProps = {
     visible: boolean;
@@ -32,6 +32,8 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
     const insets = useSafeAreaInsets();
     // Above the keyboard the sheet needs no room for the navigation bar (the keyboard covers it).
     const keyboardShown = useKeyboardShown();
+    // The app's toast, drawn again in here: the Modal covers the one at the root.
+    const modalToast = useModalToastSlot();
 
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
@@ -59,7 +61,7 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
                     {children}
                 </View>
             </KeyboardSpacer>
-            <ToastInModal />
+            {modalToast}
         </Modal>
     );
 }

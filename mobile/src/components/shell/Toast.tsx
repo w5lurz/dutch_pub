@@ -21,7 +21,7 @@ const colors: Record<ToastType, string> = {
 
 /**
  * The toast again, inside a Modal (a sheet, a full-screen chat): Modals cover the root layout's
- * toast. Nothing without a store (e.g. a sheet in a component test).
+ * toast. BottomSheet gets it from AppProviders (ModalToastSlot). Nothing without a store.
  */
 export function ToastInModal() {
     return useContext(ReactReduxContext) ? <Toast /> : null;
