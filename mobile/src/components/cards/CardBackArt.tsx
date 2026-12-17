@@ -24,6 +24,7 @@ export type CardBackArtProps = {
  * border and thin grey edge included (scripts/generate-looks.mjs). A bitmap rather than SVG:
  * an 8-player table draws up to ~100 backs, and one shared image is cheap on slow phones.
  * Same 240 x 336 card as `CardFaceArt`.
+ * Kept in `memo`: drawn once per card in hands and piles (and in .map() lists), where the compiler can't cache each item.
  */
 export const CardBackArt = memo(function CardBackArt({ width, height, back, color, burnt = false, accessibilityLabel }: CardBackArtProps) {
     const look = cardBackFor(back ?? color);

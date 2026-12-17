@@ -117,6 +117,7 @@ export function CardDragProvider({ children }: { children: ReactNode }) {
     // Bumped by every clear: a drag start whose measuring finishes after that is dropped.
     const generation = useRef(0);
 
+    // The drag callbacks below keep their useCallback: they drive Reanimated values and gestures, kept memoized until a profiler shows it doesn't matter.
     const clear = useCallback(() => {
         clearTimeout(returnTimer.current);
         generation.current += 1;
