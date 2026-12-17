@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Cards, Game } from '@dutch-pub/shared';
 
 import { bigPickUp } from '../logic/bigPickUp';
@@ -25,6 +25,6 @@ export function useBigPickUp(game: Game): [BigPickUp | null, () => void] {
         if (name === null || wasFirst) return;
         setShown({ name, count, ...(faceUpKey ? { faceUp: JSON.parse(faceUpKey) as Cards } : {}), key: Date.now() });
     }, [name, count, faceUpKey]);
-    const hide = useCallback(() => setShown(null), []);
+    const hide = () => setShown(null);
     return [shown, hide];
 }

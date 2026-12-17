@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import type { ReportReason } from '@dutch-pub/shared';
 
 import { useSocket } from '@/providers/SocketProvider';
@@ -9,8 +8,6 @@ import { useSocket } from '@/providers/SocketProvider';
  */
 export function useReportPlayer() {
     const { socket } = useSocket();
-    return useCallback(
-        (player: string, reason: ReportReason, note?: string) => socket.emit('report-player', { username: player, context: 'game', reason, ...(note && { note }) }),
-        [socket],
-    );
+    return (player: string, reason: ReportReason, note?: string) =>
+        socket.emit('report-player', { username: player, context: 'game', reason, ...(note && { note }) });
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { between, type Range } from '../logic/random';
 
@@ -42,7 +42,8 @@ export function useRandomVisits<V extends { duration: number }, K = never>(plan:
         };
     }, []);
 
-    // Stable, so a caller can register it once (the dev table's "summon" buttons).
-    const visitNow = useCallback((kind?: K) => come.current?.(kind), []);
+    // Stable (it depends on nothing, so React Compiler keeps one copy), so a caller can register
+    // it once (the dev table's "summon" buttons).
+    const visitNow = (kind?: K) => come.current?.(kind);
     return { visit, visitNow };
 }

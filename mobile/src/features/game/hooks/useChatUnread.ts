@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ChatMessage } from '@dutch-pub/shared';
 
 import { useBlockedPlayers } from '@/lib/blockedPlayers';
@@ -11,7 +11,7 @@ import { useBlockedPlayers } from '@/lib/blockedPlayers';
 export function useChatUnread(allMessages: ChatMessage[]) {
     const [chatOpen, setChatOpen] = useState(false);
     const blocked = useBlockedPlayers();
-    const messages = useMemo(() => allMessages.filter(message => !blocked.includes(message.senderName)), [allMessages, blocked]);
+    const messages = allMessages.filter(message => !blocked.includes(message.senderName));
     const [seenCount, setSeenCount] = useState(messages.length);
     if (messages.length < seenCount) {
         // History was replaced by a shorter one (new room / re-sync): adjust during render.

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import type { Emote } from '@dutch-pub/shared';
 
 import { useSocket } from '@/providers/SocketProvider';
@@ -17,12 +17,9 @@ export function useSendEmote() {
     const roomId = useAppSelector(state => state.user?.inGame);
 
     const lastEmote = useRef(0);
-    return useCallback(
-        (emote: Emote) => {
-            if (roomId === undefined || Date.now() - lastEmote.current < EMOTE_COOLDOWN_MS) return;
-            lastEmote.current = Date.now();
-            socket.emit('send-emote', { roomId, username, emote });
-        },
-        [roomId, username, socket],
-    );
+    return (emote: Emote) => {
+        if (roomId === undefined || Date.now() - lastEmote.current < EMOTE_COOLDOWN_MS) return;
+        lastEmote.current = Date.now();
+        socket.emit('send-emote', { roomId, username, emote });
+    };
 }

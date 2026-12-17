@@ -56,58 +56,50 @@ export function useGameActions() {
     // The room's house rules that change which cards fit.
     const { nineOnMagic, pickUp } = useRoomSettings();
     const manualPickUp = pickUp === 'manual';
+    // Kept in useMemo: `drawPile` below keeps its useCallback, and without this the compiler can't preserve it and skips the hook.
     const cardRules = useMemo(() => ({ nineOnMagic }), [nineOnMagic]);
 
-    const layCard = useCallback(
-        (card: TCard | number | Cards, cardIndex: number, touchable = true, call?: string): boolean => {
-            if (roomId === undefined) return false;
-            const check = checkLay({ card, phase: game.phase, mayAct, active, addOn, touchable, laidCards, rules: cardRules });
-            if (!check.ok) {
-                const toast = LAY_REFUSAL_TOAST[check.refusal];
-                if (toast) showToast(dispatch, toast.type, i18n.t(toast.key));
-                if (check.refusal === 'cannotLay') {
-                    haptic('error');
-                    playSound('invalid');
-                }
-                return false;
+    const layCard = (card: TCard | number | Cards, cardIndex: number, touchable = true, call?: string): boolean => {
+        if (roomId === undefined) return false;
+        const check = checkLay({ card, phase: game.phase, mayAct, active, addOn, touchable, laidCards, rules: cardRules });
+        if (!check.ok) {
+            const toast = LAY_REFUSAL_TOAST[check.refusal];
+            if (toast) showToast(dispatch, toast.type, i18n.t(toast.key));
+            if (check.refusal === 'cannotLay') {
+                haptic('error');
+                playSound('invalid');
             }
-            const { first, several } = check;
-            socket.emit('lay-card', {
-                card: first,
-                ...(several && several.length > 1 ? { cards: several } : {}),
-                ...(call ? { call } : {}),
-                cardIndex,
-                roomId,
-                username,
-            });
-            haptic('light');
-            return true;
-        },
-        [active, addOn, laidCards, roomId, username, socket, dispatch, game.phase, mayAct, cardRules],
-    );
+            return false;
+        }
+        const { first, several } = check;
+        socket.emit('lay-card', {
+            card: first,
+            ...(several && several.length > 1 ? { cards: several } : {}),
+            ...(call ? { call } : {}),
+            cardIndex,
+            roomId,
+            username,
+        });
+        haptic('light');
+        return true;
+    };
 
     // Your face-down card was an Ace: whom it calls (none: the next player). Only while the server waits for it.
     const choosingCall = !!username && game.callPick === username;
-    const callPlayer = useCallback(
-        (call?: string) => {
-            if (roomId === undefined || !choosingCall) return;
-            socket.emit('call-player', { roomId, username, ...(call ? { call } : {}) });
-            haptic('light');
-        },
-        [roomId, choosingCall, username, socket],
-    );
+    const callPlayer = (call?: string) => {
+        if (roomId === undefined || !choosingCall) return;
+        socket.emit('call-player', { roomId, username, ...(call ? { call } : {}) });
+        haptic('light');
+    };
 
     // Swap phase: trade a hand card with a face-up card, and say when you are done.
     const swapping = game.phase === 'swap' && !game.ready;
-    const swapCards = useCallback(
-        (hand: TCard, faceUp: TCard) => {
-            if (roomId !== undefined && swapping) socket.emit('swap-cards', { roomId, username, hand, faceUp });
-        },
-        [roomId, swapping, username, socket],
-    );
-    const setReady = useCallback(() => {
+    const swapCards = (hand: TCard, faceUp: TCard) => {
+        if (roomId !== undefined && swapping) socket.emit('swap-cards', { roomId, username, hand, faceUp });
+    };
+    const setReady = () => {
         if (roomId !== undefined && swapping) socket.emit('player-ready', { roomId, username });
-    }, [roomId, swapping, username, socket]);
+    };
 
     // Auto pick-up. `drawnFor` holds the signature of the state we already sent `draw-cards`
     // for; it is cleared once a draw is no longer needed, and while offline (an emit lost to
@@ -115,6 +107,7 @@ export function useGameActions() {
     const drawnFor = useRef<string | null>(null);
     const drawSignature = connected ? pileDrawSignature(roomId, game, cardRules) : null;
     // `faceUp`: the face-up cards you chose to take along (`faceUpChoice`); none: the server's default.
+    // Kept in useCallback: the auto pick-up effect below depends on it, and the exhaustive-deps lint rule doesn't know the compiler keeps it stable.
     const drawPile = useCallback(
         (faceUp?: Cards) => {
             if (drawSignature === null || drawnFor.current === drawSignature || roomId === undefined) return;
@@ -128,7 +121,7 @@ export function useGameActions() {
     );
     // Your hand is empty and none of your face-up cards fits: you choose which of them go along with
     // the pile (`FaceUpPickSheet`), so it is never picked up automatically then.
-    const faceUpGroups = useMemo(() => (drawSignature === null ? null : faceUpChoice(game, cardRules)), [drawSignature, game, cardRules]);
+    const faceUpGroups = drawSignature === null ? null : faceUpChoice(game, cardRules);
     useEffect(() => {
         if (drawSignature === null) {
             drawnFor.current = null;
@@ -149,20 +142,17 @@ export function useGameActions() {
     // `game-stopped` (GameSync), which ends the game on every device.
     const owner = useAppSelector(state => (roomId !== undefined ? state.rooms[roomId]?.owner : undefined));
     const canStop = roomId !== undefined && !!username && owner === username;
-    const stopGame = useCallback(() => {
+    const stopGame = () => {
         if (canStop && roomId !== undefined) socket.emit('stop-game', roomId);
-    }, [canStop, roomId, socket]);
+    };
 
     // The bots' speed: the owner may change it during the game, at a table with bots (the server
     // checks again). The new setting comes back in the room (`rooms-listed`), with a notice for all.
     const hasBots = useAppSelector(state => (roomId !== undefined ? !!state.rooms[roomId]?.players.some(player => player.bot) : false));
     const canSetBotSpeed = canStop && hasBots;
-    const setBotSpeed = useCallback(
-        (speed: BotSpeed) => {
-            if (canSetBotSpeed && roomId !== undefined) socket.emit('set-bot-speed', { roomId, speed });
-        },
-        [canSetBotSpeed, roomId, socket],
-    );
+    const setBotSpeed = (speed: BotSpeed) => {
+        if (canSetBotSpeed && roomId !== undefined) socket.emit('set-bot-speed', { roomId, speed });
+    };
 
     return {
         layCard,

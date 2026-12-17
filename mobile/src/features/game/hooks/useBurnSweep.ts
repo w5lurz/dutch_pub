@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Cards, TCard } from '@dutch-pub/shared';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -34,7 +34,7 @@ export function useBurnSweep({
     const burntRef = useRef<ViewRef | null>(null);
     const rects = useRef<{ area: Rect | null; laid: Rect | null; heap: Rect | null }>({ area: null, laid: null, heap: null });
     const [sweep, setSweep] = useState<Sweep | null>(null);
-    const endSweep = useCallback(() => setSweep(null), []);
+    const endSweep = () => setSweep(null);
     const lastBurnt = useRef(burnt);
     useEffect(() => {
         const { area, laid, heap } = rects.current;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppSelector } from '@/store';
@@ -19,18 +19,15 @@ export function useTableChat() {
     const cooldownTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(cooldownTimer.current), []);
 
-    const sendMessage = useCallback(
-        (text: string): boolean => {
-            const message = text.trim();
-            if (!message || !canSend || roomId === undefined) return false;
-            socket.emit('send-message', { roomId, username, message });
-            setCanSend(false);
-            clearTimeout(cooldownTimer.current);
-            cooldownTimer.current = setTimeout(() => setCanSend(true), CHAT_COOLDOWN_MS);
-            return true;
-        },
-        [canSend, roomId, username, socket],
-    );
+    const sendMessage = (text: string): boolean => {
+        const message = text.trim();
+        if (!message || !canSend || roomId === undefined) return false;
+        socket.emit('send-message', { roomId, username, message });
+        setCanSend(false);
+        clearTimeout(cooldownTimer.current);
+        cooldownTimer.current = setTimeout(() => setCanSend(true), CHAT_COOLDOWN_MS);
+        return true;
+    };
 
     return { sendMessage, canSend };
 }

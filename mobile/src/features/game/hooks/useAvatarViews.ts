@@ -1,4 +1,4 @@
-import { useCallback, useRef, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 
 import type { ViewRef } from '../cards/CardDrag';
 
@@ -15,17 +15,14 @@ type TableViews = {
  */
 export function useAvatarViews(username: string | undefined, { rootRef, avatarRef, seatRefs }: TableViews) {
     const avatarViews = useRef(new Map<string, ViewRef>());
-    const registerAvatar = useCallback((name: string, view: ViewRef | null) => {
+    const registerAvatar = (name: string, view: ViewRef | null) => {
         if (view) avatarViews.current.set(name, view);
         else avatarViews.current.delete(name);
-    }, []);
+    };
     // Looked up when a face or the picker is placed (not during render).
-    const viewOf = useCallback(
-        (name: string | null) =>
-            name === null
-                ? rootRef.current
-                : (avatarViews.current.get(name) ?? (name === username ? avatarRef.current : (seatRefs.current.get(name) ?? null))),
-        [username, rootRef, avatarRef, seatRefs],
-    );
+    const viewOf = (name: string | null) =>
+        name === null
+            ? rootRef.current
+            : (avatarViews.current.get(name) ?? (name === username ? avatarRef.current : (seatRefs.current.get(name) ?? null)));
     return { registerAvatar, viewOf };
 }
