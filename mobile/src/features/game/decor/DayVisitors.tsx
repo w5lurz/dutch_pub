@@ -1,15 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { BEE_SIZE, BeeBody, BeeWings } from './art/Bee';
+import { BUTTERFLY_SIZE, ButterflyBody, ButterflyWings } from './art/Butterfly';
+import { FRISBEE_SIZE, FrisbeeArt } from './art/Frisbee';
+import { pickVisitor, type VisitorKind } from '../logic/visitors';
 import { useTableTheme } from '../theme/tableTheme';
-
-/**
- * Life around the table by day (UI-PLAN "Later: table life"): now and then a bee buzzes
- * across, or a butterfly drifts over; very rarely a red or blue frisbee flies over the table.
- */
-export type VisitorKind = 'bee' | 'butterfly' | 'frisbee';
 
 /** When the first visitor comes, and the pause after one left before the next. */
 const FIRST_MS = { min: 6000, max: 12000 };
@@ -20,18 +17,10 @@ const CROSS_MS: Record<VisitorKind, { min: number; max: number }> = {
     butterfly: { min: 7000, max: 10000 },
     frisbee: { min: 1300, max: 1700 },
 };
-/** Chance of a frisbee per visit (otherwise a bee or a butterfly, about half each). */
-const FRISBEE_CHANCE = 0.06;
 /** Drawing sizes (dp). */
-const SIZE: Record<VisitorKind, number> = { bee: 22, butterfly: 32, frisbee: 54 };
+const SIZE: Record<VisitorKind, number> = { bee: BEE_SIZE, butterfly: BUTTERFLY_SIZE, frisbee: FRISBEE_SIZE };
 
 const between = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
-
-/** Which visitor comes, from a random number in [0, 1). */
-export function pickVisitor(random: number): VisitorKind {
-    if (random < FRISBEE_CHANCE) return 'frisbee';
-    return random < FRISBEE_CHANCE + (1 - FRISBEE_CHANCE) / 2 ? 'bee' : 'butterfly';
-}
 
 type Visit = {
     kind: VisitorKind;
@@ -99,89 +88,6 @@ function visitorAt(v: Visit, t: number): { x: number; y: number } {
     }
     // Frisbee: a smooth curve.
     return { x, y: y + v.curve * Math.sin(t * Math.PI) };
-}
-
-/** Bee seen from above, head toward +x: striped body, dark head, see-through wings (flutter separately). */
-function BeeBody() {
-    const id = useId().replace(/:/g, '');
-    return (
-        <Svg width={SIZE.bee} height={SIZE.bee} viewBox="0 0 20 20" style={StyleSheet.absoluteFill}>
-            <Defs>
-                <ClipPath id={`${id}-body`}>
-                    <Ellipse cx={9.5} cy={10} rx={6} ry={3.6} />
-                </ClipPath>
-            </Defs>
-            <Path d="M 3.2 10 L 1.4 10" stroke="#2b2118" strokeWidth={0.9} strokeLinecap="round" />
-            <Ellipse cx={9.5} cy={10} rx={6} ry={3.6} fill="#f5c518" />
-            <G clipPath={`url(#${id}-body)`}>
-                <Rect x={5.2} y={5} width={1.8} height={10} fill="#2b2118" />
-                <Rect x={8.6} y={5} width={1.8} height={10} fill="#2b2118" />
-                <Rect x={12} y={5} width={1.5} height={10} fill="#2b2118" />
-            </G>
-            <Circle cx={16.3} cy={10} r={2.3} fill="#2b2118" />
-        </Svg>
-    );
-}
-
-function BeeWings() {
-    return (
-        <Svg width={SIZE.bee} height={SIZE.bee} viewBox="0 0 20 20">
-            <Ellipse cx={10.5} cy={4.6} rx={3.4} ry={2.8} fill="#e0f2fe" opacity={0.75} stroke="#94a3b8" strokeWidth={0.3} />
-            <Ellipse cx={10.5} cy={15.4} rx={3.4} ry={2.8} fill="#e0f2fe" opacity={0.75} stroke="#94a3b8" strokeWidth={0.3} />
-        </Svg>
-    );
-}
-
-/** Butterfly seen from above, head toward +x: big forewings, smaller hindwings, thin body. */
-function ButterflyWings({ color }: { color: string }) {
-    const edge = color === '#f9fafb' ? '#9ca3af' : '#2b1d14';
-    const half = (
-        <G>
-            <Path d="M 15 13 C 17 7 21 2.5 25 3 C 26.5 6 23 11 15 13.4 Z" fill={color} stroke={edge} strokeWidth={0.9} />
-            <Path d="M 13 13.2 C 10 8 5.5 6 3.5 8 C 3.5 11 7 13.4 13 13.6 Z" fill={color} stroke={edge} strokeWidth={0.9} />
-            <Circle cx={22.5} cy={5.2} r={0.9} fill="#ffffff" />
-            <Circle cx={6} cy={9.3} r={0.8} fill="#ffffff" opacity={0.8} />
-        </G>
-    );
-    return (
-        <Svg width={SIZE.butterfly} height={SIZE.butterfly} viewBox="0 0 28 28">
-            {half}
-            <G transform="translate(0 28) scale(1 -1)">{half}</G>
-        </Svg>
-    );
-}
-
-function ButterflyBody() {
-    return (
-        <Svg width={SIZE.butterfly} height={SIZE.butterfly} viewBox="0 0 28 28" style={StyleSheet.absoluteFill}>
-            <Ellipse cx={14} cy={14} rx={7} ry={1.2} fill="#2b1d14" />
-            <Circle cx={21.2} cy={14} r={1.3} fill="#2b1d14" />
-            <Path d="M 22 13.4 Q 24.5 11 26 10.4 M 22 14.6 Q 24.5 17 26 17.6" stroke="#2b1d14" strokeWidth={0.5} fill="none" />
-        </Svg>
-    );
-}
-
-/** Frisbee seen from above: a disc with raised rings and a shine. */
-function FrisbeeArt({ color }: { color: string }) {
-    const id = useId().replace(/:/g, '');
-    return (
-        <Svg width={SIZE.frisbee} height={SIZE.frisbee} viewBox="0 0 60 60">
-            <Defs>
-                <RadialGradient id={`${id}-disc`} cx="40%" cy="38%" r="65%">
-                    <Stop offset={0} stopColor="#ffffff" stopOpacity={0.35} />
-                    <Stop offset={0.5} stopColor="#ffffff" stopOpacity={0} />
-                    <Stop offset={1} stopColor="#000000" stopOpacity={0.25} />
-                </RadialGradient>
-            </Defs>
-            <Circle cx={30} cy={30} r={28} fill={color} />
-            <Circle cx={30} cy={30} r={28} fill={`url(#${id}-disc)`} />
-            <Circle cx={30} cy={30} r={24} fill="none" stroke="#000000" strokeOpacity={0.18} strokeWidth={1.5} />
-            <Circle cx={30} cy={30} r={15} fill="none" stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1.2} />
-            <Circle cx={30} cy={30} r={8} fill="none" stroke="#000000" strokeOpacity={0.15} strokeWidth={1} />
-            {/* A mark, so the spin shows. */}
-            <Path d="M 22 14 A 17 17 0 0 1 44 18" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2.5} strokeLinecap="round" fill="none" />
-        </Svg>
-    );
 }
 
 function Flight({ visit }: { visit: Visit }) {

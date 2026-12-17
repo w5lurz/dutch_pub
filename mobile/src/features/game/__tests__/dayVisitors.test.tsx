@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 
-import { DayVisitors, pickVisitor } from '../decor/DayVisitors';
+import { DayVisitors } from '../decor/DayVisitors';
+import { pickVisitor } from '../logic/visitors';
 import { TableThemeProvider } from '../theme/tableTheme';
 
 jest.mock('@/lib/deviceSettings', () => ({
