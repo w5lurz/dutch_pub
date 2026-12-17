@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { i18n } from '@/i18n';
 import { Rotated } from '@/components/ui';
@@ -46,16 +46,16 @@ const FAN_DEG_PER_CARD = 4;
 /**
  * An opponent's hand: a fan of overlapping card backs, one per card and without a number,
  * like at a real table. With more cards than fit (`fit`), the fan is squeezed to a fixed
- * width and "×N" says the count. The backs are tilted on a small arc, mirrored compared to
- * your own hand: the opponent holds them facing themselves, so the middle of the fan is
- * nearest the table centre. No cards: "No cards" on a label pill like the names', so it reads on
- * the night table too.
+ * width and "×N" on a label pill over it says the count (upright when the fan is turned). The
+ * backs are tilted on a small arc, mirrored compared to your own hand: the opponent holds them
+ * facing themselves, so the middle of the fan is nearest the table centre. No cards: "No cards"
+ * on a label pill like the names', so it reads on the night table too.
  */
 export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: HandFanProps) {
     const { width: cardWidth, height: cardHeight } = useCardSize(size);
     const fan = handFanLayout(count, cardWidth, fit);
     const label = i18n.t('game.cardsInHand', { count });
-    const { labelStyle } = useTableTheme();
+    const { labelStyle, nameColors } = useTableTheme();
 
     if (fan.drawn === 0) {
         return (
@@ -73,11 +73,7 @@ export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: Hand
     const height = Math.ceil(cardHeight + maxDrop);
 
     return (
-        <View
-            accessible
-            accessibilityLabel={label}
-            className={`items-center gap-1 ${rotate === 0 ? 'flex-row' : ''}`}
-        >
+        <View accessible accessibilityLabel={label}>
             <Rotated degrees={rotate} width={fan.width} height={height}>
                 <View style={{ width: fan.width, height }}>
                     {Array.from({ length: fan.drawn }, (_, i) => {
@@ -100,7 +96,15 @@ export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: Hand
                     })}
                 </View>
             </Rotated>
-            {fan.compressed ? <Text className="text-xs font-semibold text-gray-700">×{count}</Text> : null}
+            {fan.compressed ? (
+                // Over the middle of the fan, on the names' pill: beside it in plain grey, a long fan's
+                // count reached past the table's edge onto the floor and hardly read on a busy cloth.
+                <View pointerEvents="none" style={StyleSheet.absoluteFill} className="items-center justify-center">
+                    <Text className="text-xs font-bold" style={[labelStyle, { color: nameColors.other }]}>
+                        ×{count}
+                    </Text>
+                </View>
+            ) : null}
         </View>
     );
 }
