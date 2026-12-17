@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { Trans } from 'react-i18next';
+
+import type { ViewRef } from '../cards/CardDrag';
 
 type TableBannerProps = {
     /** The big line (may hold a highlighted name). */
@@ -14,16 +16,18 @@ type TableBannerProps = {
     label: string;
     /** How far down the window it sits (0 = top, 1 = bottom). */
     at?: number;
+    /** The banner's band across the table (measured: the winner's shot glass stays out of it). */
+    viewRef?: Ref<ViewRef | null>;
 };
 
 /**
  * A big message over the table for everyone (who picked up the pile, who won): fades in and
  * out, no touches.
  */
-export function TableBanner({ title, subtitle, note, label, at = 0.2 }: TableBannerProps) {
+export function TableBanner({ title, subtitle, note, label, at = 0.2, viewRef }: TableBannerProps) {
     const window = useWindowDimensions();
     return (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: window.height * at, alignItems: 'center' }}>
+        <View ref={viewRef} collapsable={false} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: window.height * at, alignItems: 'center' }}>
             <Animated.View
                 entering={FadeIn.duration(250)}
                 exiting={FadeOut.duration(250)}

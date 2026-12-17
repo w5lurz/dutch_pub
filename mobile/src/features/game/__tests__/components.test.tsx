@@ -55,6 +55,16 @@ describe('HandFan', () => {
         expect(screen.getByText('×30')).toBeTruthy();
     });
 
+    it.each(['day', 'night'] as const)('writes the count on the label pill of the %s table, in the names\' colour', async mode => {
+        await render(
+            <TableThemeProvider mode={mode}>
+                <HandFan count={23} fit={10} />
+            </TableThemeProvider>,
+        );
+        const count = screen.getByText('×23');
+        expect(count).toHaveStyle({ backgroundColor: TABLE_THEMES[mode].labelStyle.backgroundColor, color: TABLE_THEMES[mode].nameColors.other });
+    });
+
     it('says so when the hand is empty', async () => {
         await render(<HandFan count={0} />);
         expect(screen.getByText('No cards')).toBeTruthy();

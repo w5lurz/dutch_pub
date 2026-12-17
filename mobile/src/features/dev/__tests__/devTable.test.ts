@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withMirror, withPileCounts, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, previewWinner, withMirror, withPileCounts, withPreviewParams, withWinner } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -23,6 +23,24 @@ describe('dev table URL parameters', () => {
     it('empties the hands of the listed opponents only', () => {
         const { opponents } = withPreviewParams(game(), { empty: '0,2' });
         expect([opponents.Julcsi.hand, opponents.lacika.hand, opponents.Bence.hand]).toEqual([0, 7, 0]);
+    });
+
+    it('sets the opponents\' hand sizes in seat order, the empty ones still empty', () => {
+        const { opponents } = withPreviewParams(game(), { hands: '23,,x', empty: '0' });
+        expect([opponents.Julcsi.hand, opponents.lacika.hand, opponents.Bence.hand]).toEqual([0, 7, 5]);
+        expect(withPreviewParams(game(), { hands: '2,23' }).opponents.lacika.hand).toBe(23);
+    });
+
+    it('ends the game for a winner: you or an opponent by index, holding no cards', () => {
+        expect(previewWinner(game(), 'you')).toBe('test');
+        expect(previewWinner(game(), '1')).toBe('lacika');
+        expect([previewWinner(game(), '7'), previewWinner(game(), 'x'), previewWinner(game(), undefined)]).toEqual([null, null, null]);
+        const won = withWinner(game(), '1');
+        expect(won.opponents.lacika).toEqual({ hand: 0, table: 0, tableFlipped: [], active: false });
+        expect(won.opponents.Julcsi.hand).toBe(3);
+        expect(won.active).toBe(false);
+        expect(withWinner(game(), 'you').userCards).toEqual({ hand: [], table: 0, tableFlipped: [] });
+        expect(withWinner(game(), undefined)).toEqual(game());
     });
 
     it('calls the first opponent (by the third) and puts them on turn', () => {
