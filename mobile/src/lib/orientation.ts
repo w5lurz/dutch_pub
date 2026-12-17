@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { Dimensions, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -54,10 +53,8 @@ export function unlockOrientation(): void {
  * switches between the portrait and the wide layout); back to portrait on blur / unmount.
  */
 export function useAnyOrientationWhileFocused(): void {
-    useFocusEffect(
-        useCallback(() => {
-            unlockOrientation();
-            return lockPortrait;
-        }, []),
-    );
+    useFocusEffect(() => {
+        unlockOrientation();
+        return lockPortrait;
+    });
 }

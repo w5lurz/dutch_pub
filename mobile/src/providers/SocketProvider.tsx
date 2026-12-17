@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 
 import { endLocalSession } from '@/providers/endLocalSession';
@@ -106,10 +106,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         };
     }, [socket, dispatch]);
 
-    const reconnect = useCallback(() => {
+    const reconnect = () => {
         socket.disconnect();
         socket.connect();
-    }, [socket]);
+    };
 
     return <SocketContext.Provider value={{ socket, connected, everConnected, reconnect }}>{children}</SocketContext.Provider>;
 }
