@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+
+import { Pill } from '@/components/ui';
 
 export type GuestBadgeProps = {
     className?: string;
@@ -9,13 +10,13 @@ export type GuestBadgeProps = {
 export function GuestBadge({ className = '' }: GuestBadgeProps) {
     const { t } = useTranslation();
     return (
-        <View
-            accessible
+        <Pill
             accessibilityLabel={t('account.guestUser')}
             className={`self-center rounded-full border border-yellow-500 bg-yellow-100 px-3 py-0.5 ${className}`}
+            textClassName="text-xs font-semibold uppercase tracking-wide text-yellow-800"
         >
-            <Text className="text-xs font-semibold uppercase tracking-wide text-yellow-800">{t('account.guest')}</Text>
-        </View>
+            {t('account.guest')}
+        </Pill>
     );
 }
 

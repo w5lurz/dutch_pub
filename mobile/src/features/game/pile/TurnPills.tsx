@@ -49,7 +49,7 @@ export function CalledBanner({ text }: { text: string }) {
                 shadowOffset: { width: 0, height: 2 },
                 elevation: 5,
             }}
-            textStyle={{ fontSize: narrow ? 14 : 16, lineHeight: narrow ? 18 : 21, fontWeight: '800' }}
+            textStyle={{ textAlign: 'center', fontSize: narrow ? 14 : 16, lineHeight: narrow ? 18 : 21, fontWeight: '800' }}
             accessibilityRole="alert"
             accessibilityLiveRegion="assertive"
         >
@@ -76,11 +76,12 @@ export function CallPill({ text }: { text: string }) {
     return (
         <Pill
             testID="call-pill"
+            accessibilityLiveRegion="polite"
             colors={{ background: '#fde68a', border: '#f59e0b', text: '#78350f' }}
             icon="📣"
             animatedStyle={flashing}
             style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 3, maxWidth: Math.min(window.width - 48, 420) }}
-            textStyle={{ fontSize: 14, lineHeight: 19, fontWeight: '700' }}
+            textStyle={{ textAlign: 'center', fontSize: 14, lineHeight: 19, fontWeight: '700' }}
         >
             {text}
         </Pill>
@@ -93,9 +94,10 @@ export function PickUpPill({ text }: { text: string }) {
     return (
         <Pill
             testID="pick-up-pill"
+            accessibilityLiveRegion="polite"
             colors={{ background: '#fed7aa', text: '#7c2d12' }}
             style={{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: 2, maxWidth: Math.min(window.width - 48, 420) }}
-            textStyle={{ fontSize: 14, lineHeight: 19, fontWeight: '600' }}
+            textStyle={{ textAlign: 'center', fontSize: 14, lineHeight: 19, fontWeight: '600' }}
         >
             {text}
         </Pill>
@@ -119,6 +121,7 @@ export function YourTurnPill({ text }: { text: string }) {
     return (
         <Pill
             testID="your-turn-pill"
+            accessibilityLiveRegion="polite"
             // green-600, a green-200 ring
             colors={{ background: '#16a34a', border: '#bbf7d0', text: '#ffffff' }}
             entering={still ? undefined : ZoomIn.duration(200)}
@@ -133,7 +136,7 @@ export function YourTurnPill({ text }: { text: string }) {
                 shadowOffset: { width: 0, height: 2 },
                 elevation: 4,
             }}
-            textStyle={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}
+            textStyle={{ textAlign: 'center', fontSize: 16, lineHeight: 21, fontWeight: '800' }}
         >
             {text}
         </Pill>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { BotSpeed, TRoom } from '@dutch-pub/shared';
 
 import { BotSpeedIcon, ChevronIcon } from '@/components/icons';
-import { Avatar, Button } from '@/components/ui';
+import { Avatar, Button, Pill } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 import { botSpeedLabel } from './logic/botSpeed';
@@ -33,36 +33,39 @@ export type RoomCardProps = {
     onDecline?: () => void;
 };
 
+/** The room badges' text (the bot speed badge's too). */
+const BADGE_TEXT = 'text-xs font-semibold text-gray-800';
+
 function Badge({ label, className }: { label: string; className: string }) {
     return (
-        <View className={`rounded-full px-2 py-0.5 ${className}`}>
-            <Text className="text-xs font-semibold text-gray-800">{label}</Text>
-        </View>
+        <Pill className={`rounded-full px-2 py-0.5 ${className}`} textClassName={BADGE_TEXT}>
+            {label}
+        </Pill>
     );
 }
+
+/** The badge colour by speed (owner's choice 2026-12-08): slow light green, normal blue, fast orange. */
+const BOT_SPEED_BADGE: Record<BotSpeed, string> = { slow: 'bg-green-200', normal: 'bg-blue-200', fast: 'bg-orange-200' };
 
 /**
  * The bots' pace as a badge (a speedometer and Slow / Normal / Fast), so players can tell a
  * table with fast bots from a slow one before joining; read out as "Bot speed: Fast".
  */
-/** The badge colour by speed (owner's choice 2026-12-08): slow light green, normal blue, fast orange. */
-const BOT_SPEED_BADGE: Record<BotSpeed, string> = { slow: 'bg-green-200', normal: 'bg-blue-200', fast: 'bg-orange-200' };
-
 function BotSpeedBadge({ speed }: { speed: BotSpeed }) {
     const { t } = useTranslation();
     const { text } = useTheme();
     const label = botSpeedLabel(speed);
     return (
-        <View
-            accessible
-            accessibilityLabel={t('rooms.card.botSpeed', { speed: label })}
+        <Pill
             testID="bot-speed-badge"
-            className={`flex-row items-center gap-1 rounded-full py-0.5 pl-1.5 pr-2 ${BOT_SPEED_BADGE[speed]}`}
+            accessibilityLabel={t('rooms.card.botSpeed', { speed: label })}
+            // A stroke of 2 (not the outline icons' 1.5) keeps the needle visible at 16 dp.
+            leading={<BotSpeedIcon speed={speed} size={16} color={text} strokeWidth={2} />}
+            className={`gap-1 rounded-full py-0.5 pl-1.5 pr-2 ${BOT_SPEED_BADGE[speed]}`}
+            textClassName={BADGE_TEXT}
         >
-            {/* A stroke of 2 (not the outline icons' 1.5) keeps the needle visible at 16 dp. */}
-            <BotSpeedIcon speed={speed} size={16} color={text} strokeWidth={2} />
-            <Text className="text-xs font-semibold text-gray-800">{label}</Text>
-        </View>
+            {label}
+        </Pill>
     );
 }
 
