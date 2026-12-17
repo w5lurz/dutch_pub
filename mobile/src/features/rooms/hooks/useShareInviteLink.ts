@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 
 import i18n from '@/i18n';
 import { shareLink } from '@/lib/shareLink';
@@ -18,24 +18,21 @@ export function useShareInviteLink() {
     const dispatch = useAppDispatch();
     const pendingLink = useRef<((link: InviteLink) => void) | null>(null);
 
-    return useCallback(
-        (roomId: number, name: string) => {
-            const onLink = ({ roomId: linkRoom, url }: InviteLink) => {
-                if (linkRoom !== roomId) return;
-                socket.off('invite-link', onLink);
-                pendingLink.current = null;
-                if (!url) return;
-                void shareLink(i18n.t('friends.shareLinkMessage', { room: name, url }), url).then(result => {
-                    if (result === 'copied') showToast(dispatch, 'success', i18n.t('friends.linkCopied'), { id: `invite-link-${roomId}` });
-                });
-            };
-            // A second tap before the link arrived replaces the first one's listener, and only that
-            // one: a bare `off('invite-link')` would also remove anyone else's.
-            if (pendingLink.current) socket.off('invite-link', pendingLink.current);
-            pendingLink.current = onLink;
-            socket.on('invite-link', onLink);
-            socket.emit('get-invite-link', roomId);
-        },
-        [socket, dispatch],
-    );
+    return (roomId: number, name: string) => {
+        const onLink = ({ roomId: linkRoom, url }: InviteLink) => {
+            if (linkRoom !== roomId) return;
+            socket.off('invite-link', onLink);
+            pendingLink.current = null;
+            if (!url) return;
+            void shareLink(i18n.t('friends.shareLinkMessage', { room: name, url }), url).then(result => {
+                if (result === 'copied') showToast(dispatch, 'success', i18n.t('friends.linkCopied'), { id: `invite-link-${roomId}` });
+            });
+        };
+        // A second tap before the link arrived replaces the first one's listener, and only that
+        // one: a bare `off('invite-link')` would also remove anyone else's.
+        if (pendingLink.current) socket.off('invite-link', pendingLink.current);
+        pendingLink.current = onLink;
+        socket.on('invite-link', onLink);
+        socket.emit('get-invite-link', roomId);
+    };
 }

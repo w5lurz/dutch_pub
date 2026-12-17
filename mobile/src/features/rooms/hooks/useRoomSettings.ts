@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { normalizeRoomSettings, type RoomSettings } from '@dutch-pub/shared';
 
 import { useAppSelector } from '@/store';
@@ -26,5 +25,5 @@ export function useRoomSettings(roomId?: number | null): RoomSettings {
         return currentRoom ?? undefined;
     });
     const settings = room?.settings;
-    return useMemo(() => roomSettingsOf(settings), [settings]);
+    return roomSettingsOf(settings);
 }

@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import type { RoomSettings, TRoom } from '@dutch-pub/shared';
 
 import i18n from '@/i18n';
@@ -18,103 +17,73 @@ export function useRooms() {
     const rooms = useAppSelector(state => state.rooms);
     const user = useAppSelector(state => state.user);
 
-    const derived = useMemo(() => deriveRooms(rooms, user), [rooms, user]);
+    const derived = deriveRooms(rooms, user);
 
-    const toast = useCallback(
-        (id: string, message: string) => showToast(dispatch, 'success', message, { id }),
-        [dispatch],
-    );
+    const toast = (id: string, message: string) => showToast(dispatch, 'success', message, { id });
 
-    const createRoom = useCallback(
-        ({ name, slots, visibility, settings }: NewRoom) => {
-            if (!user) return;
-            socket.emit('create-room', { name, owner: user.username, slots, visibility, settings });
-            toast(`create-room-${name}-success`, i18n.t('rooms.toast.created', { name }));
-        },
-        [socket, user, toast],
-    );
+    const createRoom = ({ name, slots, visibility, settings }: NewRoom) => {
+        if (!user) return;
+        socket.emit('create-room', { name, owner: user.username, slots, visibility, settings });
+        toast(`create-room-${name}-success`, i18n.t('rooms.toast.created', { name }));
+    };
 
-    const joinRoom = useCallback(
-        (roomId: number, name: string) => {
-            if (!user) return;
-            socket.emit('join-room', { username: user.username, roomId });
-            toast(`join-room-${roomId}-success`, i18n.t('rooms.toast.joined', { name }));
-        },
-        [socket, user, toast],
-    );
+    const joinRoom = (roomId: number, name: string) => {
+        if (!user) return;
+        socket.emit('join-room', { username: user.username, roomId });
+        toast(`join-room-${roomId}-success`, i18n.t('rooms.toast.joined', { name }));
+    };
 
-    const leaveRoom = useCallback(
-        (roomId: number, name: string) => {
-            if (!user) return;
-            socket.emit('leave-room', { username: user.username, roomId });
-            toast(`leave-room-${roomId}-success`, i18n.t('rooms.toast.left', { name }));
-        },
-        [socket, user, toast],
-    );
+    const leaveRoom = (roomId: number, name: string) => {
+        if (!user) return;
+        socket.emit('leave-room', { username: user.username, roomId });
+        toast(`leave-room-${roomId}-success`, i18n.t('rooms.toast.left', { name }));
+    };
 
     // A bot takes a free seat / leaves (the owner, before the game; the server checks).
-    const addBot = useCallback((roomId: number) => socket.emit('add-bot', roomId), [socket]);
-    const removeBot = useCallback((roomId: number, username: string) => socket.emit('remove-bot', { roomId, username }), [socket]);
+    const addBot = (roomId: number) => socket.emit('add-bot', roomId);
+    const removeBot = (roomId: number, username: string) => socket.emit('remove-bot', { roomId, username });
 
     // One tap: a private table with two bots, started at once (the server deals; game-started takes you there).
-    const startPractice = useCallback(() => socket.emit('start-practice', { name: i18n.t('play.practiceName'), bots: PRACTICE_BOTS }), [socket]);
+    const startPractice = () => socket.emit('start-practice', { name: i18n.t('play.practiceName'), bots: PRACTICE_BOTS });
 
-    const deleteRoom = useCallback(
-        (roomId: number, name: string) => {
-            socket.emit('delete-room', roomId);
-            toast(`delete-room-${roomId}-success`, i18n.t('rooms.toast.deleted', { name }));
-        },
-        [socket, toast],
-    );
+    const deleteRoom = (roomId: number, name: string) => {
+        socket.emit('delete-room', roomId);
+        toast(`delete-room-${roomId}-success`, i18n.t('rooms.toast.deleted', { name }));
+    };
 
-    const startGame = useCallback(
-        (roomId: number, name: string) => {
-            socket.emit('start-game', roomId, socket.id);
-            toast(`start-room-${roomId}-success`, i18n.t('rooms.toast.started', { name }));
-        },
-        [socket, toast],
-    );
+    const startGame = (roomId: number, name: string) => {
+        socket.emit('start-game', roomId, socket.id);
+        toast(`start-room-${roomId}-success`, i18n.t('rooms.toast.started', { name }));
+    };
 
     /** Owner only; the server broadcasts the new rooms list (or rejects with a toast). */
-    const updateRoomSettings = useCallback(
-        (roomId: number, settings: Partial<RoomSettings>) => {
-            socket.emit('update-room-settings', { roomId, settings });
-        },
-        [socket],
-    );
+    const updateRoomSettings = (roomId: number, settings: Partial<RoomSettings>) => {
+        socket.emit('update-room-settings', { roomId, settings });
+    };
 
     /** Owner only, before the game starts: makes the room public or private (guests can't join private rooms). */
-    const updateRoomVisibility = useCallback(
-        (roomId: number, visibility: RoomVisibility) => {
-            socket.emit('update-room-settings', { roomId, visibility });
-        },
-        [socket],
-    );
+    const updateRoomVisibility = (roomId: number, visibility: RoomVisibility) => {
+        socket.emit('update-room-settings', { roomId, visibility });
+    };
 
     /** Owner only, before the game starts: the number of seats (2-8, not below the players seated). */
-    const updateRoomSlots = useCallback(
-        (roomId: number, slots: number) => {
-            socket.emit('update-room-settings', { roomId, slots });
-        },
-        [socket],
-    );
+    const updateRoomSlots = (roomId: number, slots: number) => {
+        socket.emit('update-room-settings', { roomId, slots });
+    };
 
     /** Owner only: invites friend `username` (they get a toast, or a notification when away). */
-    const inviteToRoom = useCallback((roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username }), [socket]);
-    const withdrawInvite = useCallback((roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username }), [socket]);
+    const inviteToRoom = (roomId: number, username: string) => socket.emit('invite-to-room', { roomId, username });
+    const withdrawInvite = (roomId: number, username: string) => socket.emit('withdraw-invite', { roomId, username });
     /** The invited player says no: the room leaves their list. */
-    const declineInvite = useCallback((roomId: number) => socket.emit('decline-invite', roomId), [socket]);
+    const declineInvite = (roomId: number) => socket.emit('decline-invite', roomId);
 
-    const refresh = useCallback(() => {
+    const refresh = () => {
         socket.emit('list-rooms');
-    }, [socket]);
+    };
 
     /** Which actions the signed-in user has on a room (all false when signed out). */
-    const permissionsFor = useCallback(
-        (roomId: number, room: TRoom): RoomPermissions =>
-            user ? roomPermissions(roomId, room, user, derived) : NO_PERMISSIONS,
-        [user, derived],
-    );
+    const permissionsFor = (roomId: number, room: TRoom): RoomPermissions =>
+        user ? roomPermissions(roomId, room, user, derived) : NO_PERMISSIONS;
 
     return {
         rooms,
