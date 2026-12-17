@@ -56,21 +56,25 @@ export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: Hand
     const fan = handFanLayout(count, cardWidth, fit);
     const label = i18n.t('game.cardsInHand', { count });
     const { labelStyle } = useTableTheme();
+    const radius = cardHeight * 2.2;
+    const dropAt = (degrees: number) => radius * (1 - Math.cos((degrees * Math.PI) / 180));
+    // As tall as the widest fan for any count, even none: a top seat keeps its height as the hand
+    // shrinks, so the piles below don't move.
+    const height = Math.ceil(cardHeight + dropAt(FAN_SPREAD / 2));
 
     if (fan.drawn === 0) {
         return (
-            // gray-700: dark by day, light at night (the table's palette); gray-500 was the same mid-grey on both.
-            <Text accessibilityLabel={label} className="text-xs text-gray-700" style={labelStyle}>
-                {i18n.t('game.noCards')}
-            </Text>
+            <View style={rotate === 0 ? { height, justifyContent: 'center' } : undefined}>
+                {/* gray-700: dark by day, light at night (the table's palette); gray-500 was the same mid-grey on both. */}
+                <Text accessibilityLabel={label} className="text-xs text-gray-700" style={labelStyle}>
+                    {i18n.t('game.noCards')}
+                </Text>
+            </View>
         );
     }
 
     const spread = Math.min(FAN_SPREAD, (fan.drawn - 1) * FAN_DEG_PER_CARD);
-    const radius = cardHeight * 2.2;
-    const dropAt = (degrees: number) => radius * (1 - Math.cos((degrees * Math.PI) / 180));
     const maxDrop = dropAt(spread / 2);
-    const height = Math.ceil(cardHeight + maxDrop);
 
     return (
         <View

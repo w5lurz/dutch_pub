@@ -3,7 +3,7 @@ import type { Cards, Game, TCard } from '@dutch-pub/shared';
 import { pileDrawSignature } from '../logic/autoDraw';
 import { baseCardHeight, cardDimensions, tableLayout } from '../hooks/useCardSize';
 import { handFanLayout } from '../seats/HandFan';
-import { handArcLayout, isCrowded, spreadHandLayout } from '../logic/handArc';
+import { handAreaHeight, handArcLayout, isCrowded, spreadHandLayout } from '../logic/handArc';
 import { isCloseToWinning } from '../logic/closeToWinning';
 import { cardJitter } from '../logic/jitter';
 import { seatPositions } from '../logic/seats';
@@ -202,6 +202,14 @@ describe('handArcLayout (hand held as a fan)', () => {
         expect(cards[29].rotation - cards[0].rotation).toBeLessThanOrEqual(50);
         expect(height).toBeGreaterThan(14 + H);
         expect(Math.max(...cards.map(c => c.top))).toBeLessThan(height - H);
+    });
+
+    it('keeps one hand area height for any number of cards (a dealt hand fits it)', () => {
+        const area = handAreaHeight(W, H, 14);
+        expect(area).toBe(handArcLayout(3, W, H, 344, 14).height);
+        // Only longer hands' tilted ends dip below it; every card's corner index stays in it.
+        for (const count of [1, 2, 3]) expect(handArcLayout(count, W, H, 344, 14).height).toBeLessThanOrEqual(area);
+        expect(Math.max(...handArcLayout(30, W, H, 344, 14).cards.map(c => c.top))).toBeLessThan(area - H / 2);
     });
 });
 

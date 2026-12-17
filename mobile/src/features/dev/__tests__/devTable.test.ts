@@ -1,6 +1,6 @@
 import type { Game } from '@dutch-pub/shared';
 
-import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withMirror, withPreviewParams } from '../devTable';
+import { BOT_NAMES, previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withMirror, withPileCounts, withPreviewParams } from '../devTable';
 
 const opponent = (hand: number, active = false) => ({ hand, table: 3, tableFlipped: [], active });
 const game = (): Game => ({
@@ -83,5 +83,14 @@ describe('?mirror=', () => {
         expect(values('only')).toEqual([0, 0]);
         expect(values('4')).toBeUndefined();
         expect(values(undefined)).toBeUndefined();
+    });
+});
+
+describe('?deck= and ?burnt=', () => {
+    it('set how many cards are left in the deck and burnt; anything else changes nothing', () => {
+        expect(withPileCounts(game(), { deck: '0' }).deck).toBe(0);
+        expect(withPileCounts(game(), { burnt: '20' }).burntCards).toHaveLength(20);
+        expect(withPileCounts({ ...game(), burntCards: [{ name: '3', value: 3, color: 'clubs' }] }, { burnt: '0' }).burntCards).toBeNull();
+        expect(withPileCounts(game(), { deck: 'x', burnt: '-1' })).toEqual(game());
     });
 });

@@ -10,7 +10,7 @@ import { GameTable, summonVisitor, TableThemeProvider, useTableLayout, faceUpCho
 import { botSpeedNotice } from '@/features/rooms';
 import { useAnyOrientationWhileFocused } from '@/lib/orientation';
 
-import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPreviewParams } from './devTable';
+import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPileCounts, withPreviewParams } from './devTable';
 import {
     AVATARS,
     blindMissPickedUp,
@@ -37,7 +37,7 @@ import {
  * `timer=1`: the turn timer runs (15 s). `lamp=night` (or `day`): the table's lamp fixed; `empty=0,1`: those
  * opponents hold no cards; `call=you` / `call=other`: an Ace called you / the first opponent; `names=bots`: the
  * bots' long names (`withPreviewParams`). `faceUpPick=same` / `mixed`: nothing fits your face-up cards, the choice
- * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). `mirror=2`: two 8s on a 7 on the laid pile, to drag aside (`mirror=only`: 8s alone, `withMirror`). Looks: `skin=felt` the table skin; `back=blue` the room's back (every
+ * of which go along with the pile opens; `faceUpPick=seen`: Julcsi's pick-up banner with them (`withFaceUpPick`). `mirror=2`: two 8s on a 7 on the laid pile, to drag aside (`mirror=only`: 8s alone, `withMirror`). `deck=0`: the deck is gone; `burnt=20`: 20 burnt cards (`withPileCounts`). Looks: `skin=felt` the table skin; `back=blue` the room's back (every
  * card, as for a player without a back of their own); `myBack=charcoal` the back chosen in the Looks store (every card;
  * `none`: none chosen; without it your real choice); `bg=http://…/table-felt`
  * another picture for the table, e.g. a new version being tried, served locally (devTable.ts). The mock game
@@ -56,7 +56,7 @@ export function DevTableScreen() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; myBack?: string; faceUpPick?: string; mirror?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; myBack?: string; faceUpPick?: string; mirror?: string; deck?: string; burnt?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -76,7 +76,7 @@ export function DevTableScreen() {
     const [game, setGame] = useState<Game>(() => {
         const timer = params.timer === '1' ? { turnTimeLeft: 15000, turnTime: 15000 } : {};
         const mock = withPreviewParams(mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), params);
-        const dealt = withMirror(withFaceUpPick({ ...mock, streak: Number(params.streak) || 1, ...timer }, params.faceUpPick), params.mirror);
+        const dealt = withPileCounts(withMirror(withFaceUpPick({ ...mock, streak: Number(params.streak) || 1, ...timer }, params.faceUpPick), params.mirror), params);
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
     const [winner, setWinner] = useState<string | null>(null);

@@ -60,6 +60,18 @@ export function handArcLayout(
     return { cards, height: Math.ceil(lift + maxDrop + cardHeight + tiltOverhang), step };
 }
 
+/** Cards in a dealt hand. */
+const DEALT_HAND = 3;
+
+/**
+ * Height the hand area keeps whatever the hand holds: a dealt hand's fan. A longer hand's tilted
+ * ends dip a little below it (like cards held at the table's edge), so the board and the piles
+ * above don't move every time the hand grows or shrinks by a card.
+ */
+export function handAreaHeight(cardWidth: number, cardHeight: number, lift = 0): number {
+    return handArcLayout(DEALT_HAND, cardWidth, cardHeight, cardWidth * DEALT_HAND, lift).height;
+}
+
 /** How far the back row of a spread hand is raised, in card heights (the front row covers the rest). */
 const SPREAD_RAISE = 0.5;
 

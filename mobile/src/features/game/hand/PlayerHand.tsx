@@ -8,7 +8,7 @@ import { i18n } from '@/i18n';
 import type { Companion } from '../cards/CardDrag';
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { DraggableCard, type EnterFrom } from '../cards/DraggableCard';
-import { handArcLayout, isCrowded, spreadHandLayout } from '../logic/handArc';
+import { handAreaHeight, handArcLayout, isCrowded, spreadHandLayout } from '../logic/handArc';
 import { HandSilhouette } from './HandSilhouette';
 
 /** How far a selected hand card lifts (along its tilt); the hand keeps this much room above it. */
@@ -68,6 +68,8 @@ export function PlayerHand({ hand, ids, size, padding, overlapStacks, lowHand, s
         haptic('light');
     };
     const hangOff = overlapStacks ? Math.round(cardHeight * (lowHand ? LOW_HANG_OFF : HANG_OFF)) : 0;
+    // The same height for any number of cards (a longer fan's ends dip below it): the piles stay put.
+    const areaHeight = handAreaHeight(cardWidth, cardHeight, HAND_LIFT);
 
     if (hand.length === 0) return null;
     return (
@@ -75,7 +77,7 @@ export function PlayerHand({ hand, ids, size, padding, overlapStacks, lowHand, s
             onLayout={event => setMeasured({ width: event.nativeEvent.layout.width, window: windowWidth })}
             // On short windows the hand hangs partly off the bottom edge (its corner indices stay
             // visible), like cards held at the table edge: the piles and seats keep their room.
-            style={{ height: arc.height, marginBottom: -hangOff }}
+            style={{ height: areaHeight, marginBottom: -hangOff }}
             accessibilityLabel={i18n.t('game.yourHand', { count: hand.length })}
         >
             {hand.map((card, i) => {
@@ -94,7 +96,7 @@ export function PlayerHand({ hand, ids, size, padding, overlapStacks, lowHand, s
                         // Later cards lie on top, so each card's top-left corner index stays visible.
                         style={{ position: 'absolute', left: padding + place.left, top: place.top, zIndex: i }}
                         // From the board's bottom: its padding (pb-1, 4dp), less what hangs off the screen.
-                        enterFrom={enterFrom(id, padding + place.left + cardWidth / 2, hangOff - 4 - (arc.height - place.top - cardHeight / 2), cardWidth)}
+                        enterFrom={enterFrom(id, padding + place.left + cardWidth / 2, hangOff - 4 - (areaHeight - place.top - cardHeight / 2), cardWidth)}
                         onSelect={() => onSelect(id)}
                         onPlay={() => onPlay(id)}
                         companions={companionsOf(id)}
@@ -107,7 +109,7 @@ export function PlayerHand({ hand, ids, size, padding, overlapStacks, lowHand, s
             <HandSilhouette
                 centre={(handWidth || windowWidth) / 2}
                 // The hand's bottom edge, less what hangs off the screen.
-                bottom={arc.height - hangOff}
+                bottom={areaHeight - hangOff}
                 cardWidth={cardWidth}
                 style={{ zIndex: hand.length }}
             />

@@ -34,7 +34,25 @@ export type PreviewParams = {
      * with nothing under them (`withMirror`).
      */
     mirror?: string;
+    /** Cards left in the deck (`0`: the deck is gone). */
+    deck?: string;
+    /** Burnt cards (`0`: none; 20: the heap's most backs). */
+    burnt?: string;
 };
+
+/** A count from a URL parameter: a whole number from 0, else undefined. */
+const countParam = (value?: string) => (value !== undefined && /^\d+$/.test(value) ? Number(value) : undefined);
+
+/** The mock game with `?deck=` and `?burnt=` (see `PreviewParams`); unchanged without them. */
+export function withPileCounts(game: Game, { deck, burnt }: Pick<PreviewParams, 'deck' | 'burnt'>): Game {
+    const deckCount = countParam(deck);
+    const burntCount = countParam(burnt);
+    return {
+        ...game,
+        ...(deckCount !== undefined ? { deck: deckCount } : {}),
+        ...(burntCount !== undefined ? { burntCards: burntCount ? Array.from({ length: burntCount }, (_, i) => deckCard(3 + (i % 10), 'clubs')) : null } : {}),
+    };
+}
 
 /** The table skin for `?skin=`, or undefined (the player's own). */
 export function previewSkin(skin?: string): TableSkinId | undefined {
