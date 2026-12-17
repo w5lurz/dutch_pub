@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -80,11 +80,9 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
     const [saving, setSaving] = useState(false);
 
     // Fresh numbers each time (a game may just have ended).
-    useFocusEffect(
-        useCallback(() => {
-            if (user && !preview) void loadLooks();
-        }, [user, preview]),
-    );
+    useFocusEffect(() => {
+        if (user && !preview) void loadLooks();
+    });
 
     const viewer: LooksViewer =
         preview?.viewer ??

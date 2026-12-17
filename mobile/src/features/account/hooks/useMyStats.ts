@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import type { TLeaderBoard } from '@dutch-pub/shared';
 
@@ -13,21 +13,19 @@ export type MyStats = { wins: number; rank: number } | null;
  */
 export function useMyStats(username: string | undefined): { stats: MyStats; loaded: boolean } {
     const [state, setState] = useState<{ stats: MyStats; loaded: boolean }>({ stats: null, loaded: false });
-    useFocusEffect(
-        useCallback(() => {
-            if (!username) return;
-            let cancelled = false;
-            api.getLeaderBoard()
-                .then(async res => (res.ok ? ((await res.json()) as TLeaderBoard) : []))
-                .then(rows => {
-                    const mine = Array.isArray(rows) ? rows.find(row => row.winner === username) : undefined;
-                    if (!cancelled) setState({ stats: mine ? { wins: mine.wins, rank: mine.rank } : null, loaded: true });
-                })
-                .catch(() => {});
-            return () => {
-                cancelled = true;
-            };
-        }, [username]),
-    );
+    useFocusEffect(() => {
+        if (!username) return;
+        let cancelled = false;
+        api.getLeaderBoard()
+            .then(async res => (res.ok ? ((await res.json()) as TLeaderBoard) : []))
+            .then(rows => {
+                const mine = Array.isArray(rows) ? rows.find(row => row.winner === username) : undefined;
+                if (!cancelled) setState({ stats: mine ? { wins: mine.wins, rank: mine.rank } : null, loaded: true });
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    });
     return state;
 }
