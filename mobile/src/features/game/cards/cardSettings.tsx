@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { DEFAULT_ROOM_SETTINGS, isCardBackId, type CardBackId, type RoomSettings } from '@dutch-pub/shared';
 
 import { useChosenCardBack } from '@/features/looks';
@@ -50,7 +50,7 @@ export function CardSettingsProvider({
 }) {
     const showCardPowers = settings?.showCardPowers ?? DEFAULTS.showCardPowers;
     const cardBack = useTableCardBack(settings?.cardBack, chosenBack);
-    const value = useMemo(() => ({ showCardPowers, cardBack }), [showCardPowers, cardBack]);
+    const value = { showCardPowers, cardBack };
     return <CardSettingsContext.Provider value={value}>{children}</CardSettingsContext.Provider>;
 }
 

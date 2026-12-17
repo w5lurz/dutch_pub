@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { TABLE_SKINS, tableSkinFor, type TableMode, type TableSkin, type TableTheme, useChosenTableSkin } from '@/features/looks';
 import { useAppColorScheme } from '@/lib/appearance';
@@ -56,7 +56,7 @@ export function TableThemeProvider({
     const appDark = useAppColorScheme() === 'dark';
     const chosen = useChosenTableSkin();
     const baseSkin = tableSkinFor(skinId ?? chosen);
-    const skin = useMemo(() => (background ? { ...baseSkin, background } : baseSkin), [baseSkin, background]);
+    const skin = background ? { ...baseSkin, background } : baseSkin;
     const [preference, setPreferenceState] = useState<LampPreference>(remembered ?? 'auto');
 
     useEffect(() => {
@@ -71,16 +71,13 @@ export function TableThemeProvider({
         };
     }, []);
 
-    const setPreference = useCallback((next: LampPreference) => {
+    const setPreference = (next: LampPreference) => {
         remembered = next;
         setPreferenceState(next);
         void setDeviceSetting(SETTING, next);
-    }, []);
+    };
 
-    const value = useMemo(
-        () => ({ ...skin.modes[mode ?? tableModeFor(preference, appDark)], skin, preference, setPreference }),
-        [mode, skin, preference, appDark, setPreference],
-    );
+    const value = { ...skin.modes[mode ?? tableModeFor(preference, appDark)], skin, preference, setPreference };
     return <TableThemeContext.Provider value={value}>{children}</TableThemeContext.Provider>;
 }
 

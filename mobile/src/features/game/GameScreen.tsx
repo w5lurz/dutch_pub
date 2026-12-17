@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { BackHandler, Pressable, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -29,9 +29,9 @@ export default function GameScreen() {
     const messages = useAppSelector(state => state.chat);
     // Turn order for the seats: the room's player list (the server takes turns in that order).
     const roomPlayers = useAppSelector(state => (inGame !== undefined ? state.rooms[inGame]?.players : undefined));
-    const playerOrder = useMemo(() => roomPlayers?.map(player => player.username), [roomPlayers]);
+    const playerOrder = roomPlayers?.map(player => player.username);
     // The bots at the table: one on turn shows that it is thinking.
-    const bots = useMemo(() => roomPlayers?.filter(player => player.bot).map(player => player.username), [roomPlayers]);
+    const bots = roomPlayers?.filter(player => player.bot).map(player => player.username);
     const {
         layCard,
         callPlayer,
@@ -57,14 +57,12 @@ export default function GameScreen() {
     // Chosen avatars from the room (kept current by the server); yours from your account, so a
     // change shows at once.
     const ownAvatar = useAppSelector(state => state.user?.avatar);
-    const avatars = useMemo(() => {
-        const byName: Record<string, string | null | undefined> = Object.fromEntries(
-            (roomPlayers ?? []).map(player => [player.username, player.avatar]),
-        );
-        return ownAvatar !== undefined && username ? { ...byName, [username]: ownAvatar } : byName;
-    }, [roomPlayers, ownAvatar, username]);
+    const byName: Record<string, string | null | undefined> = Object.fromEntries(
+        (roomPlayers ?? []).map(player => [player.username, player.avatar]),
+    );
+    const avatars = ownAvatar !== undefined && username ? { ...byName, [username]: ownAvatar } : byName;
     const roomSettings = useRoomSettings();
-    const cardRules = useMemo(() => ({ nineOnMagic: roomSettings.nineOnMagic }), [roomSettings.nineOnMagic]);
+    const cardRules = { nineOnMagic: roomSettings.nineOnMagic };
     const running = inGame !== undefined;
 
     useAnyOrientationWhileFocused();
@@ -81,16 +79,14 @@ export default function GameScreen() {
     }, [running, router, lastGameEnd]);
 
     // No leaving a running game with the hardware back button (Android).
-    useFocusEffect(
-        useCallback(() => {
-            if (!running) return;
-            const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-                showToast(dispatch, 'info', i18n.t('server.cannotLeaveGame'), { id: 'game-back-blocked' });
-                return true;
-            });
-            return () => subscription.remove();
-        }, [running, dispatch]),
-    );
+    useFocusEffect(() => {
+        if (!running) return;
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            showToast(dispatch, 'info', i18n.t('server.cannotLeaveGame'), { id: 'game-back-blocked' });
+            return true;
+        });
+        return () => subscription.remove();
+    });
 
     return (
         <TableThemeProvider>

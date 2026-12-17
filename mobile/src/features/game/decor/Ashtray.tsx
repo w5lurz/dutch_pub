@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo } from 'react';
+import { useEffect, useId } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
     Easing,
@@ -260,7 +260,7 @@ function puffStyle(progress: SharedValue<number>, path: { rise: number; drift: n
 export function Ashtray({ size, style, seed = 0 }: { size: number; style?: StyleProp<ViewStyle>; seed?: number }) {
     const { mode, skin } = useTableTheme();
     const still = useReducedMotion();
-    const look = useMemo(() => cigaretteLook(seed), [seed]);
+    const look = cigaretteLook(seed);
     // Not on a table skin without one (`decor.ashtray`).
     if (mode !== 'night' || !skin.decor.ashtray) return null;
     return (
