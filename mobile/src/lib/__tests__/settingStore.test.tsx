@@ -69,8 +69,10 @@ describe('createSettingStore', () => {
 
     it('re-renders the components that use it, on a change and when loaded', async () => {
         const store = createSettingStore('switch', true);
+        // Under a `useX` name, as the app exports it: React Compiler would cache `store.use()`.
+        const useSwitch = store.use;
         function Value() {
-            return <Text testID="value">{String(store.use())}</Text>;
+            return <Text testID="value">{String(useSwitch())}</Text>;
         }
         await render(<Value />);
         expect(screen.getByTestId('value')).toHaveTextContent('true');

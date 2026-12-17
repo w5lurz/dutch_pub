@@ -21,7 +21,10 @@ export type SettingStore<T> = {
     get: () => T;
     /** Changes the value (remembered on this device). */
     set: (value: T) => void;
-    /** The value, as a hook (re-renders when it changes). */
+    /**
+     * The value, as a hook (re-renders when it changes). Export it under a `useX` name and call
+     * that: React Compiler knows hooks only by name, and would cache a `store.use()` call.
+     */
     use: () => T;
 };
 
