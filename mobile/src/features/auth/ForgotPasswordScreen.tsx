@@ -39,9 +39,9 @@ export default function ForgotPasswordScreen() {
             else setError(await apiErrorMessage(res, t('forgot.failed')));
         } catch (err) {
             setError(await apiErrorMessage(err, t('forgot.failed')));
-        } finally {
-            setLoading(false);
         }
+        // After the try, not in `finally`: React Compiler skips a component with a `finally`.
+        setLoading(false);
     };
 
     return (

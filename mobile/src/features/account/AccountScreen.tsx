@@ -75,9 +75,9 @@ export default function AccountScreen() {
             showToast(dispatch, 'success', t('account.loggedOut'));
         } catch (e) {
             showToast(dispatch, 'error', String(e));
-        } finally {
-            setLoggingOut(false);
         }
+        // After the try, not in `finally`: React Compiler skips a component with a `finally`.
+        setLoggingOut(false);
     };
 
     return (

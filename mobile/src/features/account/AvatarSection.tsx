@@ -37,9 +37,9 @@ export function AvatarSection({ user }: AvatarSectionProps) {
             if (!res.ok) failure = await apiErrorMessage(res, t('account.avatarFailed'));
         } catch (err) {
             failure = await apiErrorMessage(err, t('account.avatarFailed'));
-        } finally {
-            setSaving(false);
         }
+        // After the try, not in `finally`: React Compiler skips a component with a `finally`.
+        setSaving(false);
         if (failure) {
             dispatch(setAvatar(chosen));
             showToast(dispatch, 'error', failure);
