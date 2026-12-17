@@ -103,4 +103,15 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // One way to import a module: by name. The default export only duplicated the
+    // named one, so a module could be imported under two names. Expo Router needs
+    // each route's default export, so src/app keeps it. A rule key no other block
+    // sets, so it adds to the blocks above instead of replacing one of them.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/app/**'],
+    rules: {
+      'import/no-default-export': 'error',
+    },
+  },
 ]);
