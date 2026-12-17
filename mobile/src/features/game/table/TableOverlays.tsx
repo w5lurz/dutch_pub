@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { Emote, Game } from '@dutch-pub/shared';
 
 import { useEmotes } from '@/lib/emotes';
@@ -17,6 +18,8 @@ type TableOverlaysProps = {
     game: Game;
     username?: string;
     winner?: string | null;
+    /** The win banner's view (measured for the winner's shot glass). */
+    winBannerRef?: Ref<ViewRef | null>;
     avatars?: Readonly<Record<string, string | null | undefined>>;
     /** The bot thinking about its move (a bubble at its avatar). */
     thinking: string | null;
@@ -33,7 +36,7 @@ type TableOverlaysProps = {
  * The shows over the whole table, drawn above everything else: the pick-up and win banners, the
  * librarian after a big pick-up, a bot's "thinking" bubble, the players' emotions and your picker.
  */
-export function TableOverlays({ game, username, winner, avatars, thinking, viewOf, emotePicker, onCloseEmotePicker, onSendEmote }: TableOverlaysProps) {
+export function TableOverlays({ game, username, winner, winBannerRef, avatars, thinking, viewOf, emotePicker, onCloseEmotePicker, onSendEmote }: TableOverlaysProps) {
     // Emotions: a big copy of the player's avatar acts them out over their seat (`EmoteFace`); yours
     // come from a picker above your avatar.
     const emotes = useEmotes();
@@ -44,7 +47,7 @@ export function TableOverlays({ game, username, winner, avatars, thinking, viewO
             {/* Right after a pick-up (the pause before the next turn): who it was, big, for everyone. */}
             {game.pickedUp && game.pickedUp.count <= BIG_PICK_UP && !winner ? <PickUpBanner pickedUp={game.pickedUp} username={username} /> : null}
             {/* Who won: in the middle of the table until the game closes. */}
-            {winner ? <WinBanner winner={winner} username={username} /> : null}
+            {winner ? <WinBanner winner={winner} username={username} viewRef={winBannerRef} /> : null}
             {/* A big pick-up: the librarian comes up and shelves a book, with the player's name. */}
             {bigPickUp ? <Librarian key={bigPickUp.key} name={bigPickUp.name} count={bigPickUp.count} faceUp={faceUpLine(bigPickUp.faceUp)} onDone={hideLibrarian} /> : null}
             {/* A bot on turn: three dots in a bubble at its avatar until it moves. */}

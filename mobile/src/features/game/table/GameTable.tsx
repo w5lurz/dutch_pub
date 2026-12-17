@@ -144,8 +144,9 @@ export function GameTable({
     const chatUnread = useChatUnread(chat.messages);
     // Your emotions come from a picker above your avatar (tap your avatar or name).
     const [emotePicker, setEmotePicker] = useState(false);
-    const { rootRef, avatarRef, seatRefs, glass } = useWinnerGlass(winner, username);
-    const { registerAvatar, viewOf } = useAvatarViews(username, { rootRef, avatarRef, seatRefs });
+    const { views, registerAvatar, viewOf } = useAvatarViews(username);
+    const { rootRef, avatarRef, seatRefs } = views;
+    const glass = useWinnerGlass(winner, username, views);
     // A bot on turn thinks about its move for a moment (the server waits a second or two): a bubble at its seat.
     const thinking = thinkingBot(game, bots, winner);
     // Out of turn: more of the card you just laid may follow it until the next player moves.
@@ -249,6 +250,7 @@ export function GameTable({
                     game={game}
                     username={username}
                     winner={winner}
+                    winBannerRef={views.bannerRef}
                     avatars={avatars}
                     thinking={thinking}
                     viewOf={viewOf}
