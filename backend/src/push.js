@@ -17,6 +17,10 @@ const PUSH_URL = process.env.PUSH_URL ?? 'https://exp.host/--/api/v2/push/send';
  * and they are still away: no notification for a turn that a burn or a quick reconnect undid.
  */
 const PUSH_DELAY_MS = Number(process.env.PUSH_DELAY_MS ?? 2000);
+/** Where the delivery receipts of sent notifications are asked for (env for tests). */
+const RECEIPTS_URL = process.env.PUSH_RECEIPTS_URL ?? PUSH_URL.replace(/\/send$/, '/getReceipts');
+/** How long after sending the receipts are checked (Expo has them within ~15 minutes, most at once). */
+const RECEIPT_DELAY_MS = Number(process.env.PUSH_RECEIPT_DELAY_MS ?? 30000);
 /** Android notification channel the app creates (`turn`). */
 const CHANNEL_ID = 'turn';
 
@@ -86,21 +90,57 @@ export const turnMessage = (room, game, username, language = 'en') => {
     };
 };
 
+const pushHeaders = () => ({
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    // Only needed when "enhanced push security" is on for the Expo project.
+    ...(process.env.EXPO_ACCESS_TOKEN && { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` }),
+});
+
 /**
- * Sends `message` (`{ title, body }`) to `tokens`. Tokens the push service says are gone
- * (the app was uninstalled, or notifications were turned off) are forgotten. Never throws.
+ * A notification the push service refused (a ticket) or couldn't deliver (a receipt): logged with
+ * its reason (e.g. InvalidCredentials: the Expo project has no FCM key for Android), never the
+ * token. DeviceNotRegistered (the app was uninstalled, or notifications were turned off): forgotten.
+ */
+const handlePushError = async (result, token) => {
+    const error = result?.details?.error;
+    if (error === 'DeviceNotRegistered') {
+        if (token) await forgetPushToken(token);
+        return;
+    }
+    console.log('PUSH FAILED', error ?? 'unknown', result?.message ?? '');
+};
+
+/** Asks the push service, a while after sending, what became of the notifications `ids`; logs the failures. */
+const checkReceipts = (ids, tokenOf) => {
+    if (ids.length === 0 || RECEIPT_DELAY_MS < 0) return;
+    setTimeout(async () => {
+        try {
+            const res = await fetch(RECEIPTS_URL, {
+                method: 'POST',
+                headers: pushHeaders(),
+                body: JSON.stringify({ ids }),
+                signal: AbortSignal.timeout(10000),
+            });
+            if (!res.ok) return;
+            const receipts = (await res.json())?.data ?? {};
+            await Promise.all(Object.entries(receipts).map(([id, receipt]) => (receipt?.status === 'error' ? handlePushError(receipt, tokenOf.get(id)) : null)));
+        } catch (error) {
+            console.log('PUSH RECEIPTS FAILED', error.message);
+        }
+    }, RECEIPT_DELAY_MS).unref?.();
+};
+
+/**
+ * Sends `message` (`{ title, body }`) to `tokens`. Refused ones are logged (and tokens the push
+ * service says are gone forgotten), at once and from the delivery receipts later. Never throws.
  */
 export const sendPush = async (tokens, message, data = {}) => {
     if (tokens.length === 0) return;
     try {
         const res = await fetch(PUSH_URL, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                // Only needed when "enhanced push security" is on for the Expo project.
-                ...(process.env.EXPO_ACCESS_TOKEN && { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` }),
-            },
+            headers: pushHeaders(),
             body: JSON.stringify(tokens.map(to => ({ to, ...message, data, sound: 'default', priority: 'high', channelId: CHANNEL_ID }))),
             signal: AbortSignal.timeout(10000),
         });
@@ -109,9 +149,10 @@ export const sendPush = async (tokens, message, data = {}) => {
             return;
         }
         const tickets = (await res.json())?.data ?? [];
-        await Promise.all(
-            tickets.map((ticket, i) => (ticket?.details?.error === 'DeviceNotRegistered' ? forgetPushToken(tokens[i]) : null)),
-        );
+        await Promise.all(tickets.map((ticket, i) => (ticket?.status === 'error' ? handlePushError(ticket, tokens[i]) : null)));
+        // Accepted ones may still fail on the way (FCM / Apple): their receipts say so.
+        const tokenOf = new Map(tickets.map((ticket, i) => [ticket?.id, tokens[i]]).filter(([id]) => id));
+        checkReceipts([...tokenOf.keys()], tokenOf);
     } catch (error) {
         console.log('PUSH FAILED', error.message);
     }
@@ -161,6 +202,24 @@ export const notifyTurn = (io, roomId, game) => {
         if (!room || games[roomId] !== game || onTurn(game) !== username || game.blindMiss || game.pickedUp || !isAway(io, username)) return;
         await pushToPlayer(username, language => turnMessage(room, game, username, language), { roomId: Number(roomId) });
     }, PUSH_DELAY_MS).unref?.();
+};
+
+/**
+ * The owner `startedBy` started the game at room `room` (`roomId`): every other human player whose
+ * app is away gets a notification, as the swap phase waits for them.
+ */
+export const notifyGameStarted = (io, roomId, room, startedBy) => {
+    // Unit tests run the game with a fake socket.io server.
+    if (typeof io?.of !== 'function') return;
+    room.players
+        .filter(player => !player.bot && player.username !== startedBy && isAway(io, player.username))
+        .forEach(player =>
+            pushToPlayer(
+                player.username,
+                language => ({ title: text(language, 'pushGameStartedTitle'), body: text(language, 'pushGameStartedBody', { room: room.name }) }),
+                { roomId: Number(roomId) },
+            ),
+        );
 };
 
 /** Sockets tell the server when the app goes to the background and comes back (`app-state`). */

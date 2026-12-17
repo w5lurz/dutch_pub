@@ -22,4 +22,10 @@ export type GeneralState = {
     lastGameEnd: GameEnd | null;
     /** Who won the game that just ended (while the table still shows), else null. */
     winner: string | null;
+    /**
+     * The app start's session restore is done (logged in again with the stored token; or there was
+     * none, it was refused, or the server was out of reach). Until then `user` is null even for a
+     * logged-in player.
+     */
+    sessionRestored: boolean;
 };

@@ -2,7 +2,7 @@
 //   Socket<ServerToClientEvents, ClientToServerEvents>
 // Server handlers live in backend/src/{rooms,game,chat,guests}.js.
 
-import type { ChatMessage, DirectMessage, DirectMessagePage, FriendRequest, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
+import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, FriendRequest, FriendsList, Game, ModerationWarning, ReportReason, RoomInvite, RoomSettings, TCard, TRooms } from './types';
 import type { Emote, EmoteSent } from './emotes';
 
 /** Reply to `get-game-state`: everything a client needs to re-sync after a reconnect. */
@@ -32,6 +32,11 @@ export interface ServerToClientEvents {
     'turn-timed-out': (username: string) => void;
     /** `username`'s app is gone and the table skips absent players: their turn was skipped. */
     'turn-skipped-away': (username: string) => void;
+    /**
+     * The room owner changed the bots' speed during the game (`set-bot-speed`): a notice for
+     * everyone at the table, the owner too. The setting itself comes with `rooms-listed`.
+     */
+    'bot-speed-changed': (speed: BotSpeed, owner: string) => void;
     'game-won': (winnerUsername: string, rooms: TRooms) => void;
     /** The room owner stopped the game (nobody won); the room is gone from `rooms`. */
     /** `reason` 'owner-left': the owner was disconnected for 2 minutes, so the server stopped it. */
@@ -58,6 +63,10 @@ export interface ServerToClientEvents {
     'room-invited': (invite: RoomInvite) => void;
     /** To the owner: `username` declined the invitation to room `roomId`. */
     'invite-declined': (notice: { roomId: number; username: string }) => void;
+    /** To the owner: the table's invitation link (`url` null when the server has no PUBLIC_URL). */
+    'invite-link': (link: { roomId: number; url: string | null }) => void;
+    /** An invitation link was accepted: you are on room `roomId`'s `invited` list now. */
+    'invite-link-opened': (notice: { roomId: number }) => void;
     /** A chat message between friends, to all apps of both (the sender's too). */
     'dm-received': (message: DirectMessage) => void;
     /** Reply to `dm-history`. */
@@ -124,12 +133,25 @@ export interface ClientToServerEvents {
     /** Owner only, before the game: the bot `username` leaves the room. */
     'remove-bot': (payload: { roomId: number; username: string }) => void;
     'start-game': (roomId: number, socketId?: string) => void;
+    /** One tap: a private table with `bots` bots (1-3), named `name`, started at once (guests too). */
+    'start-practice': (payload: { name: string; bots: number }) => void;
+    /** Owner only, before the game: asks for the table's invitation link (`invite-link`). */
+    'get-invite-link': (roomId: number) => void;
+    /** Opening an invitation link (`/join/<roomId>?c=<code>`): puts you on the table's `invited` list. */
+    'open-invite-link': (payload: { roomId: number; code: string }) => void;
     /**
      * Owner only, while the game runs: ends it for everyone without a winner (not recorded on
      * the leaderboard) and removes the room. Everyone in it gets `game-stopped`; otherwise the
      * sender gets `action-rejected`.
      */
     'stop-game': (roomId: number) => void;
+    /**
+     * Owner only, at a table with at least one bot, before or during the game (unlike
+     * `update-room-settings`: the bots' pace is no rule of the game): sets the room's
+     * `settings.botSpeed`. On success the room list goes out (`rooms-listed`) and, during the game,
+     * everyone at the table gets `bot-speed-changed`; otherwise the sender gets `action-rejected`.
+     */
+    'set-bot-speed': (payload: { roomId: number; speed: BotSpeed }) => void;
     /**
      * `card` is a card from hand / face-up table, or the index of a face-down table card.
      * With `cards`: several cards of the same value laid together (`card` is the first of them);
@@ -140,7 +162,18 @@ export interface ClientToServerEvents {
      * player still in the game; missing or invalid: the next player).
      */
     'lay-card': (payload: { card: TCard | number; cards?: TCard[]; cardIndex: number; roomId: number; username?: string; call?: string }) => void;
-    'draw-cards': (payload: { roomId: number; username?: string }) => void;
+    /**
+     * Your Ace turned up from a face-down card (`Game.callPick` is you): `call` is the player who must
+     * lay a magic card next (any other player; missing or invalid: the next player). Otherwise
+     * `action-rejected`.
+     */
+    'call-player': (payload: { roomId: number; username?: string; call?: string }) => void;
+    /**
+     * Picks up the pile. `faceUp`: with an empty hand and no face-up card that fits (`takesFaceUp`),
+     * the face-up cards taken along: one or more of one value (`checkFaceUpPick`). Missing then: the
+     * server takes `defaultFaceUpPick`. Sent when they don't go with the pile: `action-rejected`.
+     */
+    'draw-cards': (payload: { roomId: number; username?: string; faceUp?: TCard[] }) => void;
     /** Swap phase, before you are ready: your hand card `hand` and your face-up card `faceUp` trade places. */
     'swap-cards': (payload: { roomId: number; username?: string; hand: TCard; faceUp: TCard }) => void;
     /** Swap phase: you are done swapping. Once everyone is, the play phase starts. */

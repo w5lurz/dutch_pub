@@ -20,6 +20,7 @@ import { pages } from './pages.js';
 import { passwordReset } from './passwordReset.js';
 import { guardHandlers, limitEvents } from './socketSafety.js';
 import { friends } from './friends.js';
+import { inviteLinks } from './inviteLinks.js';
 import { messages } from './messages.js';
 import { reports } from './reports.js';
 import { moderation } from './moderation.js';
@@ -54,7 +55,8 @@ app.use(cors({ origin: corsOrigin }));
 app.use(json({ limit: '16kb' }));
 
 // The two HTML pages (privacy policy, account deletion) load nothing from elsewhere and may not be
-// framed; the JSON API isn't a page at all.
+// framed; the JSON API isn't a page at all. (One exception: the account deletion page widens this for
+// Google's sign-in script, when it shows "Confirm with Google": `googlePageHeaders` in pages.js.)
 app.use((req, res, next) => {
     res.set({
         'X-Content-Type-Options': 'nosniff',
@@ -127,6 +129,7 @@ chat(io);
 push(io);
 // After push(io): presence follows the `app-state` that push.js records.
 friends(io);
+inviteLinks(io);
 messages(io);
 reports(io);
 moderation(io);

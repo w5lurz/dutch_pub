@@ -62,6 +62,18 @@ const mailFor = (username, link, language) => {
     };
 };
 
+/** The answer to "forgot password" for an account made with Google: it has no password to reset. */
+export const googleMailFor = (username, email, language) => {
+    const t = (key, params) => text(language, key, params);
+    return {
+        subject: t('googleMailSubject'),
+        text: `${t('mailGreeting', { name: username })}\n\n${t('googleMailIntro', { email })}\n\n${t('googleMailIgnore')}\n`,
+        html: `<p>${escapeHtml(t('mailGreeting', { name: username }))}</p>
+<p>${escapeHtml(t('googleMailIntro', { email }))}</p>
+<p>${escapeHtml(t('googleMailIgnore'))}</p>`,
+    };
+};
+
 const resetPage = ({ message, token, done = false, language = 'en' } = {}) => {
     const t = key => escapeHtml(text(language, key));
     return page(
@@ -110,8 +122,13 @@ export const passwordReset = () => {
         if (!mailsPerEmail(address)) return res.status(429).send({ message: TOO_MANY });
         const language = languageOf(req.body?.language);
         try {
-            const user = await User.findOne({ where: { email: email.trim() }, attributes: ['id', 'username', 'email'] });
-            if (user) {
+            const user = await User.findOne({ where: { email: email.trim() }, attributes: ['id', 'username', 'email', 'password'] });
+            if (user && !user.password) {
+                // Made with Google: a link would set a password it never had; the mail says how to sign in instead.
+                sendMail({ to: user.email, ...googleMailFor(user.username, user.email, language) }).catch(error =>
+                    console.log('RESET MAIL FAILED', error.message),
+                );
+            } else if (user) {
                 const token = newRefreshToken();
                 // A new link replaces the older ones.
                 await PasswordReset.destroy({ where: { user_id: user.id } });

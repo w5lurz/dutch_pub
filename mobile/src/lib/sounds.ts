@@ -1,8 +1,7 @@
-import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
-import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
+import { createSettingStore } from './settingStore';
 
 // The game's sound effects (synthesised by scripts/make-sounds.mjs). Short clips, mixed with
 // whatever else plays on the phone (music keeps playing). On Android they follow the media
@@ -12,19 +11,17 @@ import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
 // A "Sounds" switch on the Account tab turns them off on this device.
 
 const SOURCES = {
-    lay: require('../../assets/sounds/lay.wav'),
-    invalid: require('../../assets/sounds/invalid.wav'),
-    pickup: require('../../assets/sounds/pickup.wav'),
-    burn: require('../../assets/sounds/burn.wav'),
-    win: require('../../assets/sounds/win.wav'),
-    call: require('../../assets/sounds/call.wav'),
+    lay: require('@/assets/sounds/lay.wav'),
+    invalid: require('@/assets/sounds/invalid.wav'),
+    pickup: require('@/assets/sounds/pickup.wav'),
+    burn: require('@/assets/sounds/burn.wav'),
+    win: require('@/assets/sounds/win.wav'),
+    call: require('@/assets/sounds/call.wav'),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;
 
-const SETTING = 'sounds';
-let on = true;
-const listeners = new Set<() => void>();
+const sounds = createSettingStore('sounds', true);
 const players: Partial<Record<SoundName, AudioPlayer>> = {};
 
 /** Sound `name`'s player, made once (it starts loading then). */
@@ -36,8 +33,7 @@ const playerFor = (name: SoundName) => (players[name] ??= createAudioPlayer(SOUR
  */
 export async function initSounds(): Promise<void> {
     setAudioModeAsync({ playsInSilentMode: Platform.OS === 'android', interruptionMode: 'mixWithOthers' }).catch(() => {});
-    on = (await getDeviceSetting(SETTING)) !== 'off';
-    listeners.forEach(listener => listener());
+    await sounds.init();
     if (Platform.OS === 'web') return; // a browser may play only after a tap: made at the first play
     try {
         (Object.keys(SOURCES) as SoundName[]).forEach(playerFor);
@@ -48,7 +44,7 @@ export async function initSounds(): Promise<void> {
 
 /** Plays sound `name` from the start (unless sounds are off). Never throws: a sound is only a nicety. */
 export function playSound(name: SoundName): void {
-    if (!on) return;
+    if (!sounds.get()) return;
     try {
         const player = playerFor(name);
         player.seekTo(0).catch(() => {});
@@ -59,18 +55,7 @@ export function playSound(name: SoundName): void {
 }
 
 /** Turns the sounds on or off on this device (remembered). */
-export function setSoundsOn(value: boolean): void {
-    on = value;
-    setDeviceSetting(SETTING, value ? 'on' : 'off');
-    listeners.forEach(listener => listener());
-}
-
-const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-};
+export const setSoundsOn = sounds.set;
 
 /** Whether sounds are on (re-renders when the switch changes). */
-export function useSoundsOn(): boolean {
-    return useSyncExternalStore(subscribe, () => on);
-}
+export const useSoundsOn = sounds.use;

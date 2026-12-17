@@ -1,6 +1,7 @@
 // Domain types shared by the backend contract and the mobile client.
 
 import type { AvatarId } from './avatars';
+import type { CardBackId } from './looks';
 
 export type User = {
     id: number;
@@ -10,14 +11,23 @@ export type User = {
     isGuest?: boolean;
     /** The chosen avatar (registered users only); null / missing = generated from the name. */
     avatar?: AvatarId | null;
+    /** False for an account made with Google (it has no password). Missing from older servers: true. */
+    hasPassword?: boolean;
+    /** Whether a Google account is connected to it. Missing from older servers (which can't connect one): nothing is offered. */
+    hasGoogle?: boolean;
 } | null;
 
 /**
  * A player in a room. `avatar` is their chosen avatar (null or missing: not chosen, or a
  * guest; show the one generated from the name, see `avatarFor`). Older servers omit it.
  */
-/** A room player; `bot`: a seat the owner filled with a bot (no socket: `socketId` is null). */
-export type Player = { username: string; socketId: string | null; avatar?: AvatarId | null; bot?: boolean };
+/**
+ * A room player; `bot`: a seat the owner filled with a bot (no socket: `socketId` is null).
+ * `cardBack`: the back this player chose (null / missing: none chosen, a guest or a bot, or an
+ * older server). The first apps with looks drew it on this player's cards; the back is now only
+ * a player's own view (each app draws its own choice on every card), so newer apps ignore it.
+ */
+export type Player = { username: string; socketId: string | null; avatar?: AvatarId | null; bot?: boolean; cardBack?: CardBackId | null };
 
 /** Colour of the card backs. */
 export type CardBackColor = 'red' | 'blue';
@@ -26,11 +36,11 @@ export type CardBackColor = 'red' | 'blue';
 export type RoomSettings = {
     /** Special cards show what they do on their face (e.g. CLEAR ALL). */
     showCardPowers: boolean;
-    /** Colour of the card backs (deck, face-down cards, hands). */
+    /** Colour of the card backs (every face-down card) for players without a back of their own (looks). */
     cardBack: CardBackColor;
     /** Seconds each player has for a turn before it is skipped (and for the swap phase); 0 = no timer. */
     turnTimer: TurnTimer;
-    /** House rule: a 9 ("You lose") may be laid on a magic card (true: the base game). */
+    /** House rule: a 9 (Gotcha) may be laid on a magic card (true: the base game). */
     nineOnMagic: boolean;
     /** House rule: a 6 reverses the turn order. */
     sixReverses: boolean;
@@ -44,7 +54,12 @@ export type RoomSettings = {
      * older server's room: that server picks up automatically ('auto').
      */
     pickUp: PickUpMode;
+    /** How long the room's bots think before a move (and before getting ready). Missing (older rooms): 'normal'. */
+    botSpeed: BotSpeed;
 };
+
+/** The bots' pace: 'slow' (x1.6), 'normal' (about 1-2 s a move) or 'fast' (x0.6). */
+export type BotSpeed = 'slow' | 'normal' | 'fast';
 
 /** How a player with no card that fits picks up the pile. */
 export type PickUpMode = 'auto' | 'manual';
@@ -148,8 +163,12 @@ export type GamePhase = 'swap' | 'play';
 /** A face-down card that was played blind and doesn't fit the pile: shown for a moment before its player picks up the pile. */
 export type BlindMiss = { username: string; card: TCard };
 
-/** Someone just picked up the pile (`count` cards): everyone sees it for a few seconds before the next turn starts. */
-export type PickedUp = { username: string; count: number };
+/**
+ * Someone just picked up the pile (`count` cards): everyone sees it for a few seconds before the next turn starts.
+ * `faceUp`: the face-up cards they take along (their hand was empty and none fitted, see `takesFaceUp`);
+ * they go to the hand with the pile, so they still lie on the table during the pause. Missing: none.
+ */
+export type PickedUp = { username: string; count: number; faceUp?: Cards };
 
 /** Per-player view of a game, as sent by the server. */
 export type Game = {
@@ -183,10 +202,21 @@ export type Game = {
     /** The last Ace's call: `by` laid it, `target` must lay a magic card (cleared by the next move). */
     call?: { by: string; target: string } | null;
     /**
+     * Who turned up an Ace from a face-down card and still chooses whom it calls (`call-player`):
+     * their turn waits until then. Missing (older servers): nobody.
+     */
+    callPick?: string | null;
+    /**
      * Who laid the top of the pile, while nobody has moved since: they may add more cards of its value
      * out of turn (e.g. another 7 drawn right after laying a 7). Missing (older servers): nobody.
      */
     addOnBy?: string | null;
+    /**
+     * The server takes face-up cards along with a pick-up when your hand is empty and none of them
+     * fits (`takesFaceUp`), and takes your choice of them with `draw-cards`. Missing (older servers):
+     * it doesn't, so the app offers no choice.
+     */
+    faceUpPickUp?: boolean;
 };
 
 export type TLeaderBoard = Array<{

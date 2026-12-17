@@ -1,10 +1,10 @@
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { iconA11y, iconSize, type IconProps } from './types';
 
 type OutlineIconProps = IconProps & { strokeWidth?: number };
 
-// Heroicons outline paths, copied from the web app. Default size 24, `color` is the stroke.
+// Heroicons outline paths. Default size 24, `color` is the stroke.
 
 export function ChatIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLabel, ...props }: OutlineIconProps) {
     return (
@@ -20,11 +20,23 @@ export function ChatIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLa
     );
 }
 
-/** The "X" used by the web's create-room form and chat panel. */
+/** The "X" that closes a sheet or the table chat. */
 export function CloseIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLabel, ...props }: OutlineIconProps) {
     return (
         <Svg viewBox="0 0 24 24" fill="none" {...iconSize(props, 24)} {...iconA11y(accessibilityLabel)}>
             <Path stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </Svg>
+    );
+}
+
+/** Three dots in a row (a menu), filled so they read at small sizes; `strokeWidth` sets the dots' size. */
+export function MenuIcon({ color = '#000000', strokeWidth = 1.5, accessibilityLabel, ...props }: OutlineIconProps) {
+    const r = 0.6 + strokeWidth * 0.4;
+    return (
+        <Svg viewBox="0 0 24 24" fill="none" {...iconSize(props, 24)} {...iconA11y(accessibilityLabel)}>
+            <Circle cx={5.5} cy={12} r={r} fill={color} />
+            <Circle cx={12} cy={12} r={r} fill={color} />
+            <Circle cx={18.5} cy={12} r={r} fill={color} />
         </Svg>
     );
 }

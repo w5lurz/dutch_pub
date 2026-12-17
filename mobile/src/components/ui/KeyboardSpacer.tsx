@@ -79,5 +79,3 @@ export function useBottomBarPadding(base = 12): { paddingBottom: number } {
     if (Platform.OS === 'android') return { paddingBottom: base };
     return { paddingBottom: base + (keyboardShown ? 0 : insets.bottom) };
 }
-
-export default KeyboardSpacer;

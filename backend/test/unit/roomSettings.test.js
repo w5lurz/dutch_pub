@@ -89,6 +89,19 @@ describe('validateRoomSettingsUpdate', () => {
         }
     });
 
+    test('lets the owner set the bot speed; an invalid one keeps the current, an older room gets normal', () => {
+        for (const botSpeed of ['slow', 'normal', 'fast']) {
+            assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { botSpeed } }).settings.botSpeed, botSpeed);
+        }
+        setUpRoom({ settings: settings({ botSpeed: 'fast' }) });
+        for (const botSpeed of ['turbo', 0.6, null]) {
+            assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { botSpeed } }).settings.botSpeed, 'fast');
+        }
+        // Saved before the setting existed (restored from a snapshot).
+        setUpRoom({ settings: { showCardPowers: true, cardBack: 'red', turnTimer: 30 } });
+        assert.equal(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, settings: { turnTimer: 15 } }).settings.botSpeed, 'normal');
+    });
+
     test('lets the owner switch the room between public and private', () => {
         assert.deepEqual(validateRoomSettingsUpdate(ownerSocket, { roomId: ROOM_ID, visibility: 'private' }), {
             settings: settings({ showCardPowers: true, cardBack: 'red', turnTimer: 30 }),

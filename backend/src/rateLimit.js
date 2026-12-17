@@ -48,6 +48,8 @@ export const authLimits = {
     loginPerAddress: rateLimit({ windowMs: 15 * MINUTE, max: 100 }),
     signup: rateLimit({ windowMs: 60 * MINUTE, max: 20 }),
     guest: rateLimit({ windowMs: 10 * MINUTE, max: 60 }),
+    // Signing in with Google: each try asks Google's keys about a token, nothing to guess.
+    google: rateLimit({ windowMs: 15 * MINUTE, max: 100 }),
     refresh: rateLimit({ windowMs: 15 * MINUTE, max: 300 }),
     // Deleting an account asks for its password: limited like logging in.
     deletePerAccount: rateLimit({ windowMs: 15 * MINUTE, max: 10, keyOf: req => `delete:${req.userId ?? usernameKey(req)}` }),

@@ -49,5 +49,3 @@ export function SettingRow({ label, description, value, onValueChange, disabled 
         </Pressable>
     );
 }
-
-export default SettingRow;

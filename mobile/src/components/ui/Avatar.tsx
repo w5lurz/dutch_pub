@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import Svg from 'react-native-svg';
 import { avatarFor, type Emote } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { AVATAR_ART, avatarName, MoodContext, MoodOverlay } from './avatars/AvatarArt';
 
@@ -53,5 +53,3 @@ export const describeAvatar = (username: string, avatar?: string | null) => {
     const look = avatarFor(username, avatar);
     return i18n.t(look.generated ? 'avatar.describeGenerated' : 'avatar.describe', { avatar: avatarName(look.id) });
 };
-
-export default Avatar;

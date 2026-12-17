@@ -1,9 +1,10 @@
-import { normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
+import { BOT_SPEEDS, normalizeRoomSettings, containsLink } from '@dutch-pub/shared';
 
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { clearTurnClock, deck as initialDeck, sendUiDataToSocket, shuffleDeck, startSwapClock, watchAwayPlayers } from './game.js';
 import { identityError } from './socketAuth.js';
 import { isBot, MAX_BOTS, newBot, readyBots } from './bots.js';
+import { notifyGameStarted } from './push.js';
 import { endStreaks, startStreaks } from './streaks.js';
 
 /** Emits `action-rejected` and returns true when `error` is set. */
@@ -96,7 +97,8 @@ export const joinRoomError = (socket, { username, roomId } = {}) => {
     if (roomIdOf(username) !== undefined) return 'You are in a room already.';
     if (room.inGame) return 'The game in this room has started already.';
     if (room.players.length >= room.slots) return 'This room is full.';
-    if (room.visibility !== 'public' && socket.data.user.isGuest) return 'Guests cannot join private rooms.';
+    // A guest gets in only with an invitation link (inviteLinks.js): guests have no friends to invite them.
+    if (room.visibility !== 'public' && socket.data.user.isGuest && !(room.invited ?? []).includes(username)) return 'Guests cannot join private rooms.';
     // A private room: only the players its owner invited (friends.js).
     if (room.visibility !== 'public' && !(room.invited ?? []).includes(username)) return 'This room is by invitation only.';
     return null;
@@ -166,6 +168,41 @@ export const stopGameError = (socket, roomId) => {
     return null;
 };
 
+/**
+ * Checks a `set-bot-speed` request `{ roomId, speed }`: the socket's user must own room `roomId`,
+ * a bot must sit at it and `speed` must be one of `BOT_SPEEDS`. Unlike the other settings it may
+ * change during the game: the bots' pace is no rule, and a practice table starts at once (no
+ * time to set it before). Returns the error message, or null.
+ */
+export const botSpeedError = (socket, { roomId, speed } = {}) => {
+    const error = identityError(socket) ?? roomError(socket, roomId, { ownerOnly: true });
+    if (error) return error;
+    if (!roomById(roomId).players.some(player => player.bot)) return 'There are no bots at this table.';
+    if (!BOT_SPEEDS.includes(speed)) return 'Unknown bot speed.';
+    return null;
+};
+
+/**
+ * Sets room `roomId`'s bot speed (checked by `botSpeedError`) and tells everyone: the room list
+ * for the lobby and, during the game, the room and a `bot-speed-changed` notice to its table
+ * (players of a running game get no lobby broadcasts). The bots read the setting whenever they
+ * schedule a move (`bots.js`), so the next move uses it; a bot already "thinking" finishes with
+ * the delay it started with. Returns false when the speed was that already (nothing sent).
+ */
+export const applyBotSpeed = (io, roomId, speed) => {
+    const room = roomById(roomId);
+    const current = normalizeRoomSettings(room.settings);
+    if (current.botSpeed === speed) return false;
+    const updated = { ...room, settings: { ...current, botSpeed: speed } };
+    roomsList = { ...roomsList, [roomId]: updated };
+    broadcastRooms(io);
+    if (updated.inGame) {
+        io?.to(updated.socketRoomId).emit('rooms-listed', { [roomId]: updated });
+        io?.to(updated.socketRoomId).emit('bot-speed-changed', speed, updated.owner);
+    }
+    return true;
+};
+
 /** The players of `room` who aren't bots. */
 export const humanNames = room => room.players.filter(player => !player.bot).map(player => player.username);
 
@@ -228,8 +265,17 @@ export const modifyRooms = newRooms => {
     roomsList = newRooms;
 };
 
-/** A room player entry for `socket`'s user, with their chosen avatar (null: generated on the clients). */
-const roomPlayer = (socket, username) => ({ username, socketId: socket?.id, avatar: socket?.data?.user?.avatar ?? null });
+/**
+ * A room player entry for `socket`'s user, with their chosen avatar (null: generated on the clients)
+ * and card back (null: the room's; looks.js). Only the first apps with looks use `cardBack` (on that
+ * player's cards); newer ones draw their own choice on every card and ignore it, apps before looks too.
+ */
+export const roomPlayer = (socket, username) => ({
+    username,
+    socketId: socket?.id,
+    avatar: socket?.data?.user?.avatar ?? null,
+    cardBack: socket?.data?.user?.cardBack ?? null,
+});
 
 let ioServer = null;
 
@@ -271,11 +317,20 @@ export const broadcastRooms = (io, event = 'rooms-listed') => {
  * once (also on the game screen, which takes avatars from the room). Returns whether a
  * room changed.
  */
-export const applyAvatarChange = (userId, username, avatar, io = ioServer) => {
+export const applyAvatarChange = (userId, username, avatar, io = ioServer) => applyPlayerChange(userId, username, { avatar }, io);
+
+/**
+ * After user `userId` chose a new card back (REST, looks.controller.js): as `applyAvatarChange`, so
+ * everyone at their table sees their cards with it at once (during a game too).
+ */
+export const applyLooksChange = (userId, username, cardBack, io = ioServer) => applyPlayerChange(userId, username, { cardBack }, io);
+
+/** Sets `fields` on the user's sockets and room entries and sends the rooms that changed. */
+const applyPlayerChange = (userId, username, fields, io) => {
     io?.of('/').sockets.forEach(socket => {
         const user = socket.data.user;
         if (user && !user.isGuest && user.id === userId) {
-            socket.data.user = { ...user, avatar };
+            socket.data.user = { ...user, ...fields };
         }
     });
     let changed = false;
@@ -283,7 +338,7 @@ export const applyAvatarChange = (userId, username, avatar, io = ioServer) => {
         Object.entries(roomsList).map(([roomId, room]) => {
             if (!room.players.some(player => player.username === username)) return [roomId, room];
             changed = true;
-            const players = room.players.map(player => (player.username === username ? { ...player, avatar } : player));
+            const players = room.players.map(player => (player.username === username ? { ...player, ...fields } : player));
             return [roomId, { ...room, players }];
         }),
     );
@@ -415,25 +470,7 @@ export const rooms = io => {
         socket.on('create-room', payload => {
             const { name, owner, slots, visibility, settings } = payload ?? {};
             if (rejected(socket, createRoomError(socket, { name, owner, slots, visibility }))) return;
-            const newKey = Object.keys(roomsList).length === 0 ? 1 : +Object.keys(roomsList)[Object.keys(roomsList).length - 1] + 1;
-            const socketRoomId = `game-${newKey}`;
-            const newRoom = {
-                name: name.trim(),
-                owner,
-                players: [roomPlayer(socket, owner)],
-                slots,
-                socketRoomId,
-                visibility,
-                settings: normalizeRoomSettings(settings),
-                // Who the owner invited (friends.js): only they can join while the room is private.
-                invited: [],
-            };
-            roomsList = { ...roomsList, [newKey]: newRoom };
-
-            // The room's players share a socket.io room (chat, game updates).
-            socket.data.username = owner;
-            socket.data.roomId = socketRoomId;
-            socket.join(socketRoomId);
+            createRoom(socket, { name, owner, slots, visibility, settings });
             broadcastRooms(io);
         });
 
@@ -508,57 +545,129 @@ export const rooms = io => {
             broadcastStop(io, roomId);
         });
 
-        socket.on('start-game', async (roomId, socketId) => {
+        // The owner changes how fast the bots move, also during the game (practice tables start at once).
+        socket.on('set-bot-speed', payload => {
+            if (rejected(socket, botSpeedError(socket, payload ?? {}))) return;
+            applyBotSpeed(io, payload.roomId, payload.speed);
+        });
+
+        socket.on('start-game', roomId => {
             if (rejected(socket, startGameError(socket, roomId))) return;
-            // Set room's inGame to true
-            const newRoom = { ...roomsList[roomId], inGame: true };
-            roomsList = {
-                ...roomsList,
-                [roomId]: newRoom,
-            };
+            startGame(io, roomId, socket.data.user?.username);
+        });
 
-            // Create new deck and shuffle it, init new game
-            // The room's rules are fixed once the game starts (settings can't change after the start).
-            const settings = normalizeRoomSettings(newRoom.settings);
-            let deck = shuffleDeck(initialDeck);
-            if (deckCount(settings, newRoom.players.length) === 2) {
-                deck = [...deck, ...shuffleDeck(initialDeck)];
+        // One tap: a private practice table with bots, started at once (guests too: bot games are
+        // never recorded). `{ name, bots }`: the table's name (the app's, in its language), 1-3 bots.
+        socket.on('start-practice', payload => {
+            const { name, bots } = payload ?? {};
+            if (rejected(socket, practiceError(socket, { name, bots }))) return;
+            const owner = socket.data.user.username;
+            const roomId = createRoom(socket, { name, owner, slots: bots + 1, visibility: 'private', settings: {} });
+            for (let i = 0; i < bots; i++) {
+                const room = roomsList[roomId];
+                roomsList = { ...roomsList, [roomId]: { ...room, players: [...room.players, newBot(room)] } };
             }
-            const newGame = {
-                players: {},
-                rules: { nineOnMagic: settings.nineOnMagic, sixReverses: settings.sixReverses },
-                direction: 1,
-                call: null,
-            };
-            // Populate Backend-side data of a game
-            const rand = newRoom.players[Math.floor(Math.random() * newRoom.players.length)];
-            newRoom.players.forEach(player => {
-                newGame.players[player.username] = {};
-                newGame.players[player.username].userCards = {
-                    table: [deck.shift(), deck.shift(), deck.shift()],
-                    tableFlipped: [deck.shift(), deck.shift(), deck.shift()],
-                    hand: [deck.shift(), deck.shift(), deck.shift()],
-                };
-                // Random user to start
-                newGame.players[player.username].active = rand.username === player.username;
-            });
-            newGame.deck = deck;
-            // Games in a row at this table (the most of any player here): empty cans on the table.
-            newGame.streak = startStreaks(humanNames(newRoom));
-            // First everyone may swap hand cards with their face-up cards, until all are ready.
-            newGame.phase = 'swap';
-            games[roomId] = newGame;
-
-            // Send new game data to sockets
-            sendUiDataToSocket(io, newRoom, newGame, 'game-started', roomId);
-            // Bots swap their cards and get ready by themselves.
-            readyBots(io, roomId, newGame);
-            // A player whose app is away already: ready in a moment, if the table skips absent players.
-            watchAwayPlayers(io, roomId, newGame);
-            // With a turn timer, the swap phase is timed too: then whoever isn't ready is, and play starts.
-            startSwapClock(io, roomId, newGame);
+            broadcastRooms(io);
+            startGame(io, roomId, owner);
         });
     });
+};
+
+/** Puts a new room into the list, with `socket`'s user seated as its owner; returns its id. */
+const createRoom = (socket, { name, owner, slots, visibility, settings }) => {
+    const newKey = Object.keys(roomsList).length === 0 ? 1 : +Object.keys(roomsList)[Object.keys(roomsList).length - 1] + 1;
+    const socketRoomId = `game-${newKey}`;
+    roomsList = {
+        ...roomsList,
+        [newKey]: {
+            name: name.trim(),
+            owner,
+            players: [roomPlayer(socket, owner)],
+            slots,
+            socketRoomId,
+            visibility,
+            settings: normalizeRoomSettings(settings),
+            // Who the owner invited (friends.js): only they can join while the room is private.
+            invited: [],
+            // Signs its invitation links (inviteLinks.js): an old link never opens a later room with this id.
+            created: Date.now(),
+        },
+    };
+    // The room's players share a socket.io room (chat, game updates).
+    socket.data.username = owner;
+    socket.data.roomId = socketRoomId;
+    socket.join(socketRoomId);
+    return newKey;
+};
+
+/** Bots at a practice table (the player plays against 1 to 3). */
+export const MAX_PRACTICE_BOTS = 3;
+
+/** Checks a `start-practice` request: returns the error message, or null. Guests may practise. */
+export const practiceError = (socket, { name, bots } = {}) => {
+    const error = identityError(socket);
+    if (error) return error;
+    if (roomIdOf(socket.data.user.username) !== undefined) return 'You are in a room already.';
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > ROOM_NAME_MAX) {
+        return `Please give the room a name (at most ${ROOM_NAME_MAX} characters).`;
+    }
+    if (containsLink(name)) return 'A room name cannot be a web address.';
+    if (!Number.isInteger(bots) || bots < 1 || bots > MAX_PRACTICE_BOTS) return 'A practice table has 1 to 3 bots.';
+    if (Object.keys(roomsList).length >= maxRooms()) return 'The server is full right now. Please try again in a few minutes.';
+    return null;
+};
+
+/** Deals a new game at room `roomId` and tells its players (`startedBy`: who started it, no notification for them). */
+const startGame = (io, roomId, startedBy) => {
+    // Set room's inGame to true
+    const newRoom = { ...roomsList[roomId], inGame: true };
+    roomsList = {
+        ...roomsList,
+        [roomId]: newRoom,
+    };
+
+    // Create new deck and shuffle it, init new game
+    // The room's rules are fixed once the game starts (settings can't change after the start).
+    const settings = normalizeRoomSettings(newRoom.settings);
+    let deck = shuffleDeck(initialDeck);
+    if (deckCount(settings, newRoom.players.length) === 2) {
+        deck = [...deck, ...shuffleDeck(initialDeck)];
+    }
+    const newGame = {
+        players: {},
+        rules: { nineOnMagic: settings.nineOnMagic, sixReverses: settings.sixReverses },
+        direction: 1,
+        call: null,
+    };
+    // Populate Backend-side data of a game
+    const rand = newRoom.players[Math.floor(Math.random() * newRoom.players.length)];
+    newRoom.players.forEach(player => {
+        newGame.players[player.username] = {};
+        newGame.players[player.username].userCards = {
+            table: [deck.shift(), deck.shift(), deck.shift()],
+            tableFlipped: [deck.shift(), deck.shift(), deck.shift()],
+            hand: [deck.shift(), deck.shift(), deck.shift()],
+        };
+        // Random user to start
+        newGame.players[player.username].active = rand.username === player.username;
+    });
+    newGame.deck = deck;
+    // Games in a row at this table (the most of any player here): empty cans on the table.
+    newGame.streak = startStreaks(humanNames(newRoom));
+    // First everyone may swap hand cards with their face-up cards, until all are ready.
+    newGame.phase = 'swap';
+    games[roomId] = newGame;
+
+    // Send new game data to sockets
+    sendUiDataToSocket(io, newRoom, newGame, 'game-started', roomId);
+    // Players whose app is away: a notification, as the swap phase waits for them.
+    notifyGameStarted(io, roomId, newRoom, startedBy);
+    // Bots swap their cards and get ready by themselves.
+    readyBots(io, roomId, newGame);
+    // A player whose app is away already: ready in a moment, if the table skips absent players.
+    watchAwayPlayers(io, roomId, newGame);
+    // With a turn timer, the swap phase is timed too: then whoever isn't ready is, and play starts.
+    startSwapClock(io, roomId, newGame);
 };
 
 // const currentRoomSockets = io.of('/').adapter.rooms[roomId];

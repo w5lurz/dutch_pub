@@ -16,10 +16,16 @@ export const CARD_COLORS = {
 
 export const courtColor = (color: CourtColor) => CARD_COLORS[color];
 
-/** Card backs. */
+/**
+ * The lattice card backs' colours (the card-back registry, cardBacks.ts, names them).
+ * The backs are pictures drawn in these by scripts/generate-looks.mjs: rerun it after a change.
+ */
 export const BACK_COLORS = {
     red: { field: '#a3162a', line: '#f3c7cd' },
     blue: { field: '#1f3f8f', line: '#c9d6f5' },
+    // Bottle green and charcoal (first looks release, unlocked after 10 games).
+    green: { field: '#1d5a3a', line: '#cfe9d8' },
+    charcoal: { field: '#2c3037', line: '#d6dae1' },
 } as const;
 
 export type CardBackColor = keyof typeof BACK_COLORS;
@@ -27,5 +33,12 @@ export type CardBackColor = keyof typeof BACK_COLORS;
 /** Ink of the special-card stamp. */
 export const STAMP_INK = '#1d3a9e';
 
-/** The art's viewBox: a 240 x 336 card centred on 0,0 (aspect 1.4, as `CARD_ASPECT`). */
+/**
+ * Height / width of a playing card (the web uses w-20 h-28). Here, with the art, rather than with
+ * the table's card sizes (game/cardSize re-exports it): the looks previews need it too, and
+ * looks importing from the game would pull the table in.
+ */
+export const CARD_ASPECT = 1.4;
+
+/** The art's viewBox: a 240 x 336 card centred on 0,0 (`CARD_ASPECT`; literal, as 240 * 1.4 isn't exactly 336 in floats). */
 export const CARD_VIEWBOX = '-120 -168 240 336';

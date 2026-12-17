@@ -1,5 +1,16 @@
-import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
+
+import { useAppColorScheme } from './appearance';
+
+/**
+ * The headers' dark slate (gray-700, as the web navbar): native stack header, the status bar's
+ * strip above the tabs, `ScreenHeader`. A fixed colour, not a theme one: dark in both themes, so
+ * the white titles and icons on it stay readable (the gray-700 class turns light in dark mode).
+ */
+export const HEADER_COLOR = '#374151';
+
+/** A browser on a wide screen: the screens stay this wide, centred (phone-sized buttons). */
+export const DESKTOP_WIDTH = 720;
 
 /**
  * Colours for places that take a colour value instead of a className (navigation,
@@ -25,6 +36,10 @@ export type ThemeColors = {
     accent: string;
     /** Icons on light-blue chips (`blue-700`). */
     accentStrong: string;
+    /** The unread count's badge on the Friends tab (`bg-red-600`), as `CountBadge` elsewhere. */
+    badge: string;
+    /** Its number (`text-white`). */
+    badgeText: string;
 };
 
 const LIGHT: ThemeColors = {
@@ -37,6 +52,8 @@ const LIGHT: ThemeColors = {
     border: '#e5e7eb', // gray-200
     accent: '#2563eb', // blue-600
     accentStrong: '#1d4ed8', // blue-700
+    badge: '#dc2626', // red-600
+    badgeText: '#ffffff',
 };
 
 const DARK: ThemeColors = {
@@ -49,11 +66,16 @@ const DARK: ThemeColors = {
     border: '#1f2937', // gray-800
     accent: '#60a5fa', // blue-400
     accentStrong: '#93c5fd', // blue-300
+    badge: '#f87171', // red-600 in dark mode (red-400)
+    badgeText: '#111827', // white in dark mode (gray-900)
 };
 
-/** The current colours (follows the system colour scheme, as the CSS palette does). */
+/**
+ * The current colours: the app's appearance (Account tab: System follows the phone, or always
+ * Light / Dark), as the CSS palette does (lib/appearance.ts).
+ */
 export function useTheme(): ThemeColors {
-    return useColorScheme() === 'dark' ? DARK : LIGHT;
+    return useAppColorScheme() === 'dark' ? DARK : LIGHT;
 }
 
 /** React Navigation theme (tab bar, screen backgrounds) from our colours. */

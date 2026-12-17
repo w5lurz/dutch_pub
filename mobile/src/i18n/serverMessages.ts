@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-import type en from './locales/en';
+import type { en } from './locales/en';
 
 // The server (and the shared validators) answer in English. The app shows those messages in its
 // own language when it knows them; an unknown one (a newer server) is shown as it came.
@@ -64,15 +64,24 @@ const EXACT: Record<string, ServerKey> = {
     'This account was suspended for breaking the chat rules.': 'suspended',
     'This room is by invitation only.': 'inviteOnly',
     'This room is full.': 'roomFull',
+    'This invitation link is no longer valid.': 'linkInvalid',
+    'This table has invited enough players.': 'linkEnoughInvited',
+    'Invitation links are not available on this server.': 'linksUnavailable',
     'This room has enough bots.': 'enoughBots',
     'This username is already taken!': 'usernameTaken',
     'Too many attempts. Please wait a few minutes and try again.': 'tooManyAttempts',
     'Too many reports. Please try again later.': 'tooManyReports',
     'Unauthorized!': 'unauthorized',
     'Unknown avatar.': 'unknownAvatar',
+    // Looks (backend/src/looks.js, controllers/looks.controller.js).
+    'Guests cannot choose looks. Log in to collect them.': 'guestLooks',
+    'This look is locked.': 'lookLocked',
+    'Unknown look.': 'unknownLook',
+    'Please choose a look.': 'chooseLook',
     'Use letters, numbers, spaces, "_", "." or "-", starting and ending with a letter or number.': 'usernameCharacters',
     'Wait a moment before the next message.': 'chatWait',
     'Wait a moment, the pile is being picked up.': 'pileBeingPickedUp',
+    'First choose whom the Ace calls.': 'aceCallFirst',
     'Wrong password.': 'wrongPassword',
     'Wrong username, email or password.': 'wrongLogin',
     'You are friends already.': 'friendsAlready',
@@ -91,10 +100,29 @@ const EXACT: Record<string, ServerKey> = {
     'You invited them just now.': 'invitedJustNow',
     'You cannot lay that card.': 'cannotLay',
     'Face-up cards can only join your whole hand.': 'faceUpWithHand',
+    'Take one or more face-up cards of one value.': 'faceUpPickInvalid',
+    'No face-up card goes with the pile now.': 'faceUpPickNone',
     'You cannot leave a running game.': 'cannotLeaveGame',
     'You have to play your other cards first.': 'otherCardsFirst',
     'You need to log in or join as a guest first.': 'logInFirst',
     'Your session has expired. Please log in again.': 'sessionExpired',
+};
+
+// "Continue with Google" (backend/src/googleAuth.js, controllers/google.controller.js): their own
+// section of the translations (`google.server`).
+type GoogleServerKey = keyof (typeof en)['google']['server'];
+const GOOGLE: Record<string, GoogleServerKey> = {
+    'Signing in with Google is not available on this server.': 'unavailable',
+    'Google sign-in failed. Please try again.': 'failed',
+    'The email address of this Google account is not verified.': 'emailUnverified',
+    'This account signs in with Google.': 'googleAccount',
+    'An account already uses this email address. Log in with its password once to connect Google to it.': 'linkRequired',
+    'No account uses this Google account yet. Choose a username to create one.': 'noAccount',
+    'This Google account has another email address than this account.': 'otherEmail',
+    'This account is connected to another Google account.': 'otherGoogleAccount',
+    'This Google account is connected to another account.': 'googleAccountTaken',
+    'Confirm with the Google account you sign in with.': 'notYourGoogleAccount',
+    'Guests cannot connect a Google account.': 'guestGoogle',
 };
 
 const PATTERNS: [RegExp, ServerKey, (match: RegExpMatchArray) => Record<string, string>][] = [
@@ -121,6 +149,8 @@ export function serverMessage(message: string | null | undefined): string | null
     if (!message) return message ?? null;
     const key = EXACT[message];
     if (key) return loose.t(`server.${key}`);
+    const googleKey = GOOGLE[message];
+    if (googleKey) return loose.t(`google.server.${googleKey}`);
     for (const [pattern, patternKey, params] of PATTERNS) {
         const match = message.match(pattern);
         if (match) return loose.t(`server.${patternKey}`, params(match));

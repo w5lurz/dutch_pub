@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "689179559909",
+    "project_id": "dutch-pub-6b0d1",
+    "storage_bucket": "dutch-pub-6b0d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:689179559909:android:df5479227cdcc520c3110c",
+        "android_client_info": {
+          "package_name": "hu.dutchpub.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb0xxuPSpc2ZXl6HsAy8xJTYHCMrjebyE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -54,4 +54,4 @@ const dmSlice = createSlice({
 });
 
 export const { addMessage, addPage, setOpenChat, clearChats } = dmSlice.actions;
-export default dmSlice.reducer;
+export const dmReducer = dmSlice.reducer;
