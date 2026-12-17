@@ -1,9 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import i18n from '@/i18n';
 import { LampIcon } from '@/components/icons';
 
 import { useLampSwitch } from '../theme/tableTheme';
+import { TableIconButton } from './TableIconButton';
 
 /**
  * The lamp switch on the table edge (UI-PLAN U5): tap to switch the lamp on (night) or off
@@ -14,7 +15,8 @@ import { useLampSwitch } from '../theme/tableTheme';
 export function LampButton() {
     const lamp = useLampSwitch();
     return (
-        <Pressable
+        <TableIconButton
+            tone="lamp"
             accessibilityRole="switch"
             accessibilityState={{ checked: lamp.on }}
             accessibilityLabel={i18n.t(lamp.on ? (lamp.auto ? 'game.lamp.onAuto' : 'game.lamp.on') : lamp.auto ? 'game.lamp.offAuto' : 'game.lamp.off')}
@@ -23,11 +25,8 @@ export function LampButton() {
             onAccessibilityAction={event => event.nativeEvent.actionName === 'longpress' && lamp.followApp()}
             onPress={lamp.toggle}
             onLongPress={lamp.followApp}
-            hitSlop={8}
-            // Literal colours: the table's palette is inverted at night, the button should not be.
-            style={{ backgroundColor: lamp.on ? '#1f2937' : '#ffffff', borderColor: lamp.on ? '#facc15' : '#9ca3af' }}
-            className="h-12 w-12 items-center justify-center rounded-full border-2 shadow-md"
         >
+            {/* Literal colours like the button's, but the lamp's own: a lit bulb, not the line colour. */}
             <LampIcon size={26} color={lamp.on ? '#fde68a' : '#4b5563'} glow={lamp.on ? '#facc15' : undefined} />
             {lamp.auto ? (
                 <View
@@ -39,7 +38,7 @@ export function LampButton() {
                     </Text>
                 </View>
             ) : null}
-        </Pressable>
+        </TableIconButton>
     );
 }
 
