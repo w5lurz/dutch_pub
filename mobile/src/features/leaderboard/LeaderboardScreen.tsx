@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -26,11 +26,9 @@ export default function LeaderboardScreen() {
     const open = registered ? (entry: LeaderBoardEntry) => setPlayer(entry) : undefined;
 
     // Refetch whenever the tab gains focus (also the first load), so a just-finished game shows up.
-    useFocusEffect(
-        useCallback(() => {
-            reload();
-        }, [reload]),
-    );
+    useFocusEffect(() => {
+        reload();
+    });
 
     if (status === 'idle' || status === 'loading') {
         return (

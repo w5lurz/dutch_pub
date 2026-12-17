@@ -1,5 +1,5 @@
 import type { TLeaderBoard } from '@dutch-pub/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 import i18n from '@/i18n';
@@ -25,6 +25,20 @@ export type UseLeaderBoardResult = {
     reload: () => void;
 };
 
+/**
+ * The leaderboard's rows (none on a 404); throws on an unexpected answer.
+ * Outside the hook: React Compiler can't compile a `throw` inside a `try` and would skip all of useLeaderBoard.
+ */
+async function fetchLeaderBoard(): Promise<TLeaderBoard> {
+    const response = await api.getLeaderBoard();
+    const body: unknown = await response.json();
+    if (response.status === 404) return [];
+    if (!response.ok || !Array.isArray(body)) {
+        throw new Error(`Unexpected leaderboard response (${response.status})`);
+    }
+    return body as TLeaderBoard;
+}
+
 export function useLeaderBoard(): UseLeaderBoardResult {
     const dispatch = useAppDispatch();
     const [status, setStatus] = useState<LeaderBoardStatus>('idle');
@@ -43,41 +57,29 @@ export function useLeaderBoard(): UseLeaderBoardResult {
         [],
     );
 
-    const load = useCallback(
-        async (mode: FetchMode) => {
-            const id = ++requestId.current;
-            if (mode === 'pull') setStatus('refreshing');
-            else if (!hasData.current) setStatus('loading');
+    const load = async (mode: FetchMode) => {
+        const id = ++requestId.current;
+        if (mode === 'pull') setStatus('refreshing');
+        else if (!hasData.current) setStatus('loading');
 
-            try {
-                const response = await api.getLeaderBoard();
-                const body: unknown = await response.json();
-                if (id !== requestId.current) return;
+        let rows: TLeaderBoard;
+        try {
+            rows = await fetchLeaderBoard();
+        } catch (e) {
+            if (id !== requestId.current) return;
+            console.error('Cannot fetch leaderboard data!', String(e));
+            showToast(dispatch, 'error', i18n.t('leaderboard.fetchFailed'), { id: 'fetch-leaderboard-data-failed' });
+            // Keep showing stale rows if we have them; otherwise show the error state.
+            setStatus(hasData.current ? 'loaded' : 'error');
+            return;
+        }
+        if (id !== requestId.current) return;
+        setData(rows);
+        setStatus(rows.length > 0 ? 'loaded' : 'empty');
+    };
 
-                if (response.status === 404) {
-                    setData([]);
-                    setStatus('empty');
-                    return;
-                }
-                if (!response.ok || !Array.isArray(body)) {
-                    throw new Error(`Unexpected leaderboard response (${response.status})`);
-                }
-                const rows = body as TLeaderBoard;
-                setData(rows);
-                setStatus(rows.length > 0 ? 'loaded' : 'empty');
-            } catch (e) {
-                if (id !== requestId.current) return;
-                console.error('Cannot fetch leaderboard data!', String(e));
-                showToast(dispatch, 'error', i18n.t('leaderboard.fetchFailed'), { id: 'fetch-leaderboard-data-failed' });
-                // Keep showing stale rows if we have them; otherwise show the error state.
-                setStatus(hasData.current ? 'loaded' : 'error');
-            }
-        },
-        [dispatch],
-    );
-
-    const refresh = useCallback(() => void load('pull'), [load]);
-    const reload = useCallback(() => void load('background'), [load]);
+    const refresh = () => void load('pull');
+    const reload = () => void load('background');
 
     return { status, data, refresh, reload };
 }
