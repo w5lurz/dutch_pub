@@ -1,5 +1,5 @@
 // The rooms feature's public API: only what code outside it uses.
-export { CreateRoomModal } from './CreateRoomModal';
+export { CreateRoomSheet } from './CreateRoomSheet';
 export { GuestJoinForm } from './GuestJoinForm';
 export { useRooms } from './hooks/useRooms';
 export { useShareInviteLink } from './hooks/useShareInviteLink';

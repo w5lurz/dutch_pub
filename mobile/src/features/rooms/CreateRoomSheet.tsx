@@ -12,10 +12,10 @@ import { RoomSettingsFields } from './RoomSettingsFields';
 /** A table seats 2 to 8 players (the server checks the same). */
 const SLOT_OPTIONS = [2, 3, 4, 5, 6, 7, 8].map((value) => ({ label: String(value), value }));
 
-export type CreateRoomModalProps = {
+export type CreateRoomSheetProps = {
     visible: boolean;
     onClose: () => void;
-    /** Called with a validated room; the caller emits it and closes the modal. */
+    /** Called with a validated room; the caller emits it and closes the sheet. */
     onCreate: (room: NewRoom) => void;
     disabled?: boolean;
     /** The creator's name, for the prefilled room name ("Anna's table"). */
@@ -23,7 +23,7 @@ export type CreateRoomModalProps = {
 };
 
 /** Bottom sheet for creating a room. */
-export function CreateRoomModal({ visible, onClose, onCreate, disabled = false, ownerName }: CreateRoomModalProps) {
+export function CreateRoomSheet({ visible, onClose, onCreate, disabled = false, ownerName }: CreateRoomSheetProps) {
     const { t } = useTranslation();
     const visibilityOptions = useVisibilityOptions();
     // Prefilled ("Anna's table"): creating a room is one tap; the name can still be changed.
@@ -113,4 +113,4 @@ export function CreateRoomModal({ visible, onClose, onCreate, disabled = false, 
     );
 }
 
-export default CreateRoomModal;
+export default CreateRoomSheet;

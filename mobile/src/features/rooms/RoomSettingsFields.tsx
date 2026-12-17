@@ -113,7 +113,7 @@ const GROUP_TITLES: Record<Group, TextKey> = { look: 'groupLook', bots: 'groupBo
 
 /**
  * The room settings in two groups (look, house rules): switches and choices for the owner
- * (create-room modal, room settings sheet), plain "label: value" rows when `disabled`. The bots' group
+ * (create-room sheet, room settings sheet), plain "label: value" rows when `disabled`. The bots' group
  * only `hasBots` (nobody asks how fast the bots are at a table without any).
  */
 export function RoomSettingsFields({ value, onChange, disabled = false, hasBots = false, onlyBots = false }: RoomSettingsFieldsProps) {

@@ -6,7 +6,7 @@ import { FriendsBar, InviteSheet } from '@/features/friends';
 import { Screen } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, createRequestHandled, openFriends } from '@/store/friendsSlice';
-import { CreateRoomModal, GuestJoinForm, RoomCard, RoomSettingsSheet, rankRooms, roomSettingsOf, useRooms, useShareInviteLink, type NewRoom } from '@/features/rooms';
+import { CreateRoomSheet, GuestJoinForm, RoomCard, RoomSettingsSheet, rankRooms, roomSettingsOf, useRooms, useShareInviteLink, type NewRoom } from '@/features/rooms';
 
 import { EmptyRooms } from './EmptyRooms';
 import { NotConnectedHint } from './NotConnectedHint';
@@ -119,7 +119,7 @@ export default function PlayScreen() {
                 onCreate={() => setCreateVisible(true)}
             />
             {/* Hidden as soon as the user can no longer create a room (e.g. joined one meanwhile). */}
-            <CreateRoomModal
+            <CreateRoomSheet
                 visible={(createVisible || createRequested) && canCreateRoom}
                 onClose={() => {
                     setCreateVisible(false);

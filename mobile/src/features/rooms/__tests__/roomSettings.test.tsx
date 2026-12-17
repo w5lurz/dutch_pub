@@ -5,7 +5,7 @@ import { BotSpeedIcon } from '@/components/icons';
 import { ChoiceRow, SettingRow } from '@/components/ui';
 import { renderHookWithStore } from '@/test/renderWithStore';
 
-import { CreateRoomModal } from '../CreateRoomModal';
+import { CreateRoomSheet } from '../CreateRoomSheet';
 import { RoomCard } from '../RoomCard';
 import { RoomSettingsSheet } from '../RoomSettingsSheet';
 import { roomSettingsOf, useRoomSettings } from '../hooks/useRoomSettings';
@@ -178,10 +178,10 @@ describe('RoomSettingsSheet', () => {
     });
 });
 
-describe('CreateRoomModal', () => {
+describe('CreateRoomSheet', () => {
     it('creates a room with the default settings', async () => {
         const onCreate = jest.fn();
-        await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
+        await render(<CreateRoomSheet visible onClose={jest.fn()} onCreate={onCreate} />);
         expect(screen.getByText('Table settings')).toBeTruthy();
         // No bots at a new table yet: no bot speed (it stays normal).
         expect(screen.queryByText('Bot speed')).toBeNull();
@@ -193,7 +193,7 @@ describe('CreateRoomModal', () => {
 
     it('sends the chosen settings', async () => {
         const onCreate = jest.fn();
-        await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
+        await render(<CreateRoomSheet visible onClose={jest.fn()} onCreate={onCreate} />);
         await fireEvent.press(powersSwitch());
         await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
         await fireEvent.press(screen.getByRole('button', { name: 'Create table' }));
@@ -202,7 +202,7 @@ describe('CreateRoomModal', () => {
 
     it('sends the chosen card back colour', async () => {
         const onCreate = jest.fn();
-        await render(<CreateRoomModal visible onClose={jest.fn()} onCreate={onCreate} />);
+        await render(<CreateRoomSheet visible onClose={jest.fn()} onCreate={onCreate} />);
         expect(backOption('Red')).toBeSelected();
         await fireEvent.press(backOption('Blue'));
         await fireEvent.changeText(screen.getByLabelText('Table name'), 'Pub');
