@@ -52,6 +52,7 @@ export default function PlayScreen() {
     const settingsRoom = settingsRoomId !== null ? rooms[settingsRoomId] : undefined;
 
     // Your room first, the invited and joinable next, running games last (`rankRooms`).
+    // useMemo kept: React Compiler alone leaves `items` unmemoized (the header's `t()` call), giving FlatList new data every render.
     const items = useMemo(() => rankRooms(rooms, user), [rooms, user]);
 
     // Invite in the friends sheet without a table of your own opens "Create table" here (if
