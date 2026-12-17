@@ -1,26 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { BEE_SIZE, BeeBody, BeeWings } from './art/Bee';
 import { BUTTERFLY_SIZE, ButterflyBody, ButterflyWings } from './art/Butterfly';
 import { FRISBEE_SIZE, FrisbeeArt } from './art/Frisbee';
+import { useRandomVisits, type VisitTiming } from '../hooks/useRandomVisits';
+import { between, type Range } from '../logic/random';
 import { pickVisitor, type VisitorKind } from '../logic/visitors';
 import { useTableTheme } from '../theme/tableTheme';
 
 /** When the first visitor comes, and the pause after one left before the next. */
-const FIRST_MS = { min: 6000, max: 12000 };
-const NEXT_MS = { min: 18000, max: 40000 };
+const TIMING: VisitTiming = { first: { min: 6000, max: 12000 }, next: { min: 18000, max: 40000 } };
 /** How long each kind takes to cross the screen. */
-const CROSS_MS: Record<VisitorKind, { min: number; max: number }> = {
+const CROSS_MS: Record<VisitorKind, Range> = {
     bee: { min: 4000, max: 6000 },
     butterfly: { min: 7000, max: 10000 },
     frisbee: { min: 1300, max: 1700 },
 };
 /** Drawing sizes (dp). */
 const SIZE: Record<VisitorKind, number> = { bee: BEE_SIZE, butterfly: BUTTERFLY_SIZE, frisbee: FRISBEE_SIZE };
-
-const between = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
 
 type Visit = {
     kind: VisitorKind;
@@ -163,31 +162,17 @@ export function summonVisitor(kind: VisitorKind) {
 
 function Visits() {
     const window = useWindowDimensions();
-    const [visit, setVisit] = useState<Visit | null>(null);
-    // The latest size for the next visit, without restarting the schedule when it changes.
-    const place = useRef({ width: window.width, height: window.height });
+    // A random kind unless summoned; planned with the latest size when it comes.
+    const { visit, visitNow } = useRandomVisits(
+        (kind?: VisitorKind) => planVisit(kind ?? pickVisitor(Math.random()), window.width, window.height),
+        TIMING,
+    );
     useEffect(() => {
-        place.current = { width: window.width, height: window.height };
-    }, [window.width, window.height]);
-
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        const come = (kind: VisitorKind) => {
-            clearTimeout(timer);
-            const next = planVisit(kind, place.current.width, place.current.height);
-            setVisit(next);
-            timer = setTimeout(() => {
-                setVisit(null);
-                timer = setTimeout(() => come(pickVisitor(Math.random())), between(NEXT_MS));
-            }, next.duration);
-        };
-        timer = setTimeout(() => come(pickVisitor(Math.random())), between(FIRST_MS));
-        summoners.add(come);
+        summoners.add(visitNow);
         return () => {
-            clearTimeout(timer);
-            summoners.delete(come);
+            summoners.delete(visitNow);
         };
-    }, []);
+    }, [visitNow]);
 
     return visit ? <Flight key={`${visit.kind}-${visit.phase1}`} visit={visit} /> : null;
 }

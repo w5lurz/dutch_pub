@@ -1,25 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { lampLightY } from './TableLamp';
+import { useRandomVisits, type VisitTiming } from '../hooks/useRandomVisits';
+import { between } from '../logic/random';
 import { useTableTheme } from '../theme/tableTheme';
 
 /** The moth's size (its drawing's box, dp). */
 const SIZE = 18;
 
 /** When the first moth comes, and the pause after one flew off before the next. */
-const FIRST_MS = { min: 8000, max: 15000 };
-const NEXT_MS = { min: 20000, max: 45000 };
+const TIMING: VisitTiming = { first: { min: 8000, max: 15000 }, next: { min: 20000, max: 45000 } };
 /** How long it circles the lamp, and how long it takes to fly in / off. */
 const CIRCLE_MS = { min: 5000, max: 8000 };
 const ARRIVE_MS = 1300;
 const LEAVE_MS = 1300;
 /** Wing beats per second. */
 const FLUTTER_HZ = 11;
-
-const between = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
 
 type Point = { x: number; y: number };
 
@@ -155,28 +154,8 @@ function MothFlight({ flight }: { flight: Flight }) {
 /** Sends a moth now and then: the first after 8–15 s, then 20–45 s after the last one left. */
 function MothVisits({ insetTop }: { insetTop: number }) {
     const window = useWindowDimensions();
-    const [flight, setFlight] = useState<Flight | null>(null);
-    // The latest sizes for the next flight, without restarting the schedule when they change.
-    const place = useRef({ width: window.width, height: window.height, lightY: lampLightY(insetTop) });
-    useEffect(() => {
-        place.current = { width: window.width, height: window.height, lightY: lampLightY(insetTop) };
-    }, [window.width, window.height, insetTop]);
-
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        const visit = () => {
-            const { width, height, lightY } = place.current;
-            const next = planFlight(width, height, lightY);
-            setFlight(next);
-            timer = setTimeout(() => {
-                setFlight(null);
-                timer = setTimeout(visit, between(NEXT_MS));
-            }, next.duration);
-        };
-        timer = setTimeout(visit, between(FIRST_MS));
-        return () => clearTimeout(timer);
-    }, []);
-
+    // Planned with the latest sizes when the moth comes (resizing doesn't restart the wait).
+    const { visit: flight } = useRandomVisits(() => planFlight(window.width, window.height, lampLightY(insetTop)), TIMING);
     return flight ? <MothFlight flight={flight} /> : null;
 }
 

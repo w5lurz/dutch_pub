@@ -15,6 +15,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from '
 
 import { useLampFlickerOn } from '@/lib/lampFlicker';
 
+import { between } from '../logic/random';
 import { useTableTheme } from '../theme/tableTheme';
 
 /** The lamp's width (the shade's rim) and its glow around it. */
@@ -29,8 +30,6 @@ const DIP_DEPTH = { min: 0.1, max: 0.18 };
 const DIP_MS = { min: 40, max: 120 };
 /** The pause between two dips of one flicker. */
 const DIP_GAP_MS = { min: 30, max: 140 };
-
-const between = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
 
 /**
  * How far the lamp reaches down from the top edge (dp). An opponent sits just below the
