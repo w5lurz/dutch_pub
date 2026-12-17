@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import type { Friend, TRooms } from '@dutch-pub/shared';
 
 import { unblockPlayer } from '@/lib/blockedPlayers';
@@ -43,21 +42,18 @@ export function useFriends() {
     const { friends, incoming, outgoing, blocked = [], loaded } = useAppSelector(state => state.friends);
     const rooms = useAppSelector(state => state.rooms);
 
-    const withStatus = useMemo(() => sortFriends(friends.map(friend => friendStatus(friend, rooms))), [friends, rooms]);
+    const withStatus = sortFriends(friends.map(friend => friendStatus(friend, rooms)));
     const onlineCount = withStatus.filter(friend => friend.status !== 'offline').length;
 
-    const addFriend = useCallback((username: string) => socket.emit('add-friend', username.trim()), [socket]);
-    const acceptFriend = useCallback((username: string) => socket.emit('accept-friend', username), [socket]);
-    const removeFriend = useCallback((username: string) => socket.emit('remove-friend', username), [socket]);
-    const refresh = useCallback(() => socket.emit('list-friends'), [socket]);
+    const addFriend = (username: string) => socket.emit('add-friend', username.trim());
+    const acceptFriend = (username: string) => socket.emit('accept-friend', username);
+    const removeFriend = (username: string) => socket.emit('remove-friend', username);
+    const refresh = () => socket.emit('list-friends');
     /** On the server, and their table chat on this phone too. */
-    const unblock = useCallback(
-        (username: string) => {
-            socket.emit('unblock-player', username);
-            unblockPlayer(username);
-        },
-        [socket],
-    );
+    const unblock = (username: string) => {
+        socket.emit('unblock-player', username);
+        unblockPlayer(username);
+    };
     // Muted friends' messages don't count here (the list shows them by the name, with the bell-off).
     const unread = unreadCount(friends);
 
