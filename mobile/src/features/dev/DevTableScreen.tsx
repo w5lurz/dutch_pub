@@ -10,7 +10,7 @@ import { GameTable, summonVisitor, TableThemeProvider, useTableLayout, faceUpCho
 import { botSpeedNotice } from '@/features/rooms';
 import { useAnyOrientationWhileFocused } from '@/lib/orientation';
 
-import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, withFaceUpPick, withMirror, withPreviewParams } from './devTable';
+import { previewBackground, previewChosenBack, previewLamp, previewRoomBack, previewSkin, previewWinner, withFaceUpPick, withMirror, withPreviewParams, withWinner } from './devTable';
 import {
     AVATARS,
     blindMissPickedUp,
@@ -41,7 +41,8 @@ import {
  * card, as for a player without a back of their own); `myBack=charcoal` the back chosen in the Looks store (every card;
  * `none`: none chosen; without it your real choice); `bg=http://…/table-felt`
  * another picture for the table, e.g. a new version being tried, served locally (devTable.ts). The mock game
- * and the moves played on it are in mockGame.ts.
+ * and the moves played on it are in mockGame.ts. `hands=3,23`: the opponents' hand sizes; `win=you` / `win=1`: you / the second
+ * opponent won (the banner and the shot glass, the winner holding no cards).
  */
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
@@ -56,7 +57,7 @@ export function DevTableScreen() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();
-    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; myBack?: string; faceUpPick?: string; mirror?: string }>();
+    const params = useLocalSearchParams<{ opponents?: string; hand?: string; many?: string; turn?: string; panel?: string; swap?: string; streak?: string; tap?: string; bots?: string; on?: string; timer?: string; lamp?: string; empty?: string; call?: string; names?: string; skin?: string; bg?: string; back?: string; myBack?: string; faceUpPick?: string; mirror?: string; hands?: string; win?: string }>();
     const [opponents, setOpponents] = useState(() => Math.min(OPPONENT_NAMES.length, Math.max(1, Number(params.opponents) || 2)));
     const [handIndex, setHandIndex] = useState(() => Math.min(HAND_SIZES.length - 1, Math.max(0, Number(params.hand ?? 1) || 0)));
     const [piles, setPiles] = useState(true);
@@ -76,10 +77,11 @@ export function DevTableScreen() {
     const [game, setGame] = useState<Game>(() => {
         const timer = params.timer === '1' ? { turnTimeLeft: 15000, turnTime: 15000 } : {};
         const mock = withPreviewParams(mockGame(opponents, HAND_SIZES[handIndex], piles, yourTurn, many, Number(params.on) || 0), params);
-        const dealt = withMirror(withFaceUpPick({ ...mock, streak: Number(params.streak) || 1, ...timer }, params.faceUpPick), params.mirror);
+        const dealt = withWinner(withMirror(withFaceUpPick({ ...mock, streak: Number(params.streak) || 1, ...timer }, params.faceUpPick), params.mirror), params.win);
         return params.swap === '1' ? { ...dealt, phase: 'swap' as const, ready: false, laidCards: null, burntCards: null } : dealt;
     });
-    const [winner, setWinner] = useState<string | null>(null);
+    // `?win=`: the game over from the start (the win banner and the shot glass).
+    const [winner, setWinner] = useState<string | null>(() => previewWinner(game, params.win));
     // The ashtray's cigarettes (by night): another seed, other cigarettes.
     const [tableSeed, setTableSeed] = useState(1);
     // A table picking up by tap: the laid pile glows on your turn and a tap picks it up.

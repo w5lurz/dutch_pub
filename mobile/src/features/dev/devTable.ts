@@ -34,6 +34,10 @@ export type PreviewParams = {
      * with nothing under them (`withMirror`).
      */
     mirror?: string;
+    /** The opponents' hand sizes in seat order, comma-separated (e.g. `3,23`: a fan long enough to show "×23"). */
+    hands?: string;
+    /** Who won: `you`, or an opponent by index (`0`, `1`…). The win banner and the shot glass; the winner holds no cards. */
+    win?: string;
 };
 
 /** The table skin for `?skin=`, or undefined (the player's own). */
@@ -82,12 +86,14 @@ export function previewLamp(lamp?: string): 'day' | 'night' | undefined {
     return lamp === 'night' || lamp === 'day' ? lamp : undefined;
 }
 
-/** The mock game with `?names=`, `?empty=` and `?call=` applied (unknown values change nothing). */
-export function withPreviewParams(game: Game, { call, empty, names: naming }: PreviewParams): Game {
+/** The mock game with `?names=`, `?hands=`, `?empty=` and `?call=` applied (unknown values change nothing). */
+export function withPreviewParams(game: Game, { call, empty, hands, names: naming }: PreviewParams): Game {
     const entries = Object.entries(game.opponents).map(([name, o], i) => [naming === 'bots' ? (BOT_NAMES[i] ?? name) : name, o] as const);
     const names = entries.map(([name]) => name);
     const emptyHands = new Set((empty ?? '').split(',').filter(Boolean).map(Number));
-    let opponents = Object.fromEntries(entries.map(([name, o], i) => [name, emptyHands.has(i) ? { ...o, hand: 0 } : o]));
+    const handSizes = (hands ?? '').split(',').map(size => (size.trim() === '' ? NaN : Number(size)));
+    const handOf = (hand: number, i: number) => (emptyHands.has(i) ? 0 : Number.isInteger(handSizes[i]) && handSizes[i] >= 0 ? handSizes[i] : hand);
+    let opponents = Object.fromEntries(entries.map(([name, o], i) => [name, { ...o, hand: handOf(o.hand, i) }]));
     if ((call !== 'you' && call !== 'other') || names.length === 0) return { ...game, opponents };
 
     // Called: the target is on turn, nobody else. You are called by the first opponent; the first
@@ -96,6 +102,24 @@ export function withPreviewParams(game: Game, { call, empty, names: naming }: Pr
     const by = call === 'you' ? names[0] : (names[2] ?? 'test');
     opponents = Object.fromEntries(Object.entries(opponents).map(([name, o]) => [name, { ...o, active: name === target }]));
     return { ...game, active: target === 'test', opponents, call: { by, target } };
+}
+
+/** Who won for `?win=` (`you`: `test`, a number: that opponent); null for nobody or an unknown value. */
+export function previewWinner(game: Game, win?: string): string | null {
+    if (win === 'you') return 'test';
+    if (!win || !/^\d+$/.test(win)) return null;
+    return Object.keys(game.opponents)[Number(win)] ?? null;
+}
+
+/** The mock game for `?win=`: the winner holds no cards, as when they won, and nobody is on turn. Unchanged without one. */
+export function withWinner(game: Game, win?: string): Game {
+    const winner = previewWinner(game, win);
+    if (!winner) return game;
+    const opponents = Object.fromEntries(
+        Object.entries(game.opponents).map(([name, o]) => [name, name === winner ? { ...o, hand: 0, table: 0, tableFlipped: [], active: false } : { ...o, active: false }]),
+    );
+    const userCards = winner === 'test' ? { hand: [], table: 0, tableFlipped: [] } : game.userCards;
+    return { ...game, active: false, opponents, userCards };
 }
 
 const king = { name: 'K', value: 13, color: 'diamonds' };
