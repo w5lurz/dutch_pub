@@ -128,6 +128,14 @@ export function DevCardsScreen() {
                         <PlayingCard faceDown size={size} />
                     </Row>
                 ))}
+                {/* The selection outline around each card size's corners. */}
+                {SIZES.map(size => (
+                    <Row key={size} label={`${size} selected`}>
+                        <PlayingCard card={card('K', 'clubs', false)} size={size} selected />
+                        <PlayingCard card={card('K', 'diamonds', false)} size={size} selected dimmed />
+                        <PlayingCard faceDown size={size} selected />
+                    </Row>
+                ))}
             </Section>
 
             <Section title="All ranks">

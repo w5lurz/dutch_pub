@@ -39,10 +39,17 @@ export type PlayingCardProps = {
     testID?: string;
 };
 
+/** Room around the drawn card on each side, where the selection outline goes. */
+const RING = 2;
 /** Corner radius of the drawn face: its art's rx 12 on a 239-wide card (CardFaceArt). */
 const faceRadius = (faceWidth: number) => (faceWidth * 12) / 239;
 /** Corner radius of the back (its `rounded-md` clip). */
 const BACK_RADIUS = 6;
+/**
+ * The selection outline's width: the ring plus half a dp over the card's own edge, so the card's
+ * antialiased corners can't leave a light seam between the card and the outline.
+ */
+const OUTLINE_WIDTH = RING + 0.5;
 
 /** "7 of hearts", "Mirror (0) of clubs". */
 export function cardLabel(card: TCard): string {
@@ -109,38 +116,51 @@ export function PlayingCard({
         (showFace ? cardLabel(card) : plusCount > 0 ? i18n.t('cards.faceDownMore', { count: plusCount }) : i18n.t('cards.faceDown'));
 
     const face = showFace ? (
-        // Both inside the 2dp outline on each side.
-        <CardFace card={card} width={width - 4} height={height - 4} />
+        // Both inside the outline's ring on each side.
+        <CardFace card={card} width={width - 2 * RING} height={height - 2 * RING} />
     ) : (
-        <CardBack width={width - 4} height={height - 4} plusCount={plusCount} burnt={burnt} />
+        <CardBack width={width - 2 * RING} height={height - 2 * RING} plusCount={plusCount} burnt={burnt} />
     );
+    // The drawn card's corner (the face art's own; for a back its clip, the rounder one at every card
+    // size): the shadow, the fade and the outline follow it.
+    const corner = showFace ? faceRadius(width - 2 * RING) : Math.max(BACK_RADIUS, faceRadius(width - 2 * RING));
+    // blue-500 while pressed, blue-600 when selected.
+    const outlineColor = pressed && onPress && !disabled ? '#3b82f6' : selected ? '#2563eb' : null;
     // Fading is an overlay in the table theme's fade colour, not `opacity`: a see-through card would show the card
     // below it (table stacks, overlapping hand), and Android applies a parent's opacity to
     // each child separately.
     const fadeAlpha = dimmed ? fadeAlphas.dimmed : faded ? fadeAlphas.faded : 0;
     const content = (
         // The table theme's shadow (longer at night, away from the lamp) sits on the card itself (inside the selection outline).
-        <View style={{ flex: 1, borderRadius: 7, boxShadow: cardShadow }}>
+        <View style={{ flex: 1, borderRadius: corner, boxShadow: cardShadow }}>
             {face}
             {fadeAlpha > 0 ? (
                 <View
                     pointerEvents="none"
                     // Same corners as the face / back below it, or their corners would show unfaded.
-                    style={[
-                        StyleSheet.absoluteFill,
-                        { borderRadius: showFace ? faceRadius(width - 4) : BACK_RADIUS, backgroundColor: fadeColor, opacity: fadeAlpha },
-                    ]}
+                    style={[StyleSheet.absoluteFill, { borderRadius: corner, backgroundColor: fadeColor, opacity: fadeAlpha }]}
+                />
+            ) : null}
+            {outlineColor ? (
+                <View
+                    pointerEvents="none"
+                    // Drawn over the card, around its own corners. As the card's border it sat under
+                    // the card, whose squarer corners covered it: the outline looked cut at each corner.
+                    style={{
+                        position: 'absolute',
+                        top: -RING,
+                        left: -RING,
+                        right: -RING,
+                        bottom: -RING,
+                        borderRadius: corner + RING,
+                        borderWidth: OUTLINE_WIDTH,
+                        borderColor: outlineColor,
+                    }}
                 />
             ) : null}
         </View>
     );
-    const baseStyle: ViewStyle = {
-        width,
-        height,
-        borderRadius: 8,
-        borderWidth: 2,
-        borderColor: selected ? '#2563eb' : 'transparent', // blue-600
-    };
+    const baseStyle: ViewStyle = { width, height, padding: RING };
 
     if (decorative) {
         return (
@@ -186,7 +206,7 @@ export function PlayingCard({
             testID={testID}
             style={[
                 baseStyle,
-                pressed && !disabled && { transform: [{ translateY: -6 }], borderColor: '#3b82f6' }, // blue-500
+                pressed && !disabled && { transform: [{ translateY: -6 }] },
                 style,
             ]}
         >
