@@ -101,7 +101,8 @@ describe('PileArea messages', () => {
     it("a pick-up: the pill only keeps its place (the big banner says who picked up)", async () => {
         await piles({ turnOf: undefined, pickedUp: { username: 'Julcsi', count: 3 } });
         expect(screen.queryByText('Julcsi picked up the pile')).toBeNull();
-        expect(screen.getByText('Julcsi picked up the pile', { includeHiddenElements: true }).props.style).toEqual(expect.objectContaining({ opacity: 0 }));
+        expect(screen.getByText('Julcsi picked up the pile', { includeHiddenElements: true })).toBeTruthy();
+        expect(screen.getByTestId('turn-pill', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 });
     });
 
     it('speaks to you when you are called, or called someone', async () => {

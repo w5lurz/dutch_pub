@@ -5,6 +5,7 @@ import type { TCard } from '@dutch-pub/shared';
 import i18n from '@/i18n';
 import { cardName, suitName } from '@/i18n/cards';
 import { CardBackArt, CardFaceArt } from '@/components/cards';
+import { Pill } from '@/components/ui';
 
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { useCardSettings } from './cardSettings';
@@ -63,11 +64,13 @@ function CardBack({ width, height, plusCount, burnt }: { width: number; height: 
             <CardBackArt width={width} height={height} back={cardBack} burnt={burnt} />
             {plusCount > 0 ? (
                 <View className="absolute inset-0 items-center justify-center">
-                    <View className="rounded-full bg-gray-900/75 px-2 py-0.5">
-                        <Text style={{ fontSize: Math.max(11, Math.round(width * 0.22)) }} className="font-bold text-white">
-                            +{plusCount}
-                        </Text>
-                    </View>
+                    <Pill
+                        className="rounded-full bg-gray-900/75 px-2 py-0.5"
+                        textClassName="font-bold text-white"
+                        textStyle={{ fontSize: Math.max(11, Math.round(width * 0.22)) }}
+                    >
+                        {`+${plusCount}`}
+                    </Pill>
                 </View>
             ) : null}
         </View>

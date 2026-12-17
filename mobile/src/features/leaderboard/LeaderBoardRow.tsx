@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import i18n from '@/i18n';
 
-import { Avatar } from '@/components/ui';
+import { Avatar, Pill } from '@/components/ui';
 
 export type LeaderBoardEntry = TLeaderBoard[number];
 
@@ -99,9 +99,9 @@ export function LeaderBoardRow({ entry, isYou = false, onPress }: LeaderBoardRow
                             {winner}
                         </Text>
                         {isYou ? (
-                            <View className="rounded-full bg-green-200 px-1.5">
-                                <Text className="text-xs font-semibold text-green-900">{t('leaderboard.you')}</Text>
-                            </View>
+                            <Pill className="rounded-full bg-green-200 px-1.5" textClassName="text-xs font-semibold text-green-900">
+                                {t('leaderboard.you')}
+                            </Pill>
                         ) : null}
                     </View>
                     <View className="flex-row items-center gap-1">

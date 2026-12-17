@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Pill } from '@/components/ui';
 import i18n from '@/i18n';
 
 import { activeCall, turnMessage, type TurnState } from '../logic/turnMessage';
@@ -20,7 +21,7 @@ export function TurnStatus({ reversed = false, ...state }: TurnStatusProps) {
     const call = activeCall(state);
     const text = turnMessage(state);
     const calledYou = !!call && call.target === username && call.by !== username;
-    const colours = blindMiss || pickedUp ? 'bg-red-200 text-red-900' : addOn ? 'bg-green-200 text-green-900' : call ? 'bg-orange-200 text-orange-900' : turnOf === null ? 'bg-green-200 text-green-900' : 'bg-gray-200 text-gray-800';
+    const [fill, ink] = blindMiss || pickedUp ? ['bg-red-200', 'text-red-900'] : addOn ? ['bg-green-200', 'text-green-900'] : call ? ['bg-orange-200', 'text-orange-900'] : turnOf === null ? ['bg-green-200', 'text-green-900'] : ['bg-gray-200', 'text-gray-800'];
     // Picking up by tap and your turn have their own pills, unless something more pressing is said.
     const plainTurn = !pickedUp && !blindMiss && !addOn;
 
@@ -36,24 +37,28 @@ export function TurnStatus({ reversed = false, ...state }: TurnStatusProps) {
             ) : turnOf === null && plainTurn ? (
                 <YourTurnPill text={text} />
             ) : (
-                <Text
+                <Pill
+                    testID="turn-pill"
                     accessibilityLiveRegion="polite"
-                    className={`rounded-full px-3 py-0.5 text-sm font-semibold ${colours}`}
+                    className={`rounded-full px-3 py-0.5 ${fill}`}
+                    textClassName={`text-sm font-semibold ${ink}`}
                     // A pick-up: the big banner over the table (or the librarian) says it already, so
                     // the pill only keeps its place (the piles don't jump).
-                    {...(pickedUp ? { style: { opacity: 0 }, importantForAccessibility: 'no' as const, accessibilityElementsHidden: true } : {})}
+                    {...(pickedUp ? { style: { opacity: 0 }, hidden: true } : {})}
                 >
                     {text}
-                </Text>
+                </Pill>
             )}
             {reversed ? (
-                <Text
-                    accessibilityLabel={i18n.t('game.pile.reversedLabel')}
+                <Pill
                     testID="turn-reversed"
-                    className="rounded-full bg-purple-200 px-2 py-0.5 text-sm font-semibold text-purple-900"
+                    accessibilityLabel={i18n.t('game.pile.reversedLabel')}
+                    icon="↺"
+                    className="rounded-full bg-purple-200 px-2 py-0.5"
+                    textClassName="text-sm font-semibold text-purple-900"
                 >
-                    {`↺ ${i18n.t('game.pile.reversed')}`}
-                </Text>
+                    {i18n.t('game.pile.reversed')}
+                </Pill>
             ) : null}
         </View>
     );

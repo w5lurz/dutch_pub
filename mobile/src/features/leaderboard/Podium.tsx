@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar } from '@/components/ui';
+import { Avatar, Pill } from '@/components/ui';
 import type { LeaderBoardEntry } from './LeaderBoardRow';
 
 /**
@@ -39,9 +39,9 @@ function Place({ entry, place, isYou, onPress }: { entry: LeaderBoardEntry; plac
                 {entry.winner}
             </Text>
             {isYou ? (
-                <View className="rounded-full bg-green-200 px-1.5">
-                    <Text className="text-xs font-semibold text-green-900">{t('leaderboard.you')}</Text>
-                </View>
+                <Pill className="rounded-full bg-green-200 px-1.5" textClassName="text-xs font-semibold text-green-900">
+                    {t('leaderboard.you')}
+                </Pill>
             ) : null}
             <View
                 style={{ paddingTop: 5 + step.extra / 2, paddingBottom: 5 + step.extra / 2, backgroundColor: step.fill, borderColor: step.edge }}

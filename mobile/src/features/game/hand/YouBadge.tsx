@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { Pill } from '@/components/ui';
 import i18n from '@/i18n';
 
 import type { ViewRef } from '../cards/CardDrag';
@@ -69,11 +70,14 @@ export function YouBadge({ username, avatar, active, cardsLeft, secondsLeft, sel
                 </Text>
                 {selectedCount > 1 ? (
                     // Literal colours: the table's palette doesn't follow the app's colours.
-                    <View style={{ backgroundColor: '#2563eb', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                        <Text accessibilityLiveRegion="polite" style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
-                            {i18n.t('game.selected', { count: selectedCount })}
-                        </Text>
-                    </View>
+                    <Pill
+                        colors={{ background: '#2563eb', text: '#ffffff' }}
+                        accessibilityLiveRegion="polite"
+                        style={{ borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}
+                        textStyle={{ fontSize: 12, fontWeight: '700' }}
+                    >
+                        {i18n.t('game.selected', { count: selectedCount })}
+                    </Pill>
                 ) : null}
             </View>
         </Pressable>
