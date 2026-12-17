@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import { G, Path, Rect } from 'react-native-svg';
 import type { CardSuit } from '@dutch-pub/shared';
 
@@ -35,7 +34,7 @@ function Layer({ layer, suitPath, suitColor }: { layer: CourtLayer; suitPath: st
  * A double-headed court figure (J / Q / K) inside its frame, for the card's -120 -168 240 336
  * viewBox. Only the top half is stored; it is drawn twice, the second time turned 180°.
  */
-export const CourtFigure = memo(function CourtFigure({ rank, suit }: { rank: 'J' | 'Q' | 'K'; suit: CardSuit }) {
+export function CourtFigure({ rank, suit }: { rank: 'J' | 'Q' | 'K'; suit: CardSuit }) {
     const layers = COURTS[`${rank}-${suit}`];
     const suitPath = SUIT_PATHS[suit];
     const suitColor = suit === 'hearts' || suit === 'diamonds' ? CARD_COLORS.red : CARD_COLORS.black;
@@ -53,4 +52,4 @@ export const CourtFigure = memo(function CourtFigure({ rank, suit }: { rank: 'J'
             <Rect {...COURT_FRAME} fill="none" stroke={CARD_COLORS.blue} strokeWidth={1} />
         </G>
     );
-});
+}
