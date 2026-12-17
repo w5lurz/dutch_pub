@@ -29,6 +29,42 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Project layout (`src/`)
+
+Lint enforces the import rules below (feature boundaries, `components/ui`, cycles, default exports).
+
+- **`app/`: routes only.** A route renders a screen from `features/` and sets route options. Keep it under ~80 lines.
+- **`features/<name>/`: one folder per domain** (game, rooms, play, friends, chat, auth, account, leaderboard, looks, welcome, dev).
+  - Inside a feature: components (in sub-folders where the feature is big), custom hooks in `hooks/`, pure functions in `logic/` (not in hook files), tests in `__tests__/`.
+  - A context provider keeps its `useX` beside it.
+  - A file used by only one feature lives in that feature.
+- **`components/`: only code used by two or more features.**
+  - `ui/` is generic: it never imports `@/store`, `@/providers`, `@/features` or `components/shell`. Pass data and callbacks in as props.
+  - `shell/` holds the app frame (toast, banners); `cards/` and `icons/` hold the art.
+- **Other folders:**
+  - `providers/`: app-wide providers (socket, game sync, the provider tree in `AppProviders`).
+  - `store/`: Redux slices.
+  - `lib/`: cross-cutting helpers only (api, storage, setting stores, theme, toast, haptics, sounds…).
+  - `bootstrap.ts`: app start-up.
+- **Imports between features:** another feature or a route imports a feature only through its `index.ts` (`@/features/rooms`). That barrel exports only what's used outside.
+- **Imports inside a feature:** relative paths, and no barrels inside a feature.
+- **Tests** may import a feature's internals directly.
+- **Exports:** named exports only. Route files are the one exception: Expo Router needs their `export default`.
+- **No import cycles.** Type-only imports don't count. A cycle through a barrel can crash at load time.
+
+## React Compiler
+
+- It is on (`app.json` → `experiments.reactCompiler`), and the code relies on it for memoization. Don't add `useMemo`, `useCallback` or `memo` by default.
+- Add them only where they are still needed, each with a comment saying why:
+  - Reanimated and gesture code.
+  - A component drawn per item inside a `.map()` list (the compiler can't skip single items).
+  - A function an effect depends on, where `exhaustive-deps` can't see that it's stable.
+- **A component or hook the compiler can't handle ships uncompiled, silently.** `src/__tests__/reactCompiler.test.ts` fails when that happens.
+  - Usual causes: `try … finally`, a `throw` inside `try`, `??` or `?:` inside `try`.
+  - The fix: move that part into a module-level function, or put the `finally` line after the `try/catch`.
+- **Hooks are recognised only by `useX` names.** Export a setting store's hook as `useX` and call that. Never call `store.use()` in a component: it would be cached.
+- Jest runs the compiler too (`jest.config.js`), so tests run the same code as the app.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
