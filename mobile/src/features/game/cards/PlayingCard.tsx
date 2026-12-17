@@ -25,8 +25,6 @@ export type PlayingCardProps = {
     dimmed?: boolean;
     /** Lightly faded, e.g. table cards that cannot be played yet. */
     faded?: boolean;
-    /** A back drawn pale grey, "used up" (the burnt heap). */
-    burnt?: boolean;
     /** Blue outline (e.g. the top card of a pile). */
     selected?: boolean;
     /** "+N" overlay for a stack of face-down cards (shown when > 0). */
@@ -64,11 +62,11 @@ function CardFace({ card, width, height }: { card: TCard; width: number; height:
 }
 
 /** The back (this player's own, else the room's: `useTableCardBack`), with an optional "+N" overlay. */
-function CardBack({ width, height, plusCount, burnt }: { width: number; height: number; plusCount: number; burnt: boolean }) {
+function CardBack({ width, height, plusCount }: { width: number; height: number; plusCount: number }) {
     const { cardBack } = useCardSettings();
     return (
         <View className="flex-1 overflow-hidden rounded-md">
-            <CardBackArt width={width} height={height} back={cardBack} burnt={burnt} />
+            <CardBackArt width={width} height={height} back={cardBack} />
             {plusCount > 0 ? (
                 <View className="absolute inset-0 items-center justify-center">
                     <Pill
@@ -98,7 +96,6 @@ export function PlayingCard({
     disabled = false,
     dimmed = false,
     faded = false,
-    burnt = false,
     selected = false,
     plusCount = 0,
     accessibilityLabel,
@@ -119,7 +116,7 @@ export function PlayingCard({
         // Both inside the outline's ring on each side.
         <CardFace card={card} width={width - 2 * RING} height={height - 2 * RING} />
     ) : (
-        <CardBack width={width - 2 * RING} height={height - 2 * RING} plusCount={plusCount} burnt={burnt} />
+        <CardBack width={width - 2 * RING} height={height - 2 * RING} plusCount={plusCount} />
     );
     // The drawn card's corner (the face art's own; for a back its clip, the rounder one at every card
     // size): the shadow, the fade and the outline follow it.

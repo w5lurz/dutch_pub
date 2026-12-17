@@ -25,8 +25,8 @@ const julcsi: Opponent = { hand: 4, table: 3, tableFlipped: [five], active: fals
 
 /** Which backs the drawn card backs show (their art's testIDs, sorted), however many there are. */
 const backsShown = () => [...new Set(screen.getAllByTestId(/^card-back-/, HIDDEN).map(art => art.props.testID as string))].sort();
-/** The same back, and its grey version on the burnt heap. */
-const everywhere = (back: CardBackId) => [`card-back-${back}`, `card-back-${back}-burnt`];
+/** The same back everywhere, the burnt heap included. */
+const everywhere = (back: CardBackId) => [`card-back-${back}`];
 
 /**
  * A table's face-down cards: an opponent's seat (hand fan, face-down stacks), one of yours, the
@@ -54,10 +54,10 @@ describe('the card back on this device', () => {
         previewLooks({ cardBack: 'charcoal' });
         await table('blue');
         expect(backsShown()).toEqual(everywhere('charcoal'));
-        // The burnt heap: your back, greyed.
+        // The burnt heap: your back (faded by the heap's opacity).
         const heap = within(screen.getByTestId('burnt-heap')).getAllByTestId(/^card-back-/, HIDDEN);
         expect(heap.length).toBeGreaterThan(0);
-        heap.forEach(art => expect(art.props.testID).toBe('card-back-charcoal-burnt'));
+        heap.forEach(art => expect(art.props.testID).toBe('card-back-charcoal'));
         // Julcsi's 4 in the hand + 3 face-down, yours, the deck: at least these.
         expect(screen.getAllByTestId('card-back-charcoal', HIDDEN).length).toBeGreaterThanOrEqual(9);
         // A back tells nothing: still just "Face-down card" to screen readers.

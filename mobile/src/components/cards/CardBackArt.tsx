@@ -13,8 +13,6 @@ export type CardBackArtProps = {
     back?: CardBackId | null;
     /** A lattice colour (red, blue, ...): the same as `back` for those. Default red. */
     color?: CardBackColor;
-    /** Pale grey, "used up" (the burnt heap): the back's grey picture. */
-    burnt?: boolean;
     /** Exposes the art as an image with this label. Without it the art is hidden from screen readers. */
     accessibilityLabel?: string;
 };
@@ -26,14 +24,14 @@ export type CardBackArtProps = {
  * Same 240 x 336 card as `CardFaceArt`.
  * Kept in `memo`: drawn once per card in hands and piles (and in .map() lists), where the compiler can't cache each item.
  */
-export const CardBackArt = memo(function CardBackArt({ width, height, back, color, burnt = false, accessibilityLabel }: CardBackArtProps) {
+export const CardBackArt = memo(function CardBackArt({ width, height, back, color, accessibilityLabel }: CardBackArtProps) {
     const look = cardBackFor(back ?? color);
     return (
         <Image
-            source={burnt ? look.art.burnt : look.art.source}
+            source={look.art.source}
             resizeMode="stretch"
             style={{ width, height }}
-            testID={burnt ? `card-back-${look.id}-burnt` : `card-back-${look.id}`}
+            testID={`card-back-${look.id}`}
             {...(accessibilityLabel
                 ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
                 : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true })}

@@ -48,13 +48,22 @@ type PileAreaProps = {
 /** The drop zone's border + padding, added around the other piles too so all three line up. */
 const ZONE_INSET = 5;
 /**
- * The burnt heap's opacity, on top of its pale grey backs (`burnt`, 2026-12-14). Opacity alone
- * (0.6 before) sank the cards into dark tables, where they just looked darker red; the grey
- * backs read as "used up" on any table, so only a little of the table shows through.
+ * The burnt heap's opacity: the normal backs, faded so the table shows through ("used up"). The
+ * whole heap fades as one layer, so the backs under the top one don't show through it. Lower: fainter.
  */
-const BURNT_OPACITY = 0.85;
+const BURNT_OPACITY = 0.5;
 
-function Pile({ title, children, inset = false, raised = false }: { title: string; children: ReactNode; inset?: boolean; raised?: boolean }) {
+function Pile({
+    title,
+    children,
+    inset = false,
+    raised = false,
+}: {
+    title: string;
+    children: ReactNode;
+    inset?: boolean;
+    raised?: boolean;
+}) {
     const { labelStyle } = useTableTheme();
     return (
         <View className="items-center gap-0.5" style={raised ? { zIndex: 1 } : undefined}>
@@ -72,7 +81,22 @@ function Pile({ title, children, inset = false, raised = false }: { title: strin
  * a heap of burnt backs (`PileStacks`); a burnt card sweeps onto the heap (`BurnSweep`).
  * The laid pile is where you drop a card to play it (`CardDropZone`).
  */
-export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tight = false, column = false, blindMiss, pickedUp, username, call, addOn, reversed = false, onPickUp }: PileAreaProps) {
+export function PileArea({
+    deck,
+    laidCards,
+    burntCards,
+    turnOf,
+    size = 'lg',
+    tight = false,
+    column = false,
+    blindMiss,
+    pickedUp,
+    username,
+    call,
+    addOn,
+    reversed = false,
+    onPickUp,
+}: PileAreaProps) {
     const burnt = burntCards?.length ?? 0;
     const { deckRef, dropZoneRef } = useCardDrag();
     const { areaRef, burntRef, sweep, endSweep } = useBurnSweep({ burntCards, size, column, laidRef: dropZoneRef });
@@ -113,7 +137,17 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                             >
                                 <View
                                     pointerEvents="none"
-                                    style={{ position: 'absolute', top: -4, bottom: -4, left: -4, right: -4, borderRadius: 10, borderWidth: 3, borderColor: '#f59e0b', boxShadow: '0 0 12px 4px rgba(245, 158, 11, 0.7)' }}
+                                    style={{
+                                        position: 'absolute',
+                                        top: -4,
+                                        bottom: -4,
+                                        left: -4,
+                                        right: -4,
+                                        borderRadius: 10,
+                                        borderWidth: 3,
+                                        borderColor: '#f59e0b',
+                                        boxShadow: '0 0 12px 4px rgba(245, 158, 11, 0.7)',
+                                    }}
                                 />
                                 <LaidPile cards={laidCards} size={size} />
                             </Pressable>
@@ -128,7 +162,7 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                     <View ref={burntRef} collapsable={false}>
                         {burnt > 0 ? (
                             // Stays in place when cards are burnt (the burnt card sweeps onto it); the first heap fades in.
-                            // Greyed and a little faded: it is only information, unlike the deck and the laid pile beside it
+                            // Faded: it is only information, unlike the deck and the laid pile beside it
                             // (title stays clear). The opacity sits inside the fade-in, which would otherwise end it at 1.
                             // Composited as one layer, as iOS and the web do anyway: Android otherwise fades each card on
                             // its own and the lower ones show through the top one. Android cuts that layer at the view's

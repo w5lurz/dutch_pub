@@ -32,7 +32,8 @@ export const MENU_LEFT = 8;
 /**
  * Portrait with a top-left seat (2, 4, 6 players) and the table menu shown: the top row starts this
  * far in (dp), right of the menu's button and a small gap, so no seat sits under the button (a long
- * name put the top-left avatar under it). The top row's other side keeps its normal padding.
+ * name put the top-left avatar under it). The other side gets the same, so the top seats stay
+ * centred over the table (with room on the left only, the right seat's cards ran off the table).
  */
 export const MENU_ROOM = MENU_LEFT + 40 + 4;
 /** Portrait, two seats side by side at the top (3 players): the least gap between them (dp). */
@@ -87,7 +88,7 @@ export function useTableGeometry({ game, username, playerOrder, menu }: TableGeo
     // taken off), so two long names end in "…" instead of the seats running into each other or off the screen.
     const topPairWidth =
         layout === 'portrait' && !crowded && seats.some(seat => seat.position === 'top-left')
-            ? Math.floor((window.width - insets.left - insets.right - (menuRoom ? MENU_ROOM : 8) - 8 - TOP_PAIR_GAP) / 2)
+            ? Math.floor((window.width - insets.left - insets.right - (menuRoom ? 2 * MENU_ROOM : 16) - TOP_PAIR_GAP) / 2)
             : undefined;
     // Sideways, 5+ players: a seat's place, from the screen's real edges (the safe-area padding undone),
     // kept clear of a camera cut-out at the sides.

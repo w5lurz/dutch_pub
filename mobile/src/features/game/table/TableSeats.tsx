@@ -108,7 +108,7 @@ export function TableSeats({ game, geometry, swapPhase, secondsLeft, thinking, a
             ) : (
                 <View
                     className={`flex-row items-start justify-around px-2 ${layout === 'wide' && short ? 'pt-2' : 'pt-1'}`}
-                    style={[topDrop > 0 ? { marginTop: topDrop } : undefined, menuRoom ? { paddingLeft: MENU_ROOM } : undefined]}
+                    style={[topDrop > 0 ? { marginTop: topDrop } : undefined, menuRoom ? { paddingHorizontal: MENU_ROOM } : undefined]}
                     accessibilityLabel={i18n.t('game.opponents', { count: seats.length })}
                 >
                     {seatAt('top-left')}

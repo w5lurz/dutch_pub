@@ -102,7 +102,6 @@ export function BurntHeap({ count, size }: { count: number; size: CardSize }) {
                     <PlayingCard
                         key={i}
                         faceDown
-                        burnt
                         size={size}
                         decorative
                         style={{ position: 'absolute', left: dx, top: dy, transform: [{ rotate: `${rotation}deg` }] }}

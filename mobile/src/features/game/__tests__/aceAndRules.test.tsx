@@ -115,7 +115,7 @@ describe('PileArea messages', () => {
         expect(screen.queryByTestId('called-banner')).toBeNull();
     });
 
-    it("draws the burnt heap greyed out in the room's back, its title and count clear", async () => {
+    it("draws the burnt heap faded in the room's back, its title and count clear", async () => {
         await render(
             <GestureHandlerRootView>
                 <TableThemeProvider>
@@ -128,12 +128,11 @@ describe('PileArea messages', () => {
             </GestureHandlerRootView>,
         );
         const hidden = { includeHiddenElements: true };
-        // 6 burnt cards: a heap of 2 backs, both the grey picture; the deck's 2 edges keep the normal back.
-        expect(screen.getAllByTestId('card-back-hollandPub-burnt', hidden)).toHaveLength(2);
-        expect(screen.getAllByTestId('card-back-hollandPub', hidden)).toHaveLength(2);
-        // Only a little faded on top (the title is outside the faded view, so it stays clear).
+        // 6 burnt cards: a heap of 2 backs, plus the deck's 2 edges, all the normal back.
+        expect(screen.getAllByTestId('card-back-hollandPub', hidden)).toHaveLength(4);
+        // Faded as one layer (the title is outside the faded view, so it stays clear).
         expect(screen.getByLabelText('Burnt cards, 6')).toBeTruthy();
-        expect(screen.getByTestId('burnt-heap')).toHaveStyle({ opacity: 0.85 });
+        expect(screen.getByTestId('burnt-heap')).toHaveStyle({ opacity: 0.5 });
         expect(screen.getByText('Burnt (6)')).toBeTruthy();
     });
 

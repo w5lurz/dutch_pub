@@ -27,10 +27,10 @@ describe('looks registry', () => {
         for (const id of CARD_BACK_IDS) expect(CARD_BACKS[id].id).toBe(id);
     });
 
-    it('draws every back as a picture (cheap at a full table), each its own, with its own grey burnt one', () => {
+    it('draws every back as a picture (cheap at a full table), each its own', () => {
         for (const back of CARD_BACK_LIST) expect(back.art.kind).toBe('image');
-        const pictures = CARD_BACK_LIST.flatMap(back => [back.art.source, back.art.burnt]);
-        expect(new Set(pictures).size).toBe(2 * CARD_BACK_LIST.length);
+        const pictures = CARD_BACK_LIST.map(back => back.art.source);
+        expect(new Set(pictures).size).toBe(CARD_BACK_LIST.length);
     });
 
     it('falls back to the defaults for unknown ids', () => {
@@ -96,12 +96,6 @@ describe('looks registry', () => {
             ['back-blue.png', 20],
             ['back-green.png', 20],
             ['back-charcoal.png', 20],
-            // The burnt heap's grey backs (6-20 KB now).
-            ['back-holland-pub-burnt.png', 40],
-            ['back-red-burnt.png', 20],
-            ['back-blue-burnt.png', 20],
-            ['back-green-burnt.png', 20],
-            ['back-charcoal-burnt.png', 20],
         ] as const) {
             const kb = Math.ceil(fs.statSync(path.join(dir, name)).size / 1024);
             expect(kb <= limit ? 'ok' : `${name}: ${kb} KB`).toBe('ok');

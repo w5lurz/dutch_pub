@@ -13,37 +13,32 @@ export type CardBackLook = {
     /**
      * How it is drawn (`CardBackArt`): a picture with the whole card in it, border included
      * (scripts/generate-looks.mjs). One bitmap shared by every card: an 8-player table draws up
-     * to ~100 backs, and an SVG pattern per card was slow on low-end phones. `burnt`: the same
-     * back pale grey, for the burnt heap (made by the same script from this one).
+     * to ~100 backs, and an SVG pattern per card was slow on low-end phones.
      */
-    art: { kind: 'image'; source: ImageSourcePropType; burnt: ImageSourcePropType };
+    art: { kind: 'image'; source: ImageSourcePropType };
     /** Its main colour (a swatch, the contrast checks). */
     swatch: string;
 };
 
-/** A classic diamond-lattice back, drawn in `BACK_COLORS[id]` by the script (back-<id>.png, back-<id>-burnt.png). */
-const lattice = (id: keyof typeof BACK_COLORS, source: ImageSourcePropType, burnt: ImageSourcePropType): CardBackLook => ({
+/** A classic diamond-lattice back, drawn in `BACK_COLORS[id]` by the script (back-<id>.png). */
+const lattice = (id: keyof typeof BACK_COLORS, source: ImageSourcePropType): CardBackLook => ({
     id,
     nameKey: `looks.backs.${id}`,
-    art: { kind: 'image', source, burnt },
+    art: { kind: 'image', source },
     swatch: BACK_COLORS[id].field,
 });
 
 // Metro needs each require() with a literal path.
 export const CARD_BACKS: Record<CardBackId, CardBackLook> = {
-    red: lattice('red', require('@/assets/images/looks/back-red.png'), require('@/assets/images/looks/back-red-burnt.png')),
-    blue: lattice('blue', require('@/assets/images/looks/back-blue.png'), require('@/assets/images/looks/back-blue-burnt.png')),
-    green: lattice('green', require('@/assets/images/looks/back-green.png'), require('@/assets/images/looks/back-green-burnt.png')),
-    charcoal: lattice('charcoal', require('@/assets/images/looks/back-charcoal.png'), require('@/assets/images/looks/back-charcoal-burnt.png')),
+    red: lattice('red', require('@/assets/images/looks/back-red.png')),
+    blue: lattice('blue', require('@/assets/images/looks/back-blue.png')),
+    green: lattice('green', require('@/assets/images/looks/back-green.png')),
+    charcoal: lattice('charcoal', require('@/assets/images/looks/back-charcoal.png')),
     // The app's lettering in an oval on slate (scripts/generate-looks.mjs).
     hollandPub: {
         id: 'hollandPub',
         nameKey: 'looks.backs.hollandPub',
-        art: {
-            kind: 'image',
-            source: require('@/assets/images/looks/back-holland-pub.png'),
-            burnt: require('@/assets/images/looks/back-holland-pub-burnt.png'),
-        },
+        art: { kind: 'image', source: require('@/assets/images/looks/back-holland-pub.png') },
         swatch: '#374151',
     },
 };
