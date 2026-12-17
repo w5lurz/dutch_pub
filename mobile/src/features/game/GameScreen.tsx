@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { BackHandler, Pressable, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { AddFriendButton } from '@/features/friends';
 import { useRoomSettings } from '@/features/rooms';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -20,7 +20,7 @@ import { useGameActions } from './hooks/useGameActions';
  * layout brings the user here when `user.inGame` is set; this screen leaves when it clears
  * (game won, or a re-sync without a game) and blocks Android's back button meanwhile.
  */
-export default function GameScreen() {
+export function GameScreen() {
     const router = useRouter();
     const dispatch = useAppDispatch();
     const game = useAppSelector(state => state.game);

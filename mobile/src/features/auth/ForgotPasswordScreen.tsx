@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { emailError as emailRule } from '@dutch-pub/shared';
 
 import { Button, TextField } from '@/components/ui';
-import i18n, { serverMessage } from '@/i18n';
+import { i18n, serverMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, responseMessage } from '@/lib/apiError';
 
@@ -15,7 +15,7 @@ import { AuthForm } from './AuthForm';
  * "Forgot password?": asks the server to email a link for setting a new password. The link
  * opens a page on the server (in the browser), not the app; afterwards the user logs in here.
  */
-export default function ForgotPasswordScreen() {
+export function ForgotPasswordScreen() {
     const { t } = useTranslation();
     // From the login screen, when an email was typed there.
     const params = useLocalSearchParams<{ email?: string }>();

@@ -1,12 +1,12 @@
-import i18n, { LANGUAGES, serverMessage, setLanguageChoice } from '@/i18n';
+import { i18n, LANGUAGES, serverMessage, setLanguageChoice } from '@/i18n';
 import { cardName } from '@/i18n/cards';
-import de from '@/i18n/locales/de';
-import en from '@/i18n/locales/en';
-import es from '@/i18n/locales/es';
-import fr from '@/i18n/locales/fr';
-import hu from '@/i18n/locales/hu';
-import uk from '@/i18n/locales/uk';
-import zh from '@/i18n/locales/zh';
+import { de } from '@/i18n/locales/de';
+import { en } from '@/i18n/locales/en';
+import { es } from '@/i18n/locales/es';
+import { fr } from '@/i18n/locales/fr';
+import { hu } from '@/i18n/locales/hu';
+import { uk } from '@/i18n/locales/uk';
+import { zh } from '@/i18n/locales/zh';
 
 type Tree = { [key: string]: string | Tree };
 

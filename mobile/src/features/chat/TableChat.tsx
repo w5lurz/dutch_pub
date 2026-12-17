@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { containsLink, stickerText, type ChatMessage, type Emote, type ReportReason } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { CloseIcon } from '@/components/icons';
 import { Avatar, BottomSheet, Button, ReportSheet, Screen } from '@/components/ui';
 import { blockPlayer, unblockPlayer, useBlockedPlayers } from '@/lib/blockedPlayers';
@@ -221,5 +221,3 @@ export function TableChat({ visible, onClose, messages, username, onSend, canSen
         </Modal>
     );
 }
-
-export default TableChat;

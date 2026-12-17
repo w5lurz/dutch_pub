@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 // Magyar. Szakszavak: asztal, tulajdonos, vendég, pakli, kirakott lapok, égetett lapok, kéz,
 // felfordított / lefordított lapok, varázslap, szívatós lap (a 9-es, Szívatós).
-const hu: Translation = {
+export const hu: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Kocsma',
@@ -913,5 +913,3 @@ const hu: Translation = {
         wrongLogin: 'Hibás felhasználónév, e-mail-cím vagy jelszó.',
     },
 };
-
-export default hu;

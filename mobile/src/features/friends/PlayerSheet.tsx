@@ -30,5 +30,3 @@ export function PlayerSheet({ username, avatar, onClose }: PlayerSheetProps) {
         </BottomSheet>
     );
 }
-
-export default PlayerSheet;

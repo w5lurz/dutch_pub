@@ -4,7 +4,7 @@
 // keep both as they are in every language.
 // Plurals: every language has `_one`, `_few`, `_many` and `_other` (English uses one / other,
 // Ukrainian all four, Chinese only other; the unused ones just repeat a form).
-const en = {
+export const en = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -916,7 +916,6 @@ const en = {
     },
 };
 
-export default en;
 
 /** The shape every language follows: the same keys, any text. */
 type Texts<T> = { [K in keyof T]: T[K] extends string ? string : Texts<T[K]> };

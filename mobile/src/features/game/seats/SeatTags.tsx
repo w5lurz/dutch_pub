@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Pill } from '@/components/ui';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { CALLED_RISE } from './seatConstants';
 

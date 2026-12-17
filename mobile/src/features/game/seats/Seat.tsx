@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import type { Opponent } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { Rotated } from '@/components/ui';
 
 import { useCardSize, type TableLayout } from '../hooks/useCardSize';
@@ -156,5 +156,3 @@ export function Seat({ name, opponent, position, layout, avatarId, avatar, compa
         width: small ? smallWidth : sideWidth,
     });
 }
-
-export default Seat;

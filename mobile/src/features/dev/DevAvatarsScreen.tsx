@@ -14,7 +14,7 @@ import { Avatar, AvatarPicker, describeAvatar } from '@/components/ui';
 const NAMES = ['Tamás', 'Julcsi', 'lacika', 'Bence', 'guest_42', 'kiskutya', 'Anna', 'test'];
 const SIZES = [96, 52, 36, 24, 16];
 
-export default function AvatarPreview() {
+export function DevAvatarsScreen() {
     const [chosen, setChosen] = useState<AvatarId | null>(null);
     if (!__DEV__) return <Redirect href="/" />;
 

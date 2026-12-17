@@ -162,5 +162,3 @@ export function GoogleSignInButton({ onIdToken, disabled = false, loading: busy 
         </View>
     );
 }
-
-export default GoogleSignInButton;

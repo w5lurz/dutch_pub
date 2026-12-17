@@ -1,6 +1,6 @@
 import type { BlindMiss, PickedUp, TCard } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { cardName } from '@/i18n/cards';
 
 /** An Ace's call: who called whom (the called player must lay a magic card or pick up). */

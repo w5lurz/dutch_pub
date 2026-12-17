@@ -198,5 +198,3 @@ export function DayVisitors() {
         </View>
     );
 }
-
-export default DayVisitors;

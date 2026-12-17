@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { BlindMiss, Cards, PickedUp, TCard } from '@dutch-pub/shared';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { BurnSweep } from './BurnSweep';
 import { CardDropZone, useCardDrag } from '../cards/CardDrag';
@@ -150,5 +150,3 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
         </View>
     );
 }
-
-export default PileArea;

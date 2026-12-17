@@ -30,5 +30,3 @@ export function AgreePrivacy() {
         </Text>
     );
 }
-
-export default AgreePrivacy;

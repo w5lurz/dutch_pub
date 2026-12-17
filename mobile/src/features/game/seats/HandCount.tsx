@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { PlayingCard } from '../cards/PlayingCard';
@@ -31,5 +31,3 @@ export function HandCount({ count, size }: { count: number; size: CardSize }) {
         </View>
     );
 }
-
-export default HandCount;

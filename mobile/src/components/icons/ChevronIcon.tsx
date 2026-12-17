@@ -15,5 +15,3 @@ export function ChevronIcon({ size = 22 }: { size?: number }) {
         </View>
     );
 }
-
-export default ChevronIcon;

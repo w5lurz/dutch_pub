@@ -15,5 +15,3 @@ export function ExpandIcon({ open }: { open: boolean }) {
         </View>
     );
 }
-
-export default ExpandIcon;

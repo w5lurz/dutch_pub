@@ -24,5 +24,3 @@ export function TableBackground({ layout = 'wide' }: { layout?: TableLayout }) {
         />
     );
 }
-
-export default TableBackground;

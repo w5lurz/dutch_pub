@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { Rotated } from '@/components/ui';
 
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
@@ -104,5 +104,3 @@ export function HandFan({ count, size = 'xxs', fit = FAN_FIT, rotate = 0 }: Hand
         </View>
     );
 }
-
-export default HandFan;

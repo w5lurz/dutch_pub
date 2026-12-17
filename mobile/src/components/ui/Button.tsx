@@ -90,5 +90,3 @@ export function Button({
         </Pressable>
     );
 }
-
-export default Button;

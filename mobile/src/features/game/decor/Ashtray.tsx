@@ -285,5 +285,3 @@ export function Ashtray({ size, style, seed = 0 }: { size: number; style?: Style
         </Animated.View>
     );
 }
-
-export default Ashtray;

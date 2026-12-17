@@ -29,5 +29,3 @@ export function Checkbox({ label, checked, onChange, disabled = false, className
         </Pressable>
     );
 }
-
-export default Checkbox;

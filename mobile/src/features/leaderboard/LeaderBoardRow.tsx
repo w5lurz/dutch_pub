@@ -2,7 +2,7 @@ import type { TLeaderBoard } from '@dutch-pub/shared';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { Avatar, Pill } from '@/components/ui';
 
@@ -124,5 +124,3 @@ export function LeaderBoardRow({ entry, isYou = false, onPress }: LeaderBoardRow
         </Pressable>
     );
 }
-
-export default LeaderBoardRow;

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { View } from 'react-native';
 import type { Cards, TCard, TableSpot } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { CARD_GAP, useCardSize, type CardSize } from '../hooks/useCardSize';
 import type { Companion } from '../cards/CardDrag';
@@ -143,5 +143,3 @@ export function TableStacks({ faceUp, faceDownCount, spots: dealt, size, faded =
         </View>
     );
 }
-
-export default TableStacks;

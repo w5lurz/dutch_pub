@@ -2,7 +2,7 @@ import type { TLeaderBoard } from '@dutch-pub/shared';
 import { useEffect, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { useAppDispatch } from '@/store';
 import { showToast } from '@/lib/toast';
 

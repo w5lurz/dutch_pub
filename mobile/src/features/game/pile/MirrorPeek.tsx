@@ -4,7 +4,7 @@ import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, wi
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { Cards } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { mirrorLabel, mirrorRun } from '../logic/mirror';
@@ -158,5 +158,3 @@ export function MirrorPeek({ cards, size, drawn }: MirrorPeekProps) {
         </GestureDetector>
     );
 }
-
-export default MirrorPeek;

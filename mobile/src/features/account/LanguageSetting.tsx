@@ -69,5 +69,3 @@ export function LanguageSetting() {
         </>
     );
 }
-
-export default LanguageSetting;

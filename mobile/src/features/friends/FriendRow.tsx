@@ -93,5 +93,3 @@ export function FriendSection({ title, children }: { title: string; children: Re
         </View>
     );
 }
-
-export default FriendRow;

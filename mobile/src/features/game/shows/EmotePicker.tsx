@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { EMOTES, type Emote } from '@dutch-pub/shared';
 
 import { Avatar } from '@/components/ui';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { measure, type ViewRef } from '../cards/CardDrag';
 
@@ -94,5 +94,3 @@ export function EmotePicker({ username, avatarId, viewOf, onPick, onClose }: Emo
         </View>
     );
 }
-
-export default EmotePicker;

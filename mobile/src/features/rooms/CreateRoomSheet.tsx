@@ -112,5 +112,3 @@ export function CreateRoomSheet({ visible, onClose, onCreate, disabled = false, 
         </BottomSheet>
     );
 }
-
-export default CreateRoomSheet;

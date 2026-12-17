@@ -41,5 +41,3 @@ export function ChoiceRow<T extends string | number>({
         </View>
     );
 }
-
-export default ChoiceRow;

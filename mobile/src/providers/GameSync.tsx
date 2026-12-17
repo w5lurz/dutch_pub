@@ -4,7 +4,7 @@ import { chatPreview } from '@dutch-pub/shared';
 import type { BotSpeed, ChatMessage, DirectMessage, DirectMessagePage, EmoteSent, FriendsList, Game, GameState, RoomInvite, ServerToClientEvents, TRooms } from '@dutch-pub/shared';
 
 import { haptic } from '@/lib/haptics';
-import i18n, { serverMessage } from '@/i18n';
+import { i18n, serverMessage } from '@/i18n';
 import { botSpeedNotice } from '@/features/rooms';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';

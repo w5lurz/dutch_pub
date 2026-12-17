@@ -189,5 +189,3 @@ export function PlayerBoard({
         </View>
     );
 }
-
-export default PlayerBoard;

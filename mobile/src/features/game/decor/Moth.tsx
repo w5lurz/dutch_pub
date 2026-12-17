@@ -179,5 +179,3 @@ export function Moth({ insetTop }: { insetTop: number }) {
         </View>
     );
 }
-
-export default Moth;

@@ -34,5 +34,3 @@ export function Rotated({ degrees, width, height, children }: RotatedProps) {
         </View>
     );
 }
-
-export default Rotated;

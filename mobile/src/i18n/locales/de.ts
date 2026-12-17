@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 // Deutsch. Begriffe: Raum, Besitzer, Gast, Stapel (Nachziehstapel), abgelegte Karten, verbrannte
 // Karten, Hand, offene / verdeckte Karten, Zauberkarte, fiese Karte (die 9, Fiesling). Du-Form.
-const de: Translation = {
+export const de: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -913,5 +913,3 @@ const de: Translation = {
         wrongLogin: 'Falscher Benutzername, falsche E-Mail oder falsches Passwort.',
     },
 };
-
-export default de;

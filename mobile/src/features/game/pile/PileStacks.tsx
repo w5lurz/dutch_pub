@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import type { Cards, TCard } from '@dutch-pub/shared';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { cardJitter } from '../logic/jitter';

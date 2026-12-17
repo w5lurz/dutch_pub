@@ -31,4 +31,4 @@ const generalSlice = createSlice({
 });
 
 export const { setToast, setLastGameEnd, setWinner, setSessionRestored } = generalSlice.actions;
-export default generalSlice.reducer;
+export const generalReducer = generalSlice.reducer;

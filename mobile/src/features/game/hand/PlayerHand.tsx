@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import type { Cards, TCard } from '@dutch-pub/shared';
 
 import { haptic } from '@/lib/haptics';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import type { Companion } from '../cards/CardDrag';
 import { useCardSize, type CardSize } from '../hooks/useCardSize';
@@ -114,5 +114,3 @@ export function PlayerHand({ hand, ids, size, padding, overlapStacks, lowHand, s
         </View>
     );
 }
-
-export default PlayerHand;

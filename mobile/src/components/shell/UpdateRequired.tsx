@@ -9,7 +9,7 @@ import { APP_VERSION, HAS_STORE, openStore, useUpdateRequired } from '@/lib/appV
  * Covers the whole app once the server refuses this version (older than its MIN_APP_VERSION):
  * nothing else would work anyway. One button to the store page. Mount once, last.
  */
-export default function UpdateRequired() {
+export function UpdateRequired() {
     const required = useUpdateRequired();
     const insets = useSafeAreaInsets();
     const { t } = useTranslation();

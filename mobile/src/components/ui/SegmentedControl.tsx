@@ -80,5 +80,3 @@ export function SegmentedControl<T extends string | number>({
         </View>
     );
 }
-
-export default SegmentedControl;

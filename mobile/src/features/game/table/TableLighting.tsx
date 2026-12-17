@@ -104,5 +104,3 @@ export function TableLighting({ layer }: { layer: 'table' | 'cards' }) {
         </Animated.View>
     );
 }
-
-export default TableLighting;

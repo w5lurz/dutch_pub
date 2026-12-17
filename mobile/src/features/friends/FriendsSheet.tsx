@@ -262,5 +262,3 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
         </BottomSheet>
     );
 }
-
-export default FriendsSheet;

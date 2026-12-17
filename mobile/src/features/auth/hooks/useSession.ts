@@ -1,6 +1,6 @@
 import type { AuthError, AuthResponse, DeleteConfirmation } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiErrorMessage, bodyMessage, type Result } from '@/lib/apiError';
 import { clearToken, getToken, setToken } from '@/lib/authToken';

@@ -58,5 +58,3 @@ export function WarningSheet() {
         </BottomSheet>
     );
 }
-
-export default WarningSheet;

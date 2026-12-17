@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 // Still imported from here by `GameTable`, which is being split at the same time: switch it to
 // `../hooks/useTurnSecondsLeft` and drop this line.
@@ -34,5 +34,3 @@ export function TurnCountdown({ seconds, mine = false }: { seconds: number; mine
         </View>
     );
 }
-
-export default TurnCountdown;

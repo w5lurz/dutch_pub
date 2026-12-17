@@ -19,5 +19,3 @@ export function AuthSwitchLink({ prompt, label, onPress }: AuthSwitchLinkProps) 
         </View>
     );
 }
-
-export default AuthSwitchLink;

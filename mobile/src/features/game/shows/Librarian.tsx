@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Trans } from 'react-i18next';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import Animated, {
     Easing,
     interpolate,
@@ -266,5 +266,3 @@ export function Librarian({ name, count, faceUp, onDone }: LibrarianProps) {
         </Animated.View>
     );
 }
-
-export default Librarian;

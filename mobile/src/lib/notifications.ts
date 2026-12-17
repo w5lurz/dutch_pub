@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { api } from './api';
 import { createSettingStore } from './settingStore';

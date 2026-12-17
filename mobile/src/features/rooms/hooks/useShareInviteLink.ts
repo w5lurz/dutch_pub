@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { shareLink } from '@/lib/shareLink';
 import { showToast } from '@/lib/toast';
 import { useSocket } from '@/providers/SocketProvider';

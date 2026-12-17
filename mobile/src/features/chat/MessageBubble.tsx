@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { stickerOf } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { Avatar } from '@/components/ui';
 
 import { ChatSticker } from './ChatSticker';

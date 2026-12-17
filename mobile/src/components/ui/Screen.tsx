@@ -60,5 +60,3 @@ export function Screen({
         </View>
     );
 }
-
-export default Screen;

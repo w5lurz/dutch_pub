@@ -48,5 +48,3 @@ function PendingUpdate() {
         </View>
     );
 }
-
-export default UpdateBanner;

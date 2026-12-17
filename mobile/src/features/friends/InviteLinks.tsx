@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { inviteLinkHandled, promptInvite } from '@/store/friendsSlice';

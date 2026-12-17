@@ -197,5 +197,3 @@ export function TableLamp({ insetTop }: { insetTop: number }) {
         </Animated.View>
     );
 }
-
-export default TableLamp;

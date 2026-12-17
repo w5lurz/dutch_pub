@@ -3,7 +3,7 @@ import type { Translation } from './en';
 // Українська. Терміни: кімната, власник, гість, колода, викладені карти, спалені карти, рука,
 // відкриті / закриті карти, магічна карта, капосна карта (9, Капость). Звертання на «ти».
 // Множина: _one (1, 21…), _few (2–4, 22–24…), _many (0, 5–20…), _other (дроби).
-const uk: Translation = {
+export const uk: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -914,5 +914,3 @@ const uk: Translation = {
         wrongLogin: 'Неправильне імʼя користувача, e-mail або пароль.',
     },
 };
-
-export default uk;

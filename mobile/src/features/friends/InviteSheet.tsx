@@ -97,5 +97,3 @@ export function InviteSheet({ visible, room, disabled = false, onInvite, onWithd
         </BottomSheet>
     );
 }
-
-export default InviteSheet;

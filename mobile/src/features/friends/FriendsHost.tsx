@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { useRooms } from '@/features/rooms';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearInviteAfterCreate, closeFriends } from '@/store/friendsSlice';
@@ -30,5 +30,3 @@ export function FriendsHost() {
     if (!registered) return null;
     return <FriendsSheet visible={sheetOpen} onClose={() => dispatch(closeFriends())} />;
 }
-
-export default FriendsHost;

@@ -71,5 +71,3 @@ export function GuestJoinForm({ disabled = false }: GuestJoinFormProps) {
         </View>
     );
 }
-
-export default GuestJoinForm;

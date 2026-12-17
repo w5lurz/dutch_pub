@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 
-import UpdateRequired from '@/components/shell/UpdateRequired';
+import { UpdateRequired } from '@/components/shell/UpdateRequired';
 import { api } from '@/lib/api';
 import { APP_VERSION, storeLinks } from '@/lib/appVersion';
 

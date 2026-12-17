@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DEFAULT_ROOM_SETTINGS, type TRoom } from '@dutch-pub/shared';
 
 import { shareLink } from '@/lib/shareLink';
-import friendsReducer, { clearFriends, inviteLinkHandled, openInviteLink } from '@/store/friendsSlice';
+import { friendsReducer, clearFriends, inviteLinkHandled, openInviteLink } from '@/store/friendsSlice';
 
 import { InviteSheet } from '../InviteSheet';
 

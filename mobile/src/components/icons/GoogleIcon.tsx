@@ -16,5 +16,3 @@ export function GoogleIcon({ accessibilityLabel, ...props }: IconProps) {
         </Svg>
     );
 }
-
-export default GoogleIcon;

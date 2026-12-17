@@ -40,5 +40,3 @@ export const CardBackArt = memo(function CardBackArt({ width, height, back, colo
         />
     );
 });
-
-export default CardBackArt;

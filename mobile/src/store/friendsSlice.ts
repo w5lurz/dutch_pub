@@ -129,4 +129,4 @@ export const {
     openInviteLink,
     inviteLinkHandled,
 } = friendsSlice.actions;
-export default friendsSlice.reducer;
+export const friendsReducer = friendsSlice.reducer;

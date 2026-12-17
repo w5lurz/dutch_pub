@@ -65,5 +65,3 @@ export function PlayerSuggestions({ players, settled, query, onPick, style, onLa
         </View>
     );
 }
-
-export default PlayerSuggestions;

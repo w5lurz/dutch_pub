@@ -39,5 +39,3 @@ export function ScreenHeader({ title, right, onBack }: ScreenHeaderProps) {
         </View>
     );
 }
-
-export default ScreenHeader;

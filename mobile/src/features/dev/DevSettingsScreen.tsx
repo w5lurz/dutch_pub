@@ -3,7 +3,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '@dutch-pub/shared';
 
 import { RoomSettingsSheet, type RoomVisibility } from '@/features/rooms';
-import i18n, { LANGUAGES } from '@/i18n';
+import { i18n, LANGUAGES } from '@/i18n';
 
 /**
  * Dev-only preview of the owner's table settings sheet without a server, to check that every
@@ -11,7 +11,7 @@ import i18n, { LANGUAGES } from '@/i18n';
  * language for this visit only (not saved), `player=1` read-only as another player.
  * Changes apply locally.
  */
-export default function SettingsPreview() {
+export function DevSettingsScreen() {
     const params = useLocalSearchParams<{ lang?: string; player?: string }>();
     const [settings, setSettings] = useState<RoomSettings>({ ...DEFAULT_ROOM_SETTINGS });
     const [visibility, setVisibility] = useState<RoomVisibility>('private');

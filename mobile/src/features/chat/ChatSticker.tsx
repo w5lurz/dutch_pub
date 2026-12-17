@@ -25,5 +25,3 @@ export function ChatSticker({ emote, username, avatar }: ChatStickerProps) {
         </View>
     );
 }
-
-export default ChatSticker;

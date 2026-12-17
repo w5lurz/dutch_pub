@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { containsLink, DIRECT_MESSAGE_MAX_LENGTH, stickerText, type Emote } from '@dutch-pub/shared';
 
 import { FriendMenu } from '@/features/friends';
-import Toast from '@/components/shell/Toast';
+import { Toast } from '@/components/shell/Toast';
 import { Button, IconButton, Screen, ScreenHeader } from '@/components/ui';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { DESKTOP_WIDTH } from '@/lib/theme';
 import { useAppSelector } from '@/store';
 
@@ -38,7 +38,7 @@ function when(at: string): string {
  * (system navigation bar hidden) Android reported the keyboard lower than it is, so it covered
  * half of the input; in a Modal window the measurements hold (KeyboardSpacer, as the sheets).
  */
-export default function ChatScreen() {
+export function DirectChatScreen() {
     const { t } = useTranslation();
     const { username: param } = useLocalSearchParams<{ username: string }>();
     const name = typeof param === 'string' ? param : '';

@@ -12,7 +12,7 @@ import { AuthSwitchLink } from './AuthSwitchLink';
 import { GoogleSignIn } from './GoogleSignIn';
 import { useSession } from './hooks/useSession';
 
-export default function LoginScreen() {
+export function LoginScreen() {
     const { t } = useTranslation();
     const { logIn } = useSession();
     const dispatch = useAppDispatch();

@@ -67,5 +67,3 @@ export function AvatarPicker({ username, value, onChange, disabled = false, item
         </View>
     );
 }
-
-export default AvatarPicker;

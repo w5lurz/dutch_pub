@@ -119,5 +119,3 @@ export function DeleteAccountSheet({ visible, onClose, onDelete, withGoogle = fa
         </BottomSheet>
     );
 }
-
-export default DeleteAccountSheet;

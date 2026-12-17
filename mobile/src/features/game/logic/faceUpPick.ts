@@ -1,6 +1,6 @@
 import { canAct, faceUpGroups, takesFaceUp, type CardRules, type Cards, type Game } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { cardName } from '@/i18n/cards';
 
 /**
@@ -20,4 +20,3 @@ export function faceUpLine(faceUp: Cards | null | undefined): string | null {
     if (!faceUp?.length) return null;
     return i18n.t('game.pickUp.faceUp', { count: faceUp.length, card: cardName(faceUp[0]) });
 }
-

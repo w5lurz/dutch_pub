@@ -155,5 +155,3 @@ export function RoomSettingsSheet({
         </BottomSheet>
     );
 }
-
-export default RoomSettingsSheet;

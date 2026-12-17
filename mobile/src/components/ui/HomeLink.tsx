@@ -39,5 +39,3 @@ export function HomeLink({ children, className = '' }: HomeLinkProps) {
         </Pressable>
     );
 }
-
-export default HomeLink;

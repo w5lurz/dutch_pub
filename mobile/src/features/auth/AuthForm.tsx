@@ -47,5 +47,3 @@ export function AuthForm({ title, children, footer }: AuthFormProps) {
         </KeyboardAvoidingView>
     );
 }
-
-export default AuthForm;

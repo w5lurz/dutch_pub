@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import type { Cards } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { cardName } from '@/i18n/cards';
 import { BottomSheet, Button } from '@/components/ui';
 
@@ -81,5 +81,3 @@ export function FaceUpPickSheet({ visible, groups, onPick, onClose }: FaceUpPick
         </BottomSheet>
     );
 }
-
-export default FaceUpPickSheet;

@@ -28,5 +28,3 @@ export function CountBadge({ count, accessibilityLabel, className = '' }: CountB
         </View>
     );
 }
-
-export default CountBadge;

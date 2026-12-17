@@ -83,5 +83,3 @@ export function HandSilhouette({
         </View>
     );
 }
-
-export default HandSilhouette;

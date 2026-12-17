@@ -158,5 +158,3 @@ export function ThinkingBubble({ name, viewOf }: ThinkingBubbleProps) {
         </View>
     );
 }
-
-export default ThinkingBubble;

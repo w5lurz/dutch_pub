@@ -67,5 +67,3 @@ export function ReportSheet({ username, onReport, disabled = false, onClose }: R
         </BottomSheet>
     );
 }
-
-export default ReportSheet;

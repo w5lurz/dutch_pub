@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui';
  * (default 3), `viewer=account|guest|unsupported|unknown` (default account), `free=0`: the
  * server's LOOKS_FREE off (on by default, as on the server: every look free, the closed test).
  */
-export default function LooksPreview() {
+export function DevLooksScreen() {
     const params = useLocalSearchParams<{ games?: string; viewer?: string; free?: string }>();
     if (!__DEV__) return <Redirect href="/" />;
     const viewer = (['account', 'guest', 'unsupported', 'unknown'].includes(String(params.viewer)) ? params.viewer : 'account') as LooksViewer;

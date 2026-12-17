@@ -1,4 +1,4 @@
-import i18n, { serverMessage } from '@/i18n';
+import { i18n, serverMessage } from '@/i18n';
 
 /** Why an action failed, in the app's language (shown to the player). */
 export type Failure = { ok: false; message: string };

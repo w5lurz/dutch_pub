@@ -19,5 +19,3 @@ export function GuestBadge({ className = '' }: GuestBadgeProps) {
         </Pill>
     );
 }
-
-export default GuestBadge;

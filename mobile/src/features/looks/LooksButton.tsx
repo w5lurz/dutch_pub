@@ -22,5 +22,3 @@ export function LooksButton({ color }: { color?: string }) {
         />
     );
 }
-
-export default LooksButton;

@@ -47,5 +47,3 @@ export function FriendsBar({ onPress }: { onPress: () => void }) {
         </Pressable>
     );
 }
-
-export default FriendsBar;

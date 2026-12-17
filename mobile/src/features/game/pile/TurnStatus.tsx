@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Pill } from '@/components/ui';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { activeCall, turnMessage, type TurnState } from '../logic/turnMessage';
 import { CalledBanner, CallPill, PickUpPill, YourTurnPill } from './TurnPills';
@@ -63,5 +63,3 @@ export function TurnStatus({ reversed = false, ...state }: TurnStatusProps) {
         </View>
     );
 }
-
-export default TurnStatus;

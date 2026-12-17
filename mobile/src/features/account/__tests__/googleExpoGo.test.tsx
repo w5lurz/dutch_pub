@@ -6,7 +6,7 @@ import { googleSignInAvailable } from '@/features/auth/googleAuth';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
 
-import AccountScreen from '../AccountScreen';
+import { AccountScreen } from '../AccountScreen';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 // No navigator here: the wins line (loaded on focus) stays away.

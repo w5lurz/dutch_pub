@@ -49,5 +49,3 @@ export function ChatRulesSheet({ visible, onClose, onAccept }: ChatRulesSheetPro
         </BottomSheet>
     );
 }
-
-export default ChatRulesSheet;

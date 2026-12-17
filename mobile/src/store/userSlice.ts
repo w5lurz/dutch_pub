@@ -29,4 +29,4 @@ const userSlice = createSlice({
 });
 
 export const { setUser, setInGame, setAvatar, setHasGoogle } = userSlice.actions;
-export default userSlice.reducer;
+export const userReducer = userSlice.reducer;

@@ -26,5 +26,3 @@ export function WelcomeActions({ className = '' }: WelcomeActionsProps) {
         </View>
     );
 }
-
-export default WelcomeActions;

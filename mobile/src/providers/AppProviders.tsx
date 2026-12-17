@@ -6,9 +6,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
-import ConnectionBanner from '@/components/shell/ConnectionBanner';
-import Toast, { ToastInModal } from '@/components/shell/Toast';
-import UpdateRequired from '@/components/shell/UpdateRequired';
+import { ConnectionBanner } from '@/components/shell/ConnectionBanner';
+import { Toast, ToastInModal } from '@/components/shell/Toast';
+import { UpdateRequired } from '@/components/shell/UpdateRequired';
 import { ModalToastSlotProvider } from '@/components/ui';
 import { WarningSheet } from '@/features/chat';
 import { InvitedSheet, InviteLinks } from '@/features/friends';

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { io } from 'socket.io-client';
 
 import { endLocalSession } from '@/providers/endLocalSession';
-import i18n, { serverMessage } from '@/i18n';
+import { i18n, serverMessage } from '@/i18n';
 import { APP_VERSION, setUpdateRequired } from '@/lib/appVersion';
 import { API_URL } from '@/lib/config';
 import { getValidToken, refreshSession } from '@/lib/session';

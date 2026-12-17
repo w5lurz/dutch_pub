@@ -52,7 +52,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
     );
 }
 
-export default function TablePreview() {
+export function DevTableScreen() {
     useAnyOrientationWhileFocused();
     const layout = useTableLayout();
     const window = useWindowDimensions();

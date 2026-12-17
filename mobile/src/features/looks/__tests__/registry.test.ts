@@ -1,13 +1,13 @@
 import { CARD_BACK_IDS, TABLE_SKIN_IDS } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
-import de from '@/i18n/locales/de';
-import en from '@/i18n/locales/en';
-import es from '@/i18n/locales/es';
-import fr from '@/i18n/locales/fr';
-import hu from '@/i18n/locales/hu';
-import uk from '@/i18n/locales/uk';
-import zh from '@/i18n/locales/zh';
+import { i18n } from '@/i18n';
+import { de } from '@/i18n/locales/de';
+import { en } from '@/i18n/locales/en';
+import { es } from '@/i18n/locales/es';
+import { fr } from '@/i18n/locales/fr';
+import { hu } from '@/i18n/locales/hu';
+import { uk } from '@/i18n/locales/uk';
+import { zh } from '@/i18n/locales/zh';
 import { CARD_BACK_LIST, CARD_BACKS, cardBackFor } from '@/components/cards/cardBacks';
 
 import { TABLE_SKIN_LIST, TABLE_SKINS, tableSkinFor, type TableSkin, type TableTheme } from '../data/tableSkins';

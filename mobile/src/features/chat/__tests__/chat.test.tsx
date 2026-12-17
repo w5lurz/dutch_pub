@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { DirectMessage } from '@dutch-pub/shared';
 
-import dmReducer, { addMessage, addPage, clearChats, setOpenChat } from '@/store/dmSlice';
+import { dmReducer, addMessage, addPage, clearChats, setOpenChat } from '@/store/dmSlice';
 import { ReportSheet } from '@/components/ui';
 
 import { TableChat } from '../TableChat';

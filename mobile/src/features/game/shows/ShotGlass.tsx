@@ -214,5 +214,3 @@ export function ShotGlass({ from, to, size = 52 }: ShotGlassProps) {
         </Animated.View>
     );
 }
-
-export default ShotGlass;

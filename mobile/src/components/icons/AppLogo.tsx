@@ -1,6 +1,6 @@
 import Svg, { Line, Polyline, Rect } from 'react-native-svg';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { useTheme } from '@/lib/theme';
 
 import { iconA11y, iconSize, type IconProps } from './types';
@@ -42,5 +42,3 @@ export function AppLogo({ color, accessibilityLabel = i18n.t('app.name'), ...pro
         </Svg>
     );
 }
-
-export default AppLogo;

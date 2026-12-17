@@ -3,7 +3,7 @@ import type { Translation } from './en';
 // Español. Términos: mesa, anfitrión, invitado, mazo, montón (cartas jugadas), cartas quemadas, mano,
 // cartas boca arriba / boca abajo, carta mágica, carta trampa. Tuteo.
 // Plurales: one / other (many repite other).
-const es: Translation = {
+export const es: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -914,5 +914,3 @@ const es: Translation = {
         wrongLogin: 'Usuario, correo o contraseña incorrectos.',
     },
 };
-
-export default es;

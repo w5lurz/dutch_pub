@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { BotSpeed } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { BotSpeedIcon, MenuIcon } from '@/components/icons';
 import { BottomSheet, Button, SegmentedControl } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -76,5 +76,3 @@ export function TableMenu({ onStop, botSpeed = 'normal', onBotSpeed }: TableMenu
         </>
     );
 }
-
-export default TableMenu;

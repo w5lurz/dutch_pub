@@ -9,7 +9,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { Avatar } from '@/components/ui';
 import { useEmotes } from '@/lib/emotes';
 
@@ -140,5 +140,3 @@ export function SeatAvatar({ name, active, size, avatarId, avatar, danger = fals
         </View>
     );
 }
-
-export default SeatAvatar;

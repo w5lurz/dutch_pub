@@ -77,5 +77,3 @@ export function LookTile({ name, preview, chosen, locked, paid, testFree = false
         </Pressable>
     );
 }
-
-export default LookTile;

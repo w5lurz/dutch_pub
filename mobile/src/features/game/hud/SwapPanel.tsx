@@ -1,5 +1,5 @@
 import { Text, useWindowDimensions, View } from 'react-native';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { Button } from '@/components/ui';
 
@@ -83,5 +83,3 @@ export function SwapPanel({ ready, readyCount, playerCount, onReady, compact = f
         </View>
     );
 }
-
-export default SwapPanel;

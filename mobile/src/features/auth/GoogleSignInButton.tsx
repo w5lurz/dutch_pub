@@ -69,5 +69,3 @@ export function GoogleSignInButton({ onIdToken, label, disabled = false, loading
         />
     );
 }
-
-export default GoogleSignInButton;

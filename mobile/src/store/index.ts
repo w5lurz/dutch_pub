@@ -1,13 +1,13 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
 
-import chatReducer from './chatSlice';
-import dmReducer from './dmSlice';
-import friendsReducer from './friendsSlice';
-import gameReducer from './gameSlice';
-import generalReducer from './generalSlice';
-import roomsReducer from './roomsSlice';
-import userReducer from './userSlice';
+import { chatReducer } from './chatSlice';
+import { dmReducer } from './dmSlice';
+import { friendsReducer } from './friendsSlice';
+import { gameReducer } from './gameSlice';
+import { generalReducer } from './generalSlice';
+import { roomsReducer } from './roomsSlice';
+import { userReducer } from './userSlice';
 
 const rootReducer = combineReducers({
     user: userReducer,

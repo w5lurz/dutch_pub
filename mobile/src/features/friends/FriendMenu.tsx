@@ -89,5 +89,3 @@ export function FriendMenu({ username, onClose, isFriend, muted, onGone }: Frien
         </>
     );
 }
-
-export default FriendMenu;

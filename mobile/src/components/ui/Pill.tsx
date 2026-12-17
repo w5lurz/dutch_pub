@@ -107,5 +107,3 @@ export function Pill({
         </View>
     );
 }
-
-export default Pill;

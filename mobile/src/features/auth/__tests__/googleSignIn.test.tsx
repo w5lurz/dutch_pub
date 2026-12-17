@@ -7,8 +7,8 @@ import { setUser } from '@/store/userSlice';
 import { createMockSocket } from '@/test/mockSocket';
 import { renderWithStore } from '@/test/renderWithStore';
 
-import LoginScreen from '../LoginScreen';
-import RegistrationScreen from '../RegistrationScreen';
+import { LoginScreen } from '../LoginScreen';
+import { RegistrationScreen } from '../RegistrationScreen';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({

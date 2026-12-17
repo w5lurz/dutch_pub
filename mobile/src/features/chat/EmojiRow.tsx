@@ -63,5 +63,3 @@ export function EmojiRow({ onPick, disabled = false, stickers }: EmojiRowProps) 
         </ScrollView>
     );
 }
-
-export default EmojiRow;

@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-import type en from './locales/en';
+import type { en } from './locales/en';
 
 // The server (and the shared validators) answer in English. The app shows those messages in its
 // own language when it knows them; an unknown one (a newer server) is shown as it came.

@@ -3,7 +3,7 @@ import { canAct, type BotSpeed, type Cards, type TCard } from '@dutch-pub/shared
 
 import { haptic } from '@/lib/haptics';
 import { useRoomSettings } from '@/features/rooms';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { playSound } from '@/lib/sounds';
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';

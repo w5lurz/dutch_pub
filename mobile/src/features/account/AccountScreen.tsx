@@ -49,7 +49,7 @@ function SignedOut() {
     );
 }
 
-export default function AccountScreen() {
+export function AccountScreen() {
     const { t } = useTranslation();
     const user = useAppSelector((state) => state.user);
     const dispatch = useAppDispatch();

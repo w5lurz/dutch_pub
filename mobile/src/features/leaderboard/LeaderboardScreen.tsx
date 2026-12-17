@@ -14,7 +14,7 @@ import { useLeaderBoard } from './hooks/useLeaderBoard';
 
 const keyExtractor = (item: LeaderBoardEntry) => item.winner;
 
-export default function LeaderboardScreen() {
+export function LeaderboardScreen() {
     const { t } = useTranslation();
     const colors = useTheme();
     const { status, data, refresh, reload } = useLeaderBoard();

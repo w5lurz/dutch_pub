@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 // 简体中文。术语：牌桌、桌主、游客、牌堆、出牌区、烧牌、手牌、明牌 / 暗牌、魔法牌、坑人牌。
 // 中文没有复数：_one / _few / _many 与 _other 相同。
-const zh: Translation = {
+export const zh: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -912,5 +912,3 @@ const zh: Translation = {
         wrongLogin: '用户名、邮箱或密码错误。',
     },
 };
-
-export default zh;

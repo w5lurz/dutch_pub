@@ -179,5 +179,3 @@ export function TableCans({ streak, layout, size, seed = 0 }: TableCansProps) {
         </View>
     );
 }
-
-export default TableCans;

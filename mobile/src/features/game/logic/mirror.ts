@@ -1,4 +1,4 @@
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { cardName } from '@/i18n/cards';
 import { cardRank, isMirror, type Cards, type TCard } from '@dutch-pub/shared';
 

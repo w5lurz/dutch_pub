@@ -42,5 +42,3 @@ export function BurnSweep({ card, size, dx, dy, onDone }: { card: TCard; size: C
         </Animated.View>
     );
 }
-
-export default BurnSweep;

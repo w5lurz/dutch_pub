@@ -72,7 +72,7 @@ function NewBack({ dims, color }: { dims: Dims; color: CardBackId }) {
     return <CardBackArt width={dims.width} height={dims.height} back={color} />;
 }
 
-export default function CardsPreview() {
+export function DevCardsScreen() {
     const [suit, setSuit] = useState<CardSuit>('hearts');
     const params = useLocalSearchParams<{ phone?: string; back?: string }>();
     const [backColor, setBackColor] = useState<CardBackId>(() => (isCardBackId(params.back) ? params.back : 'red'));

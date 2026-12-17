@@ -1,4 +1,4 @@
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { ChatIcon } from '@/components/icons';
 import { CountBadge } from '@/components/ui';
 
@@ -31,5 +31,3 @@ export function ChatButton({ onPress, unread, className }: ChatButtonProps) {
         </TableIconButton>
     );
 }
-
-export default ChatButton;

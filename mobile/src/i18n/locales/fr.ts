@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 // Français. Termes : salle, propriétaire, invité, pioche, cartes posées, cartes brûlées, main,
 // cartes visibles / cachées, carte magique, carte piège. Tutoiement.
-const fr: Translation = {
+export const fr: Translation = {
     app: {
         /** The app's name in this language (Holland Kocsma in Hungarian, Holland Pub elsewhere). */
         name: 'Holland Pub',
@@ -913,5 +913,3 @@ const fr: Translation = {
         wrongLogin: 'Nom d’utilisateur, e-mail ou mot de passe incorrect.',
     },
 };
-
-export default fr;

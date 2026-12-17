@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Game } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import type { ViewRef } from '../cards/CardDrag';
 import { MENU_ROOM, type TableGeometry } from '../hooks/useTableGeometry';

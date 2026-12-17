@@ -260,5 +260,3 @@ export function GameTable({
         </AvatarAnchors.Provider>
     );
 }
-
-export default GameTable;

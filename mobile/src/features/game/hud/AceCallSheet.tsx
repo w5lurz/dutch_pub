@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, Text, useWindowDimensions } from 'react-native';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { Avatar, BottomSheet, Button } from '@/components/ui';
 
@@ -57,5 +57,3 @@ export function AceCallSheet({ visible, players, avatars, onCall, onCancel, blin
         </BottomSheet>
     );
 }
-
-export default AceCallSheet;

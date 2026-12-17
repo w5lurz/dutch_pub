@@ -57,7 +57,7 @@ const SAMPLES: { key: string; room: TRoom; isCurrent: boolean; permissions: Room
 
 const noop = () => {};
 
-export default function RoomsPreview() {
+export function DevRoomsScreen() {
     const { text } = useTheme();
     if (!__DEV__) return <Redirect href="/" />;
 

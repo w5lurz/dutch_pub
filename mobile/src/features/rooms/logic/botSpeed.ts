@@ -1,5 +1,5 @@
 import { BOT_SPEEDS, type BotSpeed } from '@dutch-pub/shared';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 /**
  * The speeds' names, as keys under `roomSettings.*` in src/i18n/locales. The one list, so the table

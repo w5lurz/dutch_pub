@@ -182,5 +182,3 @@ function viewA11y(accessibilityLabel?: string) {
         ? {}
         : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 }
-
-export default CardFaceArt;

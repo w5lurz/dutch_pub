@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DEFAULT_ROOM_SETTINGS, type TRoom, type User } from '@dutch-pub/shared';
 
 import { friendStatus, sortFriends } from '@/features/friends/hooks/useFriends';
-import friendsReducer, { clearFriends, clearInviteAfterCreate, createRequestHandled, createTableFor, openFriends, setFriendOnline, setFriends } from '@/store/friendsSlice';
+import { friendsReducer, clearFriends, clearInviteAfterCreate, createRequestHandled, createTableFor, openFriends, setFriendOnline, setFriends } from '@/store/friendsSlice';
 
 import { RoomCard } from '../RoomCard';
 import { deriveRooms, isRoomVisible, roomPermissions, type RoomPermissions } from '../logic/rooms';

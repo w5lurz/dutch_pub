@@ -76,7 +76,7 @@ describe('muted friends and the friends sheet', () => {
     });
 
     it('closing a chat opened from the sheet opens the sheet again; from elsewhere it does not', () => {
-        const { default: reducer, chatFromFriends, chatClosed, openFriends } = jest.requireActual('@/store/friendsSlice');
+        const { friendsReducer: reducer, chatFromFriends, chatClosed, openFriends } = jest.requireActual('@/store/friendsSlice');
         let state = reducer(reducer(undefined, openFriends()), chatFromFriends());
         expect(state.sheetOpen).toBe(false);
         state = reducer(state, chatClosed());

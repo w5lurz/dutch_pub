@@ -65,5 +65,3 @@ export function AvatarSection({ user }: AvatarSectionProps) {
         </View>
     );
 }
-
-export default AvatarSection;

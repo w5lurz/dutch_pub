@@ -26,5 +26,3 @@ export function AppearanceSetting() {
         />
     );
 }
-
-export default AppearanceSetting;

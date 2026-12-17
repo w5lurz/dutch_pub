@@ -28,7 +28,7 @@ export function ToastInModal() {
 }
 
 /** Global toast host, driven by `general.toast` in the store. Mount once in the root layout. */
-export default function Toast() {
+export function Toast() {
     const toast = useAppSelector(state => state.general.toast);
     const dispatch = useAppDispatch();
     const insets = useSafeAreaInsets();

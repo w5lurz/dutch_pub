@@ -51,5 +51,3 @@ export function GoogleConnect({ connected }: GoogleConnectProps) {
         </View>
     );
 }
-
-export default GoogleConnect;

@@ -13,7 +13,7 @@ import Animated, {
 import { GestureDetector, useCompetingGestures, useLongPressGesture, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import type { TCard } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { useCardDrag, type Companion, type ViewRef } from './CardDrag';
 import type { CardSize } from '../hooks/useCardSize';
@@ -216,5 +216,3 @@ function sameDraggable(a: DraggableCardProps, b: DraggableCardProps): boolean {
 }
 
 export const DraggableCard = memo(DraggableCardView, sameDraggable);
-
-export default DraggableCard;

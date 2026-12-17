@@ -198,5 +198,3 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
         </View>
     );
 }
-
-export default LooksStore;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { TCard } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 import { cardName, suitName } from '@/i18n/cards';
 import { CardBackArt, CardFaceArt } from '@/components/cards';
 import { Pill } from '@/components/ui';
@@ -209,5 +209,3 @@ export function EmptyCardSlot({ size = 'md', label }: { size?: CardSize; label: 
         </View>
     );
 }
-
-export default PlayingCard;

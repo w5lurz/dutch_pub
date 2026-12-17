@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSocket } from '@/providers/SocketProvider';
 
 /** Shows "Reconnecting…" while a previously working connection is down. Mount once. */
-export default function ConnectionBanner() {
+export function ConnectionBanner() {
     const { connected, everConnected } = useSocket();
     const insets = useSafeAreaInsets();
     const { t } = useTranslation();

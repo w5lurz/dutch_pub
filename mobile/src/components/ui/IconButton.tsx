@@ -35,5 +35,3 @@ export function IconButton({ icon, accessibilityLabel, size = 22, color, classNa
         </Pressable>
     );
 }
-
-export default IconButton;

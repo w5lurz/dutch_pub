@@ -70,5 +70,3 @@ export function EmoteFace({ name, avatarId, shown, viewOf }: EmoteFaceProps) {
         </Animated.View>
     );
 }
-
-export default EmoteFace;

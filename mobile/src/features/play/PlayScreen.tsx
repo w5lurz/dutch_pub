@@ -13,7 +13,7 @@ import { NotConnectedHint } from './NotConnectedHint';
 import { PlayActions } from './PlayActions';
 import { useRoomsRefresh } from './hooks/useRoomsRefresh';
 
-export default function PlayScreen() {
+export function PlayScreen() {
     const { t } = useTranslation();
     const {
         rooms,

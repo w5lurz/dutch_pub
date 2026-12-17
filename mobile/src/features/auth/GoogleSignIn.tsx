@@ -172,5 +172,3 @@ export function GoogleSignIn({ divider }: GoogleSignInProps) {
         </>
     );
 }
-
-export default GoogleSignIn;

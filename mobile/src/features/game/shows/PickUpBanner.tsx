@@ -1,6 +1,6 @@
 import type { PickedUp } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { faceUpLine } from '../logic/faceUpPick';
 import { NameLine, TableBanner } from './TableBanner';
@@ -31,5 +31,3 @@ export function PickUpBanner({ pickedUp, username }: PickUpBannerProps) {
         />
     );
 }
-
-export default PickUpBanner;

@@ -65,5 +65,3 @@ export function BottomSheet({ visible, title, onClose, closeLabel, children }: B
         </Modal>
     );
 }
-
-export default BottomSheet;

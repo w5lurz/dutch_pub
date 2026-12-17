@@ -59,5 +59,3 @@ export function AddFriendButton({ username, className = 'w-full' }: AddFriendBut
         />
     );
 }
-
-export default AddFriendButton;

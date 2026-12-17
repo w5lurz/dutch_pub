@@ -69,5 +69,3 @@ export function Podium({ top, username, onPress }: { top: readonly LeaderBoardEn
         </View>
     );
 }
-
-export default Podium;

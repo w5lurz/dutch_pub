@@ -19,7 +19,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type InputRef = ComponentRef<typeof TextInput>;
 
-export default function RegistrationScreen() {
+export function RegistrationScreen() {
     const { t } = useTranslation();
     const { register, logIn } = useSession();
     const dispatch = useAppDispatch();

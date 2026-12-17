@@ -12,4 +12,4 @@ const roomsSlice = createSlice({
 });
 
 export const { setRooms } = roomsSlice.actions;
-export default roomsSlice.reducer;
+export const roomsReducer = roomsSlice.reducer;

@@ -5,8 +5,8 @@ import { BOT_SPEEDS, type RoomSettings } from '@dutch-pub/shared';
 
 import { ExpandIcon } from '@/components/icons';
 import { ChoiceRow, SettingRow, type SegmentedOption } from '@/components/ui';
-import i18n from '@/i18n';
-import type en from '@/i18n/locales/en';
+import { i18n } from '@/i18n';
+import type { en } from '@/i18n/locales/en';
 
 import { BOT_SPEED_LABEL_KEYS } from './logic/botSpeed';
 
@@ -198,5 +198,3 @@ export const describeRoomSettings = (settings: RoomSettings) =>
         ...(settings.awayPlayers === 'skip' ? [text('summaryAwaySkip')] : []),
         ...(settings.pickUp === 'auto' ? [text('summaryPickUpAuto')] : []),
     ].join(' · ');
-
-export default RoomSettingsFields;

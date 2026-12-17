@@ -1,4 +1,4 @@
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { NameLine, TableBanner } from './TableBanner';
 
@@ -22,5 +22,3 @@ export function WinBanner({ winner, username }: WinBannerProps) {
         />
     );
 }
-
-export default WinBanner;

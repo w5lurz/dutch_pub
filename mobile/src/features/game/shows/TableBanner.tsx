@@ -60,5 +60,3 @@ export function TableBanner({ title, subtitle, note, label, at = 0.2 }: TableBan
 export function NameLine({ i18nKey, name }: { i18nKey: 'game.pickUp.title' | 'game.win.title'; name: string }) {
     return <Trans i18nKey={i18nKey} values={{ name }} components={{ n: <Text style={{ color: '#fde68a' }} /> }} />;
 }
-
-export default TableBanner;

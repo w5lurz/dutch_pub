@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Pill } from '@/components/ui';
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import type { ViewRef } from '../cards/CardDrag';
 import { useCardSize } from '../hooks/useCardSize';
@@ -83,5 +83,3 @@ export function YouBadge({ username, avatar, active, cardsLeft, secondsLeft, sel
         </Pressable>
     );
 }
-
-export default YouBadge;

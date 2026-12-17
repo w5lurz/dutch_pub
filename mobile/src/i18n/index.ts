@@ -6,13 +6,13 @@ import { getLocales } from 'expo-localization';
 
 import { getDeviceSetting, setDeviceSetting } from '@/lib/deviceSettings';
 
-import de from './locales/de';
-import en from './locales/en';
-import es from './locales/es';
-import fr from './locales/fr';
-import hu from './locales/hu';
-import uk from './locales/uk';
-import zh from './locales/zh';
+import { de } from './locales/de';
+import { en } from './locales/en';
+import { es } from './locales/es';
+import { fr } from './locales/fr';
+import { hu } from './locales/hu';
+import { uk } from './locales/uk';
+import { zh } from './locales/zh';
 
 // The app's texts in every language (`t('account.logOut')`). English is the source and the
 // fallback; the app follows the phone's language unless a language is picked on the Account tab
@@ -89,4 +89,4 @@ export function useLanguageChoice(): LanguageChoice {
 }
 
 export { serverMessage } from './serverMessages';
-export default i18n;
+export { i18n };

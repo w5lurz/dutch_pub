@@ -20,5 +20,3 @@ export function TextLink({ label, onPress, hint, tone = 'link', role = 'link', c
         </Pressable>
     );
 }
-
-export default TextLink;
