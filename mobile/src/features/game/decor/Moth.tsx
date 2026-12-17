@@ -1,15 +1,12 @@
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
+import { MOTH_SIZE as SIZE, MothBody, MothWings } from './art/Moth';
 import { lampLightY } from './TableLamp';
 import { useRandomVisits, type VisitTiming } from '../hooks/useRandomVisits';
 import { between } from '../logic/random';
 import { useTableTheme } from '../theme/tableTheme';
-
-/** The moth's size (its drawing's box, dp). */
-const SIZE = 18;
 
 /** When the first moth comes, and the pause after one flew off before the next. */
 const TIMING: VisitTiming = { first: { min: 8000, max: 15000 }, next: { min: 20000, max: 45000 } };
@@ -97,27 +94,6 @@ function mothAt(f: Flight, ms: number): Point {
     return { x, y };
 }
 
-/** A wing pair's upper half (head toward +x): forewing and hindwing, swept back. */
-function Wings() {
-    return (
-        <G>
-            <Path d="M 11 8.6 C 9.5 4.5 6.5 1.6 4 1.2 C 2.4 2.6 2.8 6 7 8.8 Z" fill="#8c7c67" />
-            <Path d="M 8 8.9 C 5.5 6.8 2.8 6.6 1.4 8 C 3 9 5.5 9.2 8 9 Z" fill="#6e6151" />
-            <Circle cx={6.2} cy={4.6} r={0.9} fill="#5a4e41" />
-        </G>
-    );
-}
-
-function MothArt() {
-    return (
-        <Svg width={SIZE} height={SIZE} viewBox="0 0 18 18" style={StyleSheet.absoluteFill}>
-            <Ellipse cx={9.5} cy={9} rx={5} ry={1.6} fill="#4a3f35" />
-            <Circle cx={14.6} cy={9} r={1.4} fill="#3b322a" />
-            <Path d="M 15.6 8.3 Q 16.8 6.6 17.8 5.8 M 15.6 9.7 Q 16.8 11.4 17.8 12.2" stroke="#3b322a" strokeWidth={0.5} fill="none" />
-        </Svg>
-    );
-}
-
 function MothFlight({ flight }: { flight: Flight }) {
     const progress = useSharedValue(0);
     useEffect(() => {
@@ -139,14 +115,9 @@ function MothFlight({ flight }: { flight: Flight }) {
     return (
         <Animated.View testID="moth" style={[{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE }, flyStyle]}>
             <Animated.View style={[StyleSheet.absoluteFill, wingStyle]}>
-                <Svg width={SIZE} height={SIZE} viewBox="0 0 18 18">
-                    <Wings />
-                    <G transform="translate(0 18) scale(1 -1)">
-                        <Wings />
-                    </G>
-                </Svg>
+                <MothWings />
             </Animated.View>
-            <MothArt />
+            <MothBody />
         </Animated.View>
     );
 }
