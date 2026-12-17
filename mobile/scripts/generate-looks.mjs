@@ -19,10 +19,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '..', 'assets', 'images', 'looks');
 const PORT = Number(process.env.LOOKS_CDP_PORT ?? 9336);
 /**
- * The burnt heap's grey backs: how much of each pixel's darkness they keep (`burntOf`). 0.5:
- * the backs' dark fields (luma 48-68) become a light grey around 155-165, pale on any table.
+ * The burnt heap's grey backs (`burntOf`): white paper turns this light ash grey, and each pixel
+ * keeps this much of its darkness below it. The backs' dark fields (luma 48-68) become a light grey
+ * around 150-160, pale on any table; the grey rim keeps a back under the top one from reading as a
+ * blank white sheet.
  */
-const BURNT_KEEP = 0.5;
+const BURNT_PAPER = 218;
+const BURNT_KEEP = 0.33;
 /** Optional: only the pictures whose names contain this (e.g. `table-`), the others are left alone. */
 const only = process.argv[2];
 
@@ -139,7 +142,7 @@ function encodePng(width, height, rgba) {
 // ---- Drawing (runs in the page) ---------------------------------------------------------
 
 /** Every picture, drawn in the page: `{ name: dataUrl }`. */
-async function drawAll({ logo, colors, BURNT_KEEP }) {
+async function drawAll({ logo, colors, BURNT_PAPER, BURNT_KEEP }) {
     /** A seeded random generator (mulberry32): the same pictures every run. */
     const seeded = seed => () => {
         seed |= 0;
@@ -1042,9 +1045,9 @@ async function drawAll({ logo, colors, BURNT_KEEP }) {
 
     /**
      * A back as the burnt heap shows it (`back-<id>-burnt.png`): pale ash grey, "used up". Each
-     * pixel keeps its brightness (luma) as grey, pulled towards white to `BURNT_KEEP` of its
+     * pixel keeps its brightness (luma) as grey, pulled towards `BURNT_PAPER` to `BURNT_KEEP` of its
      * distance, so a dark field turns a light grey that stands out on dark tables too, the
-     * lattice stays faintly visible and the white border stays white; alpha (the rounded corners)
+     * lattice stays faintly visible and the white border turns ash grey too; alpha (the rounded corners)
      * unchanged. Baked into a picture because React Native's `filter: grayscale()` is Android
      * only, and a grey wash over the card can't take a red back's colour out.
      */
@@ -1052,7 +1055,7 @@ async function drawAll({ logo, colors, BURNT_KEEP }) {
         const bytes = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
         for (let i = 0; i < bytes.length; i += 4) {
             const luma = 0.299 * bytes[i] + 0.587 * bytes[i + 1] + 0.114 * bytes[i + 2];
-            bytes[i] = bytes[i + 1] = bytes[i + 2] = Math.round(255 - (255 - luma) * BURNT_KEEP);
+            bytes[i] = bytes[i + 1] = bytes[i + 2] = Math.round(BURNT_PAPER - (255 - luma) * BURNT_KEEP);
         }
         return pixelsOf(canvas, bytes);
     };
@@ -1124,7 +1127,7 @@ async function main() {
                 ws.send(JSON.stringify({ id, method, params }));
             });
 
-        const args = { logo: logoSvg('#93c5fd'), colors: latticeColors(), BURNT_KEEP };
+        const args = { logo: logoSvg('#93c5fd'), colors: latticeColors(), BURNT_PAPER, BURNT_KEEP };
         const { result, exceptionDetails } = await send('Runtime.evaluate', {
             expression: `(${drawAll.toString()})(${JSON.stringify(args)})`,
             awaitPromise: true,

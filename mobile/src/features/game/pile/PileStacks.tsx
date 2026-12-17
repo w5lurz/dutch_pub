@@ -18,6 +18,16 @@ const CARDS_PER_EDGE = 8;
 /** Most backs drawn for the burnt heap, and burnt cards per drawn back. */
 const BURNT_BACKS = 5;
 const CARDS_PER_BACK = 4;
+/** The burnt heap's backs: tilted up to this many degrees, shifted up to this part of the card's width. */
+const BURNT_TILT = 18;
+const BURNT_SHIFT = 0.08;
+
+/**
+ * How far the burnt heap's tilted backs and their shadows can reach out of its card-sized box, on
+ * any side (dp). A tilted card is wider by up to ~0.2 of its width (18 deg, 1.4 times as tall as
+ * wide), plus its shift and a shadow of up to ~8 dp: 0.3 of the width plus 10 dp covers all.
+ */
+export const burntHeapOverhang = (width: number) => Math.ceil(width * 0.3 + 10);
 
 /** A card's key on a pile: the card plus its place counted from the bottom (stable while the pile grows). */
 const pileKey = (card: TCard, fromBottom: number) => `${card.color}-${card.value}-${fromBottom}`;
@@ -87,7 +97,7 @@ export function BurntHeap({ count, size }: { count: number; size: CardSize }) {
     return (
         <View accessible accessibilityLabel={i18n.t('game.pile.burntLabel', { count })} style={{ width, height }}>
             {Array.from({ length: backs }, (_, i) => {
-                const { rotation, dx, dy } = cardJitter(`burnt-${i}`, 18, Math.round(width * 0.08));
+                const { rotation, dx, dy } = cardJitter(`burnt-${i}`, BURNT_TILT, Math.round(width * BURNT_SHIFT));
                 return (
                     <PlayingCard
                         key={i}

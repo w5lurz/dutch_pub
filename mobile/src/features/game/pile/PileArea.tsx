@@ -7,9 +7,9 @@ import { i18n } from '@/i18n';
 
 import { BurnSweep } from './BurnSweep';
 import { CardDropZone, useCardDrag } from '../cards/CardDrag';
-import type { CardSize } from '../hooks/useCardSize';
+import { useCardSize, type CardSize } from '../hooks/useCardSize';
 import { useBurnSweep } from '../hooks/useBurnSweep';
-import { BurntHeap, Deck, LaidPile } from './PileStacks';
+import { BurntHeap, burntHeapOverhang, Deck, LaidPile } from './PileStacks';
 import { EmptyCardSlot } from '../cards/PlayingCard';
 import { useTableTheme } from '../theme/tableTheme';
 import { TurnStatus } from './TurnStatus';
@@ -76,6 +76,7 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
     const burnt = burntCards?.length ?? 0;
     const { deckRef, dropZoneRef } = useCardDrag();
     const { areaRef, burntRef, sweep, endSweep } = useBurnSweep({ burntCards, size, column, laidRef: dropZoneRef });
+    const overhang = burntHeapOverhang(useCardSize(size).width);
 
     return (
         <View ref={areaRef} collapsable={false} className="items-center gap-1.5">
@@ -130,9 +131,16 @@ export function PileArea({ deck, laidCards, burntCards, turnOf, size = 'lg', tig
                             // Greyed and a little faded: it is only information, unlike the deck and the laid pile beside it
                             // (title stays clear). The opacity sits inside the fade-in, which would otherwise end it at 1.
                             // Composited as one layer, as iOS and the web do anyway: Android otherwise fades each card on
-                            // its own and the lower ones show through the top one.
+                            // its own and the lower ones show through the top one. Android cuts that layer at the view's
+                            // edges, so the view reaches past the tilted backs (padding, taken back by a negative margin);
+                            // it lets touches through to what it now covers.
                             <Animated.View entering={FadeIn.duration(400)}>
-                                <View testID="burnt-heap" needsOffscreenAlphaCompositing style={{ opacity: BURNT_OPACITY }}>
+                                <View
+                                    testID="burnt-heap"
+                                    pointerEvents="none"
+                                    needsOffscreenAlphaCompositing
+                                    style={{ opacity: BURNT_OPACITY, padding: overhang, margin: -overhang }}
+                                >
                                     <BurntHeap count={burnt} size={size} />
                                 </View>
                             </Animated.View>
