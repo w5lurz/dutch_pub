@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 
 import { useSocket } from '@/providers/SocketProvider';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -34,7 +34,7 @@ export function useDirectMessages(name: string) {
         socket.emit('dm-read', name);
     }, [socket, connected, registered, name]);
 
-    const messages = useMemo(() => thread?.messages ?? [], [thread]);
+    const messages = thread?.messages ?? [];
 
     const sendMessage = (text: string) => {
         socket.emit('dm-send', { to: name, text });

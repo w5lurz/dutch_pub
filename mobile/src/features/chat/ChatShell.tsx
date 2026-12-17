@@ -1,4 +1,4 @@
-import { useMemo, type Dispatch, type ReactElement, type ReactNode, type SetStateAction } from 'react';
+import { type Dispatch, type ReactElement, type ReactNode, type SetStateAction } from 'react';
 import { FlatList, Platform, Text, View } from 'react-native';
 import { containsLink, NO_LINKS } from '@dutch-pub/shared';
 
@@ -52,7 +52,7 @@ type ChatShellProps<Message extends { id: number }> = {
 export function ChatShell<Message extends { id: number }>({ header, messages, renderMessage, empty, listContentClassName, listFooter, note, input }: ChatShellProps<Message>) {
     const barPadding = useBottomBarPadding();
     // Inverted list: newest first in the data, shown at the bottom and kept in view.
-    const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
+    const newestFirst = [...messages].reverse();
     const { text, setText, maxLength, multiline = false } = input;
     const hasLink = containsLink(text);
 
