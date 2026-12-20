@@ -1,14 +1,12 @@
 import { Router } from 'express';
 
-import { allAccess, deleteMe, deletePushToken, setPushToken, userBoard } from '../controllers/user.controller.js';
+import { deleteMe, deletePushToken, setPushToken, userBoard } from '../controllers/user.controller.js';
 import { connectGoogle } from '../controllers/google.controller.js';
 import { getMyLooks, setMyLooks } from '../controllers/looks.controller.js';
 import { verifyToken } from '../middleware/authJwt.js';
 import { authLimits } from '../rateLimit.js';
 
 const router = Router();
-
-router.get('/all', [verifyToken], allAccess);
 
 router.get('/user', [verifyToken], userBoard);
 

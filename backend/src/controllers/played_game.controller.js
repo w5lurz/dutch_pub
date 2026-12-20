@@ -3,15 +3,6 @@ import { getAvatarsByUsername } from '../avatars.js';
 import db from '../models/index.js';
 const PlayedGame = db.played_game;
 
-export const all = async (req, res) => {
-    const playedGames = await PlayedGame.findAll();
-
-    if (!playedGames || playedGames?.length === 0) {
-        return res.status(404).send({ message: 'No Played games yet.' });
-    }
-    return res.status(200).send(playedGames);
-};
-
 /**
  * The leaderboard from the played games (`players`: comma-separated usernames): every winner
  * with their wins, latest win, and favourite friend (whoever they played the most games

@@ -210,17 +210,11 @@ describe('users API', () => {
         assert.equal((await request('/api/users/user', { token: 'not-a-jwt' })).status, 401);
     });
 
-    test('/api/users/all requires a token', async () => {
-        assert.equal((await request('/api/users/all')).status, 403);
-    });
-
-    test('/api/users/all never exposes passwords or emails', async () => {
-        const res = await request('/api/users/all', { token: userToken });
-        assert.equal(res.status, 200);
-        const users = await res.json();
-        assert.ok(users.some(u => u.username === user.username));
-        for (const u of users) {
-            assert.deepEqual(Object.keys(u).sort(), ['id', 'username']);
+    // Players are found only through the search (from the third letter): no address lists them all.
+    test('has no address that lists every user or every game', async () => {
+        for (const path of ['/api/users/all', '/api/games/all']) {
+            assert.equal((await request(path)).status, 404, path);
+            assert.equal((await request(path, { token: userToken })).status, 404, path);
         }
     });
 });
