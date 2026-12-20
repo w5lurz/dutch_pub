@@ -27,6 +27,7 @@ import { previewLooks, unlockedOf, useLooksSnapshot } from './looksState';
 import { BackPreview, TablePreview } from './LookPreviews';
 import { LookTile } from './LookTile';
 import { TABLE_SKIN_LIST } from './data/tableSkins';
+import { lookGroup, sortLooks } from './logic/lookOrder';
 
 /** Who is looking: a player with an account, a guest, or anyone while the server can't tell. */
 export type LooksViewer = 'account' | 'guest' | 'unsupported' | 'unknown';
@@ -76,7 +77,8 @@ function useAccess(viewer: LooksViewer, state: LooksState | null) {
  * The looks store: the table skins and card backs (both only for the player's own screen: the back
  * on every card at the table, `useTableCardBack`), each with a preview, the current choice, and the locked ones with
  * their progress ("Play 10 games to unlock · 3/10") or, for the paid ones, "Coming soon". A tap on
- * an unlocked look chooses it (saved on the account). Guests see the looks and a note to log in; an older server shows the defaults only.
+ * an unlocked look chooses it (saved on the account). Each section lists the player's own looks
+ * first, then those to earn by playing, then the paid ones (`lookGroup`). Guests see the looks and a note to log in; an older server shows the defaults only.
  * `preview` (the dev preview, /dev/looks): a made-up viewer and server answer; choices are only shown.
  */
 export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state: LooksState | null } }) {
@@ -99,6 +101,24 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
     const access = useAccess(viewer, looks.state);
     const unlocked = unlockedOf(looks.state);
     const canChoose = viewer === 'account' && !saving;
+
+    // Each look with what the store says about it, the hidden ones left out, in the store's order (`lookGroup`).
+    const tables = sortLooks(
+        TABLE_SKIN_LIST.map(skin => {
+            const rule = TABLE_SKIN_UNLOCKS[skin.id];
+            const { unlocked: open, ...rest } = access(tableItem(skin.id), rule, unlocked.tables.includes(skin.id));
+            return { skin, rule, open, ...rest };
+        }).filter(entry => entry.shown),
+        entry => lookGroup(entry.open, entry.rule),
+    );
+    const backs = sortLooks(
+        CARD_BACK_LIST.map(back => {
+            const rule = CARD_BACK_UNLOCKS[back.id];
+            const { unlocked: open, ...rest } = access(backItem(back.id), rule, unlocked.backs.includes(back.id));
+            return { back, rule, open, ...rest };
+        }).filter(entry => entry.shown),
+        entry => lookGroup(entry.open, entry.rule),
+    );
 
     const choose = async (update: LooksUpdate) => {
         if (preview) {
@@ -146,13 +166,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                 </Text>
                 <Text className="text-sm text-gray-600">{t('looks.tablesHint')}</Text>
                 <View className="flex-row flex-wrap gap-3" accessibilityRole="radiogroup" accessibilityLabel={t('looks.tablesTitle')}>
-                    {TABLE_SKIN_LIST.map(skin => {
-                        const { shown, unlocked: open, reason, paidFree, testFree } = access(
-                            tableItem(skin.id),
-                            TABLE_SKIN_UNLOCKS[skin.id],
-                            unlocked.tables.includes(skin.id),
-                        );
-                        if (!shown) return null;
+                    {tables.map(({ skin, open, reason, paidFree, testFree }) => {
                         const name = t(skin.nameKey);
                         const chosen = looks.tableSkin === skin.id;
                         return (
@@ -188,13 +202,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                         onPress={() => choose({ cardBack: null })}
                         testID="look-back-room"
                     />
-                    {CARD_BACK_LIST.map(back => {
-                        const { shown, unlocked: open, reason, paidFree, testFree } = access(
-                            backItem(back.id),
-                            CARD_BACK_UNLOCKS[back.id],
-                            unlocked.backs.includes(back.id),
-                        );
-                        if (!shown) return null;
+                    {backs.map(({ back, open, reason, paidFree, testFree }) => {
                         const chosen = looks.cardBack === back.id;
                         return (
                             <LookTile
