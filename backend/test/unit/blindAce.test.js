@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_ROOM_SETTINGS } from '@dutch-pub/shared';
 
 import { applyLay, buildPlayerView, callPlayer, clearTurnClock, performCall, performLay, startTurnClock, validateLayCard } from '../../src/game.js';
+import db from '../../src/models/index.js';
 import { games, modifyRooms, roomsList } from '../../src/rooms.js';
 
 // An Ace turned up from a face-down card: its player calls someone too (owner's report 2026-12-10:
@@ -135,6 +136,17 @@ describe('an Ace turned up from a face-down card', () => {
         game.players.a.userCards.table = [null];
         applyLay(game, 'a', [ace('hearts')], 0, { fromTable: true });
         assert.equal(game.callPick ?? null, null);
+    });
+
+    test('the won game is recorded with the time it ended (looks count games by it)', async () => {
+        const create = mock.method(db.played_game, 'create', async () => {});
+        mock.timers.setTime(Date.parse('2027-01-10T20:15:30Z'));
+        setUp({ names: ['a', 'b'], table: [ace('hearts')] });
+        // The end of a game also goes to everyone, and empties its socket room.
+        const io = { ...fakeIo(), emit: () => {}, of: () => ({ adapter: { rooms: new Map() }, sockets: new Map() }), in: () => ({ socketsLeave: () => {} }) };
+        await performLay(io, ROOM_ID, 'a', { card: 0 }, { cardIndex: 0 });
+        create.mock.restore();
+        assert.deepEqual(create.mock.calls[0].arguments, [{ winner: 'a', players: 'a,b', game_date: new Date('2027-01-10T20:15:30Z') }]);
     });
 
     test('four Aces burn the pile: the same player again, no call', async () => {

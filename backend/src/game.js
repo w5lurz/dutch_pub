@@ -546,6 +546,8 @@ export const performLay = async (io, roomId, username, validation, { cardIndex, 
         await PlayedGame.create({
             winner: username,
             players: currentRoom.players.map(player => player.username).join(','),
+            // Looks count the games since the account was made (looks.js). Rows from before 2026-12-20 have none.
+            game_date: new Date(),
         });
     }
 };
