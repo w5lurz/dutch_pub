@@ -1482,13 +1482,15 @@ describe('friends and invitations', () => {
         assert.deepEqual(await search(a, fb.username.toUpperCase()), [fb.username]);
         assert.deepEqual(await search(a, fa.username), []);
         // LIKE's wildcards are plain characters.
-        assert.deepEqual(await search(a, '%'), []);
+        assert.deepEqual(await search(a, '%%%'), []);
         assert.deepEqual(await search(b, `e2e_f__${stamp}`), []); // as wildcards, '__' would find fa ('a_')
         assert.deepEqual(await search(a, `e2e_f_\\_${stamp}`), []);
-        // Empty: the first players alphabetically, at most 5.
-        const first = await search(a, '');
-        assert.ok(first.length <= 5 && !first.includes(fa.username));
-        assert.deepEqual(first, [...first].sort((x, y) => x.localeCompare(y)));
+        // Nobody under 3 characters (an empty text: older apps ask with one).
+        for (const short of ['', 'e2', '  ']) assert.deepEqual(await search(b, short), []);
+        // Several: alphabetical, at most 5.
+        const several = await search(a, 'e2e');
+        assert.ok(several.length >= 1 && several.length <= 5 && !several.includes(fa.username));
+        assert.deepEqual(several, [...several].sort((x, y) => x.localeCompare(y)));
         const guest = await connectSocket({ auth: { token: guestToken } });
         assert.equal(await refusal(guest, 'search-players', fb.username), 'Guests cannot have friends. Log in to add some.');
         guest.close();

@@ -47,6 +47,7 @@ describe('switching the language', () => {
         expect(serverMessage('This room is full.')).toBe('Ez az asztal megtelt.');
         expect(serverMessage('A message has 1 to 256 characters.')).toBe('Egy üzenet 1–256 karakteres lehet.');
         expect(serverMessage('Some brand-new server message.')).toBe('Some brand-new server message.');
+        expect(serverMessage('You have sent many friend requests. Please try again later.')).toBe('Sok barátjelölést küldtél. Próbáld újra később.');
         expect(cardName({ name: 'Clear all' })).toBe('Mindent töröl');
         expect(cardName({ name: '7' })).toBe('7');
 

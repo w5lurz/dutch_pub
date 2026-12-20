@@ -77,6 +77,17 @@ export const pushTokensOf = async username => {
     return rows.map(row => ({ token: row.token, language: languageOf(row.language) }));
 };
 
+/** The app's language on registered user `userId`'s phone (the latest one), English when none is known. Never throws. */
+export const languageOfUser = async userId => {
+    try {
+        const row = await PushToken.findOne({ where: { user_id: userId }, order: [['updatedAt', 'DESC']], attributes: ['language'], raw: true });
+        return languageOf(row?.language);
+    } catch (error) {
+        console.log('LANGUAGE LOOKUP FAILED', error.message);
+        return languageOf();
+    }
+};
+
 /** Whether `username` has no socket that is connected with the app in the foreground. */
 export const isAway = (io, username) =>
     ![...io.of('/').sockets.values()].some(socket => socket.connected && socket.data.user?.username === username && !socket.data.background);

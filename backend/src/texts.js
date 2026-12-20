@@ -1,6 +1,7 @@
 // The server's own texts in the app's languages: push notifications, the password reset email and
 // page, and the account deletion page. (The privacy policy stays English. API answers stay
-// English too: the app translates them, see mobile/src/i18n/serverMessages.ts.)
+// English too: the app translates them, see mobile/src/i18n/serverMessages.ts. The exception is
+// `tooManyFriendRequests`: the apps installed before it can't translate it.)
 // {name}-style parts are filled in by `text`.
 
 export const LANGUAGES = ['en', 'hu', 'de', 'es', 'fr', 'uk', 'zh'];
@@ -15,6 +16,7 @@ const TEXTS = {
         pushInviteBody: 'Come and play at {room}.',
         pushFriendRequestTitle: '{name} wants to be your friend',
         pushFriendRequestBody: 'Open Holland Pub to say yes.',
+        tooManyFriendRequests: 'You have sent many friend requests. Please try again later.',
         pushGameStartedTitle: 'The game has started',
         pushGameStartedBody: 'At {room}: swap your cards, then tap Ready.',
         mailSubject: 'Set a new Holland Pub password',
@@ -64,6 +66,7 @@ const TEXTS = {
         pushInviteBody: 'Gyere játszani: {room}.',
         pushFriendRequestTitle: '{name} jelölt barátnak',
         pushFriendRequestBody: 'Nyisd meg a Holland Kocsmát, és fogadd el.',
+        tooManyFriendRequests: 'Sok barátjelölést küldtél. Próbáld újra később.',
         pushGameStartedTitle: 'Elkezdődött a játék',
         pushGameStartedBody: '{room}: cseréld el a lapjaidat, aztán koppints a Kész gombra.',
         mailSubject: 'Új Holland Kocsma-jelszó beállítása',
@@ -113,6 +116,7 @@ const TEXTS = {
         pushInviteBody: 'Komm spielen: {room}.',
         pushFriendRequestTitle: '{name} möchte dein Freund sein',
         pushFriendRequestBody: 'Öffne Holland Pub, um anzunehmen.',
+        tooManyFriendRequests: 'Du hast viele Freundschaftsanfragen gesendet. Bitte versuche es später noch einmal.',
         pushGameStartedTitle: 'Das Spiel hat begonnen',
         pushGameStartedBody: '{room}: Tausche deine Karten, dann tippe auf Bereit.',
         mailSubject: 'Neues Passwort für Holland Pub festlegen',
@@ -162,6 +166,7 @@ const TEXTS = {
         pushInviteBody: 'Ven a jugar a {room}.',
         pushFriendRequestTitle: '{name} quiere ser tu amigo',
         pushFriendRequestBody: 'Abre Holland Pub para aceptar.',
+        tooManyFriendRequests: 'Has enviado muchas solicitudes de amistad. Inténtalo más tarde.',
         pushGameStartedTitle: 'La partida ha empezado',
         pushGameStartedBody: '{room}: cambia tus cartas y toca Listo.',
         mailSubject: 'Crea una contraseña nueva para Holland Pub',
@@ -211,6 +216,7 @@ const TEXTS = {
         pushInviteBody: 'Viens jouer : {room}.',
         pushFriendRequestTitle: '{name} veut être ton ami',
         pushFriendRequestBody: 'Ouvre Holland Pub pour accepter.',
+        tooManyFriendRequests: 'Tu as envoyé beaucoup de demandes d’ami. Réessaie plus tard.',
         pushGameStartedTitle: 'La partie a commencé',
         pushGameStartedBody: '{room} : échange tes cartes, puis touche Prêt.',
         mailSubject: 'Choisir un nouveau mot de passe Holland Pub',
@@ -260,6 +266,7 @@ const TEXTS = {
         pushInviteBody: 'Приходь грати: {room}.',
         pushFriendRequestTitle: '{name} хоче з тобою дружити',
         pushFriendRequestBody: 'Відкрий Holland Pub, щоб прийняти.',
+        tooManyFriendRequests: 'Ти надіслав(-ла) багато запитів у друзі. Спробуй пізніше.',
         pushGameStartedTitle: 'Гра почалася',
         pushGameStartedBody: '{room}: обміняй карти, потім торкнись «Готово».',
         mailSubject: 'Новий пароль для Holland Pub',
@@ -309,6 +316,7 @@ const TEXTS = {
         pushInviteBody: '来 {room} 一起玩吧。',
         pushFriendRequestTitle: '{name} 想加你为好友',
         pushFriendRequestBody: '打开 Holland Pub 接受请求。',
+        tooManyFriendRequests: '你发送的好友请求太多了，请稍后再试。',
         pushGameStartedTitle: '游戏开始了',
         pushGameStartedBody: '{room}：交换你的牌，然后点击“准备”。',
         mailSubject: '设置新的 Holland Pub 密码',
