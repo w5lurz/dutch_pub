@@ -6,13 +6,6 @@ import { serverError } from '../utils/utils.js';
 import { accountOf } from './auth.controller.js';
 const User = db.user;
 
-// Public fields only: never expose password hashes or emails.
-export const allAccess = async (req, res) => {
-    const users = await User.findAll({ attributes: ['id', 'username'] });
-
-    res.status(200).send(users);
-};
-
 /** The current user, from the verified bearer token. */
 export const userBoard = async (req, res) => {
     if (req.auth?.guest) {
