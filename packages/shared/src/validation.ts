@@ -54,6 +54,14 @@ export function usernameError(name: unknown): string | null {
     return null;
 }
 
+/** Characters the Add friend field needs before players are suggested (the server finds nobody for fewer). */
+export const SEARCH_MIN_CHARS = 3;
+
+/** Whether `query` is long enough to search players: whole characters (an emoji is one), spaces around it not counted. */
+export function isSearchable(query: string): boolean {
+    return Array.from(query.trim()).length >= SEARCH_MIN_CHARS;
+}
+
 /** Why `email` can't be used, or null. */
 export function emailError(email: unknown): string | null {
     if (typeof email !== 'string' || email.length > EMAIL_MAX || !EMAIL_PATTERN.test(email.trim())) {

@@ -51,8 +51,11 @@ export interface ServerToClientEvents {
     'game-state': (state: GameState) => void;
     /** Your friends and requests: the reply to `list-friends`, and again after any change (backend/src/friends.js). */
     'friends-listed': (list: FriendsList) => void;
-    /** Reply to `search-players`: players you could add (`query`: what was searched). */
-    'players-found': (result: { query: string; players: Array<FriendRequest> }) => void;
+    /**
+     * Reply to `search-players`: players you could add (`query`: what was searched). `limited`: too
+     * many searches, so this one wasn't made (no players doesn't mean nobody has that name).
+     */
+    'players-found': (result: { query: string; players: Array<FriendRequest>; limited?: boolean }) => void;
     /** A friend opened the app or left it. */
     'friend-online': (notice: { username: string; online: boolean }) => void;
     /** `username` asked you to be friends. */
@@ -86,7 +89,7 @@ export interface ClientToServerEvents {
     'list-rooms': () => void;
     /** Registered users: the server answers with `friends-listed`. */
     'list-friends': () => void;
-    /** Registered users: suggestions for adding a friend (names containing `query`, or the first ones); answered with `players-found`. */
+    /** Registered users: suggestions for adding a friend (names containing `query`; nobody under `SEARCH_MIN_CHARS`); answered with `players-found`. */
     'search-players': (query: string) => void;
     /** Asks `username` to be friends (or says yes, when they asked first). */
     'add-friend': (username: string) => void;

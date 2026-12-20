@@ -8,7 +8,8 @@
 // changes (`friend-online`). Which room or game a friend is in, the apps see in the room list.
 // Guests have no friends: their names are not kept.
 //
-// `search-players` suggests players to add (`players-found`, see `searchPlayers`).
+// `search-players` suggests players to add (`players-found`, see `searchPlayers`). How many
+// requests and searches a player may send: friendLimits.js.
 //
 // Blocking (`block-player`): no friendship, no requests and no chat messages between the two
 // any more (the list's `blocked`), until `unblock-player`. Each friend in the list carries the
@@ -21,12 +22,15 @@
 // `decline-invite` (the friend) and `withdraw-invite` (the owner) take the name off again.
 
 import { fn, col, Op, UniqueConstraintError } from 'sequelize';
+import { isSearchable } from '@dutch-pub/shared';
 
 import { getAvatarsByUsername } from './avatars.js';
+import { maySearch, takeFriendRequest } from './friendLimits.js';
 import db from './models/index.js';
-import { friendRequestMessage, inviteMessage, isAway, pushToPlayer } from './push.js';
+import { friendRequestMessage, inviteMessage, isAway, languageOfUser, pushToPlayer } from './push.js';
 import { broadcastRooms, modifyRooms, roomById, roomsList } from './rooms.js';
 import { identityError } from './socketAuth.js';
+import { text as serverText } from './texts.js';
 
 const Friendship = db.friendship;
 const User = db.user;
@@ -165,7 +169,8 @@ export const sendList = async (io, userId) => {
 
 /**
  * `me` asks `username` to be friends, or says yes when they asked first. Returns
- * `{ error }` or `{ other, accepted }` (`other`: `{ id, username }`).
+ * `{ error }` or `{ other, accepted }` (`other`: `{ id, username }`). Only a new request counts
+ * towards the limit (friendLimits.js); taking it back doesn't give it back.
  */
 export const addFriend = async (me, username) => {
     const other = await userNamed(username);
@@ -181,9 +186,14 @@ export const addFriend = async (me, username) => {
     }
     const count = await Friendship.count({ where: { [Op.or]: [{ user_id: me.id }, { friend_id: me.id, accepted: true }] } });
     if (count >= MAX_FRIENDS) return { error: `You can have at most ${MAX_FRIENDS} friends.` };
+    const account = await User.findByPk(me.id, { attributes: ['createdAt'], raw: true });
+    const giveBack = takeFriendRequest(me.id, account?.createdAt);
+    // In the phone's language: apps from before this limit show the server's words as they come.
+    if (!giveBack) return { error: serverText(await languageOfUser(me.id), 'tooManyFriendRequests') };
     try {
         await Friendship.create({ user_id: me.id, friend_id: other.id });
     } catch (error) {
+        giveBack();
         // The same request twice at once (a double tap).
         if (error instanceof UniqueConstraintError) return { error: 'You have asked them already.' };
         throw error;
@@ -196,26 +206,28 @@ export const SEARCH_LIMIT = 5;
 
 /**
  * Players user `userId` could ask to be friends (the Add friend field's suggestions), at most
- * `SEARCH_LIMIT`, `{ username, avatar }`: with `query`, names containing it (those starting with
- * it first), else everyone; alphabetical. Never the user, their friends or requests (either way),
- * players blocked (either way) or banned accounts. Guests aren't in the table at all.
+ * `SEARCH_LIMIT`, `{ username, avatar }`: names containing `query` (those starting with it first),
+ * alphabetical; nobody for a text shorter than `SEARCH_MIN_CHARS`, so players can't be listed
+ * without knowing a name. Never the user, their friends or requests (either way), players blocked
+ * (either way) or banned accounts. Guests aren't in the table at all.
  */
 export const searchPlayers = async (userId, query) => {
     const text = typeof query === 'string' ? query.trim().slice(0, 64) : '';
+    if (!isSearchable(text)) return [];
     const blocks = await UserBlock.findAll({ where: { [Op.or]: [{ user_id: userId }, { blocked_id: userId }] }, attributes: ['user_id', 'blocked_id'], raw: true });
     const excluded = new Set([userId, ...(await rowsOf(userId)).flatMap(row => [row.user_id, row.friend_id]), ...blocks.flatMap(row => [row.user_id, row.blocked_id])]);
     // LIKE's wildcards in the name are plain characters (MySQL's escape character is the backslash).
     const like = text.replace(/[\\%_]/g, character => `\\${character}`);
     const find = (pattern, notIds) =>
         User.findAll({
-            where: { id: { [Op.notIn]: notIds }, banned_at: null, ...(pattern ? { username: { [Op.like]: pattern } } : {}) },
+            where: { id: { [Op.notIn]: notIds }, banned_at: null, username: { [Op.like]: pattern } },
             attributes: ['id', 'username'],
             order: [['username', 'ASC']],
             limit: SEARCH_LIMIT,
             raw: true,
         });
-    const first = await find(text ? `${like}%` : null, [...excluded]);
-    const rest = text && first.length < SEARCH_LIMIT ? await find(`%${like}%`, [...excluded, ...first.map(user => user.id)]) : [];
+    const first = await find(`${like}%`, [...excluded]);
+    const rest = first.length < SEARCH_LIMIT ? await find(`%${like}%`, [...excluded, ...first.map(user => user.id)]) : [];
     const users = [...first, ...rest].slice(0, SEARCH_LIMIT);
     const avatars = await getAvatarsByUsername(users.map(user => user.username));
     return users.map(user => ({ username: user.username, avatar: avatars[user.username] ?? null }));
@@ -328,9 +340,15 @@ export const friends = io => {
         });
 
         // The Add friend field's suggestions (the app asks at most every half second while typing).
+        // Too many searches: an empty answer marked `limited`, not an error over the typing.
         socket.on('search-players', async query => {
             if (rejected(socket, registeredError(socket))) return;
             const text = typeof query === 'string' ? query : '';
+            // Too short a text isn't looked up (older apps send an empty one), so it doesn't count either.
+            if (isSearchable(text) && !maySearch(socket.data.user.id)) {
+                socket.emit('players-found', { query: text, players: [], limited: true });
+                return;
+            }
             socket.emit('players-found', { query: text, players: await searchPlayers(socket.data.user.id, text) });
         });
 

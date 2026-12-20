@@ -96,6 +96,8 @@ const EXACT: Record<string, ServerKey> = {
     'You cannot add this player.': 'cannotAdd',
     'You cannot add yourself.': 'addYourself',
     'You have asked them already.': 'askedAlready',
+    // Comes in the phone's language when the server knows it (backend/src/friends.js), else in English.
+    'You have sent many friend requests. Please try again later.': 'tooManyFriendRequests',
     'You have invited enough players.': 'enoughInvited',
     'You invited them just now.': 'invitedJustNow',
     'You cannot lay that card.': 'cannotLay',

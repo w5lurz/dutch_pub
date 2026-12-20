@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AGE_NOT_CONFIRMED, containsLink, emailError, passwordError, usernameError } from './validation';
+import { AGE_NOT_CONFIRMED, containsLink, emailError, isSearchable, passwordError, usernameError } from './validation';
 
 describe('usernameError', () => {
     it('accepts ordinary names, accents and inner spaces', () => {
@@ -34,6 +34,14 @@ describe('emailError and passwordError', () => {
         expect(passwordError('1234567')).not.toBeNull();
         expect(passwordError('é'.repeat(37))).not.toBeNull();
         expect(passwordError(undefined)).not.toBeNull();
+    });
+});
+
+describe('isSearchable', () => {
+    it('needs 3 characters, spaces around them not counted', () => {
+        for (const text of ['jul', ' jul ', 'a b', '王小明', '😀😀😀']) expect(isSearchable(text)).toBe(true);
+        // Two emoji are four UTF-16 units, but two characters.
+        for (const text of ['', '   ', 'ju', ' ju ', '王明', '😀😀']) expect(isSearchable(text)).toBe(false);
     });
 });
 

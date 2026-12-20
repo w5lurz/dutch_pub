@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { isSearchable, SEARCH_MIN_CHARS } from '@dutch-pub/shared';
 
 import { BottomSheet, Button, IconButton, TextField } from '@/components/ui';
 import { isInvited, useRooms } from '@/features/rooms';
@@ -108,7 +109,10 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
     const [field, setField] = useState({ width: 0, bottom: 0 });
     const [dropdownHeight, setDropdownHeight] = useState(0);
     const dropdownTop = field.bottom + 4;
-    const showSuggestions = suggesting && connected;
+    const showSuggestions = suggesting && connected && isSearchable(name);
+    // Too short to search yet: a hint instead, in the gap under the field (nothing moves).
+    const showSearchHint = suggesting && connected && !isSearchable(name);
+    const searchHint = t('friends.searchHint', { min: SEARCH_MIN_CHARS });
 
     return (
         <BottomSheet visible={visible} title={t('friends.title')} onClose={onClose}>
@@ -135,6 +139,7 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                         blurTimer.current = setTimeout(() => setSuggesting(false), 250);
                     }}
                     placeholder={t('friends.addPlaceholder')}
+                    accessibilityHint={searchHint}
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="send"
@@ -235,6 +240,21 @@ export function FriendsSheet({ visible, onClose }: FriendsSheetProps) {
                     </FriendSection>
                 ) : null}
             </ScrollView>
+            {showSearchHint ? (
+                <Text
+                    testID="search-hint"
+                    numberOfLines={1}
+                    // The gap is 16dp high: with a larger system font it would cover the first title.
+                    maxFontSizeMultiplier={1}
+                    // Read out with the field (its accessibilityHint).
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                    className="text-xs text-gray-600"
+                    style={{ position: 'absolute', top: field.bottom, left: 0, right: 0, pointerEvents: 'none' }}
+                >
+                    {searchHint}
+                </Text>
+            ) : null}
             {/* Under the field, while the dropdown is open: a tap outside it closes it (and the keyboard). */}
             {showSuggestions ? (
                 <Pressable
