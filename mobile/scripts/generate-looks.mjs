@@ -593,6 +593,34 @@ async function drawAll({ logo, colors }) {
         vignette(ctx, width, height, 0.45);
     };
 
+    /** A kitchen floor: muted blue-grey tiles in a soft check, grey grout (the plain oilcloth's). */
+    const kitchenTiles = (ctx, width, height, random) => {
+        const tile = Math.round(height / 7.5);
+        const grout = 3;
+        ctx.fillStyle = '#2b2f31';
+        ctx.fillRect(0, 0, width, height);
+        const ox = Math.round((width / 2) % tile);
+        const oy = Math.round((height / 2) % tile);
+        for (let x = ox - tile; x < width; x += tile) {
+            for (let y = oy - tile; y < height; y += tile) {
+                const dark = (Math.round((x - ox) / tile) + Math.round((y - oy) / tile)) % 2 !== 0;
+                const v = 1 + (random() - 0.5) * 0.08;
+                const [r, g, b] = dark ? [74, 81, 86] : [96, 103, 106];
+                ctx.fillStyle = `rgb(${r * v}, ${g * v}, ${b * v})`;
+                ctx.fillRect(x + grout / 2, y + grout / 2, tile - grout, tile - grout);
+                // A faint glaze highlight on each tile's top-left.
+                const gloss = ctx.createLinearGradient(x, y, x + tile, y + tile);
+                gloss.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+                gloss.addColorStop(1, 'rgba(0, 0, 0, 0.05)');
+                ctx.fillStyle = gloss;
+                ctx.fillRect(x + grout / 2, y + grout / 2, tile - grout, tile - grout);
+            }
+        }
+        mottle(ctx, width, height, 20, 0.04, random);
+        grain(ctx, width, height, 5, random);
+        vignette(ctx, width, height, 0.5);
+    };
+
     /**
      * A Dutch kitchen floor (the game is the Holland Pub): Delft-style hand-painted tiles, one
      * loose cobalt motif on each cream tile (a tulip, a bouquet, a bird on a branch, a sailing
@@ -873,13 +901,15 @@ async function drawAll({ logo, colors }) {
 
     /**
      * A kitchen table in the garden table's shape, the oilcloth over it hanging a little over the
-     * edge (a soft wavy hem, darker where it bends down, a light line along the table's edge), on
+     * edge (a soft wavy hem, darker where it bends down, a light line along the table's edge): the
+     * plain one on grey kitchen tiles (`kitchenTiles`, the owner's choice), the flowered one on
      * Delft-style tiles (`delftTiles`).
      */
     const shapedOilcloth = (ctx, long, short, random, seed, options) => {
         const box = tableBox(long, short);
         const outline = outlines.garden(box);
-        delftTiles(ctx, long, short, random, options);
+        if (options.flowers) delftTiles(ctx, long, short, random, options);
+        else kitchenTiles(ctx, long, short, random);
         tableShadow(ctx, outline, short);
         const hang = short * 0.024;
         // The hem: soft folds, a few per side (their phase from the seed).

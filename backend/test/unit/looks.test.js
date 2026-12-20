@@ -132,18 +132,18 @@ describe('parseLooksUpdate', () => {
     test('accepts unlocked looks and null (the default)', () => {
         assert.deepEqual(parseLooksUpdate({ tableSkin: 'garden' }, progress(0)), { update: { tableSkin: 'garden' } });
         assert.deepEqual(parseLooksUpdate({ cardBack: 'blue' }, progress(0)), { update: { cardBack: 'blue' } });
-        assert.deepEqual(parseLooksUpdate({ tableSkin: 'felt', cardBack: 'hollandPub' }, progress(10)), {
-            update: { tableSkin: 'felt', cardBack: 'hollandPub' },
+        assert.deepEqual(parseLooksUpdate({ tableSkin: 'oilcloth', cardBack: 'hollandPub' }, progress(10)), {
+            update: { tableSkin: 'oilcloth', cardBack: 'hollandPub' },
         });
         assert.deepEqual(parseLooksUpdate({ tableSkin: null, cardBack: null }, progress(0)), { update: { tableSkin: null, cardBack: null } });
     });
 
     test('refuses locked looks (10 finished games)', () => {
-        for (const body of [{ tableSkin: 'felt' }, { tableSkin: 'oilcloth' }, { cardBack: 'green' }, { cardBack: 'charcoal' }, { cardBack: 'hollandPub' }]) {
+        for (const body of [{ tableSkin: 'oilcloth' }, { cardBack: 'hollandPub' }]) {
             assert.deepEqual(parseLooksUpdate(body, progress(9)), { status: 403, error: 'This look is locked.' }, JSON.stringify(body));
         }
         // One locked field refuses the whole update.
-        assert.equal(parseLooksUpdate({ tableSkin: 'garden', cardBack: 'green' }, progress(3)).status, 403);
+        assert.equal(parseLooksUpdate({ tableSkin: 'garden', cardBack: 'hollandPub' }, progress(3)).status, 403);
     });
 
     test('paid looks need buying; seasonal ones need games with friends', () => {
@@ -151,8 +151,9 @@ describe('parseLooksUpdate', () => {
         assert.equal(parseLooksUpdate({ tableSkin: 'felt' }, progress(500, 50), rules).status, 403);
         assert.equal(parseLooksUpdate({ cardBack: 'green' }, progress(40, 2), rules).status, 403);
         assert.deepEqual(parseLooksUpdate({ cardBack: 'green' }, progress(3, 3), rules), { update: { cardBack: 'green' } });
-        // The real paid looks (added after the first release).
-        for (const tableSkin of ['oilclothFlowers', 'pubWood']) assert.equal(parseLooksUpdate({ tableSkin }, progress(500)).status, 403);
+        // The real paid looks: games never unlock them.
+        for (const tableSkin of ['felt', 'oilclothFlowers', 'pubWood']) assert.equal(parseLooksUpdate({ tableSkin }, progress(500)).status, 403);
+        for (const cardBack of ['green', 'charcoal']) assert.equal(parseLooksUpdate({ cardBack }, progress(500)).status, 403);
     });
 
     test('a look the player owns is accepted whatever its rule; only that look', () => {
@@ -259,13 +260,13 @@ describe('GET /api/users/me/looks', () => {
         assert.equal(res.body.tableSkin, null);
     });
 
-    test('switched off, 10 games unlock the first release (not the paid looks); saved choices come back (unknown ids as null)', async () => {
+    test('switched off, 10 games unlock the kitchen oilcloth and the Holland Pub back (not the paid looks); saved choices come back (unknown ids as null)', async () => {
         setSwitches({ LOOKS_FREE: '0' });
-        fakeDb({ games: 10, profile: { table_skin: 'felt', card_back: 'retired-back' } });
+        fakeDb({ games: 10, profile: { table_skin: 'oilcloth', card_back: 'retired-back' } });
         const res = fakeRes();
         await getMyLooks({ auth: {}, userId: 1 }, res);
-        assert.deepEqual(res.body.unlocked, { tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
-        assert.equal(res.body.tableSkin, 'felt');
+        assert.deepEqual(res.body.unlocked, { tables: ['garden', 'oilcloth'], backs: ['red', 'blue', 'hollandPub'] });
+        assert.equal(res.body.tableSkin, 'oilcloth');
         assert.equal(res.body.cardBack, null);
     });
 
@@ -275,7 +276,7 @@ describe('GET /api/users/me/looks', () => {
         const res = fakeRes();
         await getMyLooks({ auth: {}, userId: 1 }, res);
         assert.equal(res.body.games, 0);
-        assert.deepEqual(res.body.counts, { 'table:felt': 0, 'table:oilcloth': 0, 'back:green': 0, 'back:charcoal': 0, 'back:hollandPub': 0 });
+        assert.deepEqual(res.body.counts, { 'table:oilcloth': 0, 'back:hollandPub': 0 });
         assert.deepEqual(res.body.owned, []);
         assert.deepEqual(res.body.unlocked, { tables: ['garden'], backs: ['red', 'blue'] });
     });
@@ -394,12 +395,12 @@ describe('PUT /api/users/me/looks', () => {
     test('a new card back reaches the room at once', async () => {
         fakeDb({ games: 10 });
         const res = fakeRes();
-        await setMyLooks({ auth: {}, userId: 1, body: { cardBack: 'charcoal' } }, res);
+        await setMyLooks({ auth: {}, userId: 1, body: { cardBack: 'hollandPub' } }, res);
         assert.equal(res.statusCode, 200);
-        assert.equal(res.body.cardBack, 'charcoal');
+        assert.equal(res.body.cardBack, 'hollandPub');
         assert.deepEqual(
             roomsList[1].players.map(player => player.cardBack),
-            ['charcoal', 'blue'],
+            ['hollandPub', 'blue'],
         );
     });
 
@@ -428,8 +429,10 @@ describe('getCardBackSafe (the card back a connecting player brings to the rooms
     test('a locked back is left out; an owned, earned or default one stays', async () => {
         setSwitches({ LOOKS_FREE: '0' });
         for (const [setup, expected] of [
-            [{ games: 2, profile: { card_back: 'green' } }, null],
-            [{ games: 10, profile: { card_back: 'green' } }, 'green'],
+            [{ games: 2, profile: { card_back: 'hollandPub' } }, null],
+            [{ games: 10, profile: { card_back: 'hollandPub' } }, 'hollandPub'],
+            // Paid: games never unlock it.
+            [{ games: 500, profile: { card_back: 'green' } }, null],
             [{ items: ['back:green'], profile: { card_back: 'green' } }, 'green'],
             [{ profile: { card_back: 'blue' } }, 'blue'],
             [{ profile: null }, null],

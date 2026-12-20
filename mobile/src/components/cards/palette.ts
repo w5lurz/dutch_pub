@@ -23,7 +23,7 @@ export const courtColor = (color: CourtColor) => CARD_COLORS[color];
 export const BACK_COLORS = {
     red: { field: '#a3162a', line: '#f3c7cd' },
     blue: { field: '#1f3f8f', line: '#c9d6f5' },
-    // Bottle green and charcoal (first looks release, unlocked after 10 games).
+    // Bottle green and charcoal (paid looks).
     green: { field: '#1d5a3a', line: '#cfe9d8' },
     charcoal: { field: '#2c3037', line: '#d6dae1' },
 } as const;

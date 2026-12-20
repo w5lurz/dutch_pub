@@ -39,15 +39,15 @@ describe('the looks on this device', () => {
     });
 
     it("takes the account's choice and remembers it; offline the last one stays", async () => {
-        getLooksApi.mockResolvedValue(answer({ tableSkin: 'felt', cardBack: 'green', ...progress, unlocked: unlockedLooks(progress) }));
+        getLooksApi.mockResolvedValue(answer({ tableSkin: 'oilcloth', cardBack: 'hollandPub', ...progress, unlocked: unlockedLooks(progress) }));
         await loadLooks();
-        expect(getLooks()).toMatchObject({ tableSkin: 'felt', cardBack: 'green', status: 'ready' });
-        expect(setSetting).toHaveBeenCalledWith('table-skin', 'felt');
-        expect(setSetting).toHaveBeenCalledWith('card-back', 'green');
+        expect(getLooks()).toMatchObject({ tableSkin: 'oilcloth', cardBack: 'hollandPub', status: 'ready' });
+        expect(setSetting).toHaveBeenCalledWith('table-skin', 'oilcloth');
+        expect(setSetting).toHaveBeenCalledWith('card-back', 'hollandPub');
 
         getLooksApi.mockRejectedValue(new Error('offline'));
         await loadLooks();
-        expect(getLooks()).toMatchObject({ tableSkin: 'felt', cardBack: 'green', status: 'error' });
+        expect(getLooks()).toMatchObject({ tableSkin: 'oilcloth', cardBack: 'hollandPub', status: 'error' });
     });
 
     it('a choice that is locked now becomes the default, here and on the next start', async () => {
@@ -75,19 +75,19 @@ describe('the looks on this device', () => {
     });
 
     it('loads on sign-in and forgets on sign-out (not before the session is restored)', async () => {
-        getSetting.mockImplementation(async (name: string) => (name === 'table-skin' ? 'oilcloth' : null));
+        getSetting.mockImplementation(async (name: string) => (name === 'table-skin' ? 'felt' : null));
         await initLooks();
-        getLooksApi.mockResolvedValue(answer({ tableSkin: 'felt', cardBack: null, ...progress, unlocked: unlockedLooks(progress) }));
+        getLooksApi.mockResolvedValue(answer({ tableSkin: 'oilcloth', cardBack: null, ...progress, unlocked: unlockedLooks(progress) }));
         const { store } = await renderWithStore(<LooksSync />);
         // Nobody signed in yet (the session is still loading): the remembered table stays.
-        expect(getLooks().tableSkin).toBe('oilcloth');
+        expect(getLooks().tableSkin).toBe('felt');
         expect(getLooksApi).not.toHaveBeenCalled();
 
         await act(async () => {
             store.dispatch(setUser({ id: 1, username: 'anna' }));
         });
         expect(getLooksApi).toHaveBeenCalledTimes(1);
-        expect(getLooks().tableSkin).toBe('felt');
+        expect(getLooks().tableSkin).toBe('oilcloth');
 
         await act(async () => {
             store.dispatch(setUser(null));
