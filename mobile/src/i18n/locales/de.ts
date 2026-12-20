@@ -245,6 +245,8 @@ export const de: Translation = {
         gamesPlayed: 'Beendete Partien: {{games}}',
         paid: 'Kostenpflichtig',
         freeDuringTest: 'Während des Tests kostenlos',
+        comingSoon: 'Demnächst',
+        sinceRelease: '{{reason}} (seit es erschienen ist)',
         guestNote: 'Melde dich an, um Designs zu sammeln: Neue werden beim Spielen freigeschaltet.',
         unsupported: 'Auf diesem Server gibt es noch keine Designs.',
         offline: 'Der Server ist gerade nicht erreichbar: Deine letzten Designs bleiben.',

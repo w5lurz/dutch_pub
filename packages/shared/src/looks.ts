@@ -23,23 +23,49 @@ export const SEASONS = {
 export type Season = keyof typeof SEASONS;
 
 /**
- * How a look is unlocked:
+ * A look's id across both kinds (a table skin and a card back may share a name): what the server
+ * stores for a look a player owns (`user_items.item`) and counts its progress under.
+ */
+export type LookItemId = `table:${TableSkinId}` | `back:${CardBackId}`;
+export const tableItem = (id: TableSkinId): LookItemId => `table:${id}`;
+export const backItem = (id: CardBackId): LookItemId => `back:${id}`;
+
+/**
+ * How a look is unlocked (for a player who doesn't own it, see `LooksProgress.owned`):
  * - 'default': everyone has it (guests too);
- * - `{ games }`: after that many finished games (recorded games: practice games with bots don't count);
- * - 'paid': bought (no purchases yet);
- * - `{ season, friendGames }`: earned in its season by finishing that many games with at least
- *   one accepted friend at the table.
+ * - `{ games, released }`: after that many finished games (recorded games: practice games with bots
+ *   don't count), counted from when the account was made and, with `released`, from that day on;
+ * - 'paid': bought (no purchases yet: the store says "Coming soon");
+ * - `{ season, friendGames, released }`: earned in its season by finishing that many games with at
+ *   least one accepted friend at the table, counted from the same moment.
  * While the server's LOOKS_FREE is on (the closed test), every look is unlocked for every player
  * with an account, whatever its rule (`LooksProgress.allFree`).
+ *
+ * ADDING A LOOK that needs games: always set `released` to the day it goes live ('YYYY-MM-DD',
+ * midnight UTC). Without it, everyone who has played enough before has it the moment it comes out.
+ * Only the looks of the closed test have none (the testers own them, `CLOSED_TEST_LOOKS`; newer
+ * accounts start at zero anyway).
  */
-export type UnlockRule = 'default' | 'paid' | { games: number } | { season: Season; friendGames: number };
+export type UnlockRule =
+    | 'default'
+    | 'paid'
+    | { games: number; released?: string }
+    | { season: Season; friendGames: number; released?: string };
 
 /** What unlocks depend on, for one player. */
 export type LooksProgress = {
-    /** Finished (recorded) games the player was in. */
+    /** Finished (recorded) games the player was in since their account was made. */
     games: number;
-    /** Finished games with at least one accepted friend at the table. */
+    /** The same, with at least one accepted friend at the table. */
     friendGames: number;
+    /**
+     * The games that count for each look that needs them: fewer than `games` / `friendGames` when
+     * the look came out after the account was made (`released`). Missing from an older server
+     * (then `games` / `friendGames` count).
+     */
+    counts?: Partial<Record<LookItemId, number>>;
+    /** The looks that are the player's for good, whatever the rules (`user_items`). Missing from an older server. */
+    owned?: LookItemId[];
     /**
      * Every look is free for everyone (the server's LOOKS_FREE, the closed test); the rules count
      * again once it is off.
@@ -54,7 +80,8 @@ export const TABLE_SKIN_UNLOCKS: Record<TableSkinId, UnlockRule> = {
     garden: 'default',
     felt: { games: FIRST_RELEASE_GAMES },
     oilcloth: { games: FIRST_RELEASE_GAMES },
-    // Added after the first release: paid (the owner's rule), so free only while LOOKS_FREE is on.
+    // Added after the first release: paid (the owner's rule).
+    // A new look that needs games: { games: 25, released: '2027-02-01' } (see UnlockRule).
     oilclothFlowers: 'paid',
     pubWood: 'paid',
 };
@@ -66,6 +93,30 @@ export const CARD_BACK_UNLOCKS: Record<CardBackId, UnlockRule> = {
     charcoal: { games: FIRST_RELEASE_GAMES },
     hollandPub: { games: FIRST_RELEASE_GAMES },
 };
+
+/**
+ * The looks released during the closed test. Every account that existed when it ended owns them
+ * for good, the paid ones too (backend/src/closedTestLooks.js stores them). FROZEN: never add a
+ * look here, not even a new one; testers get later looks by the same rules as everyone.
+ */
+export const CLOSED_TEST_LOOKS: readonly LookItemId[] = [
+    'table:garden',
+    'table:felt',
+    'table:oilcloth',
+    'table:oilclothFlowers',
+    'table:pubWood',
+    'back:red',
+    'back:blue',
+    'back:green',
+    'back:charcoal',
+    'back:hollandPub',
+];
+
+/** Every look with its rule. */
+export const lookRules = (): { item: LookItemId; rule: UnlockRule }[] => [
+    ...TABLE_SKIN_IDS.map(id => ({ item: tableItem(id), rule: TABLE_SKIN_UNLOCKS[id] })),
+    ...CARD_BACK_IDS.map(id => ({ item: backItem(id), rule: CARD_BACK_UNLOCKS[id] })),
+];
 
 // `includes` on the plain array: an id like 'constructor' or 'toString' is not a look.
 export const isTableSkinId = (value: unknown): value is TableSkinId =>
@@ -81,38 +132,40 @@ export function inSeason(season: Season, date: Date = new Date()): boolean {
     return from <= to ? day >= from && day <= to : day >= from || day <= to;
 }
 
-/** Whether a look with `rule` is unlocked for a player with `progress`. */
-export function isUnlocked(rule: UnlockRule, progress: LooksProgress): boolean {
-    if (rule === 'default' || progress.allFree) return true;
+/** The games that count toward `item` (with the counted `rule`). */
+const countFor = (item: LookItemId, rule: Exclude<UnlockRule, string>, progress: LooksProgress): number =>
+    progress.counts?.[item] ?? ('games' in rule ? progress.games : progress.friendGames);
+
+/** Whether the look `item`, with `rule`, is unlocked for a player with `progress`: theirs already, or its rule is met. */
+export function isUnlocked(item: LookItemId, rule: UnlockRule, progress: LooksProgress): boolean {
+    if (rule === 'default' || progress.allFree || progress.owned?.includes(item)) return true;
     if (rule === 'paid') return false;
-    if ('games' in rule) return progress.games >= rule.games;
     // Seasonal: once earned it stays (the friend games still count after the season).
-    return progress.friendGames >= rule.friendGames;
+    return countFor(item, rule, progress) >= ('games' in rule ? rule.games : rule.friendGames);
 }
 
 /**
- * How far a player is toward a counted unlock (`{ done, needed }`, done capped at needed), or
- * null for rules without a count (default, paid).
+ * How far a player is toward the counted unlock of `item` (`{ done, needed }`, done capped at
+ * needed), or null for rules without a count (default, paid).
  */
-export function unlockProgress(rule: UnlockRule, progress: LooksProgress): { done: number; needed: number } | null {
+export function unlockProgress(item: LookItemId, rule: UnlockRule, progress: LooksProgress): { done: number; needed: number } | null {
     if (rule === 'default' || rule === 'paid') return null;
-    const [done, needed] = 'games' in rule ? [progress.games, rule.games] : [progress.friendGames, rule.friendGames];
-    return { done: Math.min(done, needed), needed };
+    const needed = 'games' in rule ? rule.games : rule.friendGames;
+    return { done: Math.min(countFor(item, rule, progress), needed), needed };
 }
 
 /** Every look `progress` unlocks. With no progress (guests, or unknown): the defaults only. */
 export function unlockedLooks(progress: LooksProgress | null): { tables: TableSkinId[]; backs: CardBackId[] } {
-    const none: LooksProgress = { games: 0, friendGames: 0, allFree: false };
-    const p = progress ?? none;
+    const open = (item: LookItemId, rule: UnlockRule) => (progress ? isUnlocked(item, rule, progress) : rule === 'default');
     return {
-        tables: TABLE_SKIN_IDS.filter(id => (progress ? isUnlocked(TABLE_SKIN_UNLOCKS[id], p) : TABLE_SKIN_UNLOCKS[id] === 'default')),
-        backs: CARD_BACK_IDS.filter(id => (progress ? isUnlocked(CARD_BACK_UNLOCKS[id], p) : CARD_BACK_UNLOCKS[id] === 'default')),
+        tables: TABLE_SKIN_IDS.filter(id => open(tableItem(id), TABLE_SKIN_UNLOCKS[id])),
+        backs: CARD_BACK_IDS.filter(id => open(backItem(id), CARD_BACK_UNLOCKS[id])),
     };
 }
 
 /**
  * `GET /api/users/me/looks` (and the answer to `PUT`): the player's chosen looks (null: the
- * default table / the room's back), what unlocks depend on, and what is unlocked. Guests get
+ * default table / the room's back, also when the saved one is locked for them), what unlocks depend on, and what is unlocked. Guests get
  * the defaults (`guest: true`, nothing chosen, no progress).
  */
 export type LooksState = LooksProgress & {

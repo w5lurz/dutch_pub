@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { unlockedLooks, type LooksState, type User } from '@dutch-pub/shared';
+import { CLOSED_TEST_LOOKS, TABLE_SKIN_UNLOCKS, unlockedLooks, type LooksProgress, type LooksState, type User } from '@dutch-pub/shared';
 
 import { api } from '@/lib/api';
 import { renderWithStore } from '@/test/renderWithStore';
@@ -23,6 +23,12 @@ const state = (games: number, chosen: Partial<LooksState> = {}, free = false): L
     const progress = { games, friendGames: 0, allFree: free };
     return { tableSkin: null, cardBack: null, ...progress, paidFree: free, unlocked: unlockedLooks(progress), ...chosen };
 };
+/** The answer of a server with LOOKS_FREE off that counts per look and knows what the player owns. */
+const launched = (progress: Partial<LooksProgress>, chosen: Partial<LooksState> = {}): LooksState => {
+    const all: LooksProgress = { games: 0, friendGames: 0, allFree: false, owned: [], counts: {}, ...progress };
+    return { tableSkin: null, cardBack: null, ...all, paidFree: false, unlocked: unlockedLooks(all), ...chosen };
+};
+const PAID_LOOKS = ['Oilcloth with flowers', 'Old pub table'];
 const GAME_LOOKS = ['Green felt', 'Kitchen oilcloth', 'Green lattice', 'Charcoal lattice', 'Holland Pub'];
 const answer = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
@@ -120,13 +126,74 @@ describe('LooksStore', () => {
         expect(screen.getByRole('radio', { name: 'Old pub table' }).props.accessibilityHint).toBe('Paid · Free during the test');
     });
 
-    it('a paid look is locked when looks are not free', async () => {
+    it('a new player: 0/10 on the game looks, the paid ones "Coming soon" and not choosable', async () => {
+        getLooksApi.mockResolvedValue(answer(launched({ counts: { 'table:felt': 0, 'table:oilcloth': 0, 'back:green': 0, 'back:charcoal': 0, 'back:hollandPub': 0 } })));
+        await show(anna);
+        await waitFor(() => expect(screen.getByText('Games finished: 0')).toBeTruthy());
+        for (const name of GAME_LOOKS) expect(screen.getByRole('radio', { name: `${name}, locked: Play 10 games to unlock · 0/10` })).toBeTruthy();
+        for (const name of PAID_LOOKS) {
+            const tile = screen.getByRole('radio', { name: `${name}, locked: Coming soon` });
+            expect(tile.props.accessibilityState).toMatchObject({ disabled: true });
+            expect(tile.props.accessibilityHint).toBeUndefined();
+            await fireEvent.press(tile);
+        }
+        expect(setLooksApi).not.toHaveBeenCalled();
+        expect(screen.queryByText(/Paid|Free during the test/)).toBeNull();
+        expect(screen.queryByText('Locked')).toBeNull();
+    });
+
+    it('a tester who owns every look: all open, no notes, also the paid ones', async () => {
+        getLooksApi.mockResolvedValue(answer(launched({ games: 3, owned: [...CLOSED_TEST_LOOKS], counts: { 'table:felt': 3 } }, { tableSkin: 'pubWood' })));
+        await show(anna);
+        await waitFor(() => expect(screen.getByRole('radio', { name: 'Old pub table, chosen' })).toBeTruthy());
+        for (const name of [...GAME_LOOKS, 'Oilcloth with flowers']) {
+            const tile = screen.getByRole('radio', { name });
+            expect(tile.props.accessibilityState).toMatchObject({ disabled: false });
+            expect(tile.props.accessibilityHint).toBeUndefined();
+        }
+        expect(screen.queryByText(/Paid|Free during the test|Coming soon|Locked|to unlock/)).toBeNull();
+        await fireEvent.press(screen.getByRole('radio', { name: 'Oilcloth with flowers' }));
+        expect(setLooksApi).toHaveBeenCalledWith({ tableSkin: 'oilclothFlowers' });
+    });
+
+    it('an owned look has no "free during the test" note while every look is free', async () => {
+        const all: LooksProgress = { games: 0, friendGames: 0, allFree: true, owned: ['table:pubWood', 'back:green'] };
+        getLooksApi.mockResolvedValue(answer({ tableSkin: null, cardBack: null, ...all, paidFree: true, unlocked: unlockedLooks(all) }));
+        await show(anna);
+        await waitFor(() => expect(screen.getByRole('radio', { name: 'Old pub table' })).toBeTruthy());
+        for (const name of ['Old pub table', 'Green lattice']) expect(screen.getByRole('radio', { name }).props.accessibilityHint).toBeUndefined();
+        expect(screen.getByRole('radio', { name: 'Oilcloth with flowers' }).props.accessibilityHint).toBe('Paid · Free during the test');
+        expect(screen.getByRole('radio', { name: 'Green felt' }).props.accessibilityHint).toBe('Free during the test');
+    });
+
+    it('a look that came out later shows its own count and says since when', async () => {
+        const before = TABLE_SKIN_UNLOCKS.felt;
+        TABLE_SKIN_UNLOCKS.felt = { games: 10, released: '2027-02-01' };
+        try {
+            getLooksApi.mockResolvedValue(answer(launched({ games: 40, counts: { 'table:felt': 4, 'table:oilcloth': 40 } })));
+            await show(anna);
+            await waitFor(() => expect(screen.getByText('Games finished: 40')).toBeTruthy());
+            expect(screen.getByRole('radio', { name: 'Green felt, locked: Play 10 games to unlock · 4/10 (since it came out)' })).toBeTruthy();
+            expect(screen.getByRole('radio', { name: 'Kitchen oilcloth' })).toBeTruthy();
+        } finally {
+            TABLE_SKIN_UNLOCKS.felt = before;
+        }
+    });
+
+    it('an older server with looks not free (no counts, nothing owned): all games count, paid looks are coming soon', async () => {
         getLooksApi.mockResolvedValue(answer(state(12)));
         await show(anna);
         await waitFor(() => expect(screen.getByText('Games finished: 12')).toBeTruthy());
-        expect(screen.getByRole('radio', { name: 'Oilcloth with flowers, locked: Locked' }).props.accessibilityHint).toBe('Paid');
-        expect(screen.getByRole('radio', { name: 'Old pub table, locked: Locked' }).props.accessibilityHint).toBe('Paid');
+        for (const name of PAID_LOOKS) expect(screen.getByRole('radio', { name: `${name}, locked: Coming soon` })).toBeTruthy();
         expect(screen.getByRole('radio', { name: 'Kitchen oilcloth' })).toBeTruthy();
+    });
+
+    it('while the server has not answered, a paid look is only "Locked" (it may be theirs)', async () => {
+        getLooksApi.mockRejectedValue(new Error('offline'));
+        await show(anna);
+        await waitFor(() => expect(getLooks().status).toBe('error'));
+        expect(screen.getByRole('radio', { name: 'Old pub table, locked: Locked' }).props.accessibilityHint).toBeUndefined();
+        expect(screen.queryByText('Coming soon')).toBeNull();
     });
 
     it('chooses an unlocked look: shown at once, saved on the account', async () => {
@@ -157,6 +224,7 @@ describe('LooksStore', () => {
         await waitFor(() => expect(screen.getByTestId('looks-guest')).toBeTruthy());
         expect(screen.getByText('Log in to collect looks: new ones unlock as you play.')).toBeTruthy();
         expect(screen.getByRole('radio', { name: 'Green felt, locked: Locked' }).props.accessibilityHint).toBeUndefined();
+        for (const name of PAID_LOOKS) expect(screen.getByRole('radio', { name: `${name}, locked: Coming soon` })).toBeTruthy();
         await fireEvent.press(screen.getByRole('radio', { name: 'Blue lattice' }));
         expect(setLooksApi).not.toHaveBeenCalled();
     });

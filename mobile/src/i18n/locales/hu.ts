@@ -245,6 +245,8 @@ export const hu: Translation = {
         gamesPlayed: 'Befejezett játszmák: {{games}}',
         paid: 'Fizetős',
         freeDuringTest: 'A teszt alatt ingyenes',
+        comingSoon: 'Hamarosan',
+        sinceRelease: '{{reason}} (a megjelenése óta)',
         guestNote: 'Jelentkezz be, hogy kinézeteket gyűjts: játék közben nyílnak meg az újak.',
         unsupported: 'Ezen a szerveren még nincsenek kinézetek.',
         offline: 'A szerver most nem érhető el: a legutóbbi kinézeteid maradnak.',

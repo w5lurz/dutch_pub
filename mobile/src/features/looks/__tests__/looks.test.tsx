@@ -50,6 +50,22 @@ describe('the looks on this device', () => {
         expect(getLooks()).toMatchObject({ tableSkin: 'felt', cardBack: 'green', status: 'error' });
     });
 
+    it('a choice that is locked now becomes the default, here and on the next start', async () => {
+        getSetting.mockImplementation(async (name: string) => ({ 'table-skin': 'pubWood', 'card-back': 'green' })[name] ?? null);
+        await initLooks();
+        expect(getLooks()).toMatchObject({ tableSkin: 'pubWood', cardBack: 'green' });
+        // An older server still sends the saved choice; a newer one sends null.
+        const locked = { ...progress, games: 2 };
+        for (const chosen of [{ tableSkin: 'pubWood', cardBack: 'green' }, { tableSkin: null, cardBack: null }]) {
+            setSetting.mockClear();
+            getLooksApi.mockResolvedValue(answer({ ...chosen, ...locked, unlocked: unlockedLooks(locked) }));
+            await loadLooks();
+            expect(getLooks()).toMatchObject({ tableSkin: 'garden', cardBack: null, status: 'ready' });
+            expect(setSetting).toHaveBeenCalledWith('table-skin', 'garden');
+            expect(setSetting).toHaveBeenCalledWith('card-back', '');
+        }
+    });
+
     it('an older server (404): the defaults', async () => {
         getSetting.mockImplementation(async (name: string) => (name === 'table-skin' ? 'felt' : null));
         await initLooks();

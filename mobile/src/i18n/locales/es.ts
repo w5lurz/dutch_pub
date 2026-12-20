@@ -246,6 +246,8 @@ export const es: Translation = {
         gamesPlayed: 'Partidas terminadas: {{games}}',
         paid: 'De pago',
         freeDuringTest: 'Gratis durante la prueba',
+        comingSoon: 'Próximamente',
+        sinceRelease: '{{reason}} (desde que salió)',
         guestNote: 'Inicia sesión para coleccionar estilos: se desbloquean nuevos mientras juegas.',
         unsupported: 'Este servidor aún no tiene estilos.',
         offline: 'No se puede conectar con el servidor: se mantienen tus últimos estilos.',

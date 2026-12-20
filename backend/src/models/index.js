@@ -14,6 +14,8 @@ import UserBlock from './user_block.model.js';
 import Report from './report.model.js';
 import Warning from './warning.model.js';
 import UserMute from './user_mute.model.js';
+import UserItem from './user_item.model.js';
+import OneTimeTask from './one_time_task.model.js';
 const { DB, PORT, USER, PASSWORD, HOST, SOCKET_PATH, dialect: _dialect, pool: _pool, reconnect } = dbConfig;
 
 const sequelize = new Sequelize(DB, USER, PASSWORD, {
@@ -55,5 +57,7 @@ db.user_block = UserBlock(sequelize, Sequelize);
 db.report = Report(sequelize, Sequelize);
 db.warning = Warning(sequelize, Sequelize);
 db.user_mute = UserMute(sequelize, Sequelize);
+db.user_item = UserItem(sequelize, Sequelize);
+db.one_time_task = OneTimeTask(sequelize, Sequelize);
 
 export default db;

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CARD_BACK_IDS, TABLE_SKIN_IDS } from '@dutch-pub/shared';
+import { CARD_BACK_IDS, CLOSED_TEST_LOOKS, TABLE_SKIN_IDS } from '@dutch-pub/shared';
 
 import { getMyLooks, setMyLooks } from '../../src/controllers/looks.controller.js';
-import { countGames, looksFree, parseLooksUpdate } from '../../src/looks.js';
+import { countGames, countProgress, getCardBackSafe, looksFree, parseLooksUpdate } from '../../src/looks.js';
 import db from '../../src/models/index.js';
 import { applyLooksChange, modifyRooms, roomPlayer, roomsList } from '../../src/rooms.js';
 
@@ -41,6 +41,59 @@ describe('countGames', () => {
         assert.deepEqual(countGames(games, 'anna', ['bob']), { games: 3, friendGames: 1 });
         assert.deepEqual(countGames(games, 'anna', ['cecil', 'dora']), { games: 3, friendGames: 1 }, 'two friends in one game: one game');
         assert.deepEqual(countGames(games, 'anna', ['anna']), { games: 3, friendGames: 0 }, 'not with yourself');
+    });
+});
+
+describe('countProgress: the games that count', () => {
+    const game = (date, players = 'anna,bob') => ({ players, game_date: date && new Date(date) });
+    const createdAt = new Date('2027-01-10T12:00:00Z');
+    const rules = [
+        { item: 'table:felt', rule: { games: 10 } },
+        { item: 'back:green', rule: { games: 5, released: '2027-02-01' } },
+        { item: 'back:charcoal', rule: { season: 'winter', friendGames: 3, released: '2027-02-01' } },
+        { item: 'table:pubWood', rule: 'paid' },
+        { item: 'table:garden', rule: 'default' },
+    ];
+
+    test('only those finished after the account was made (an earlier owner of the name had the others)', () => {
+        const games = [
+            game('2027-01-09T20:00:00Z'),
+            game('2027-01-10T12:00:00Z'), // the second the account was made: the earlier owner's
+            game('2027-01-10T12:00:01Z'),
+            game('2027-01-11T09:00:00Z', 'anna,cecil'),
+        ];
+        assert.deepEqual(countProgress(games, 'anna', ['bob'], { createdAt }, rules), {
+            games: 2,
+            friendGames: 1,
+            counts: { 'table:felt': 2, 'back:green': 0, 'back:charcoal': 0 },
+        });
+    });
+
+    test('a look released later counts from its release day (midnight UTC), each look on its own', () => {
+        const games = [
+            game('2027-01-20T20:00:00Z'),
+            game('2027-01-31T23:59:59Z'),
+            // The same moment in another time zone: still before the release.
+            game('2027-02-01T00:30:00+01:00'),
+            game('2027-02-01T00:00:01Z'),
+            game('2027-02-02T20:00:00Z', 'anna,cecil'),
+        ];
+        assert.deepEqual(countProgress(games, 'anna', ['bob'], { createdAt }, rules), {
+            games: 5,
+            friendGames: 4,
+            counts: { 'table:felt': 5, 'back:green': 2, 'back:charcoal': 1 },
+        });
+        // An account made after the release counts from its own start.
+        const later = { createdAt: new Date('2027-02-02T00:00:00Z') };
+        assert.deepEqual(countProgress(games, 'anna', ['bob'], later, rules).counts, { 'table:felt': 1, 'back:green': 1, 'back:charcoal': 0 });
+    });
+
+    test('games without a date (from before the server wrote it) count only for accounts from the closed test, never for a later look', () => {
+        const games = [game(null), game(undefined), game('2027-02-05T10:00:00Z')];
+        assert.deepEqual(countProgress(games, 'anna', [], { createdAt }, rules).counts, { 'table:felt': 1, 'back:green': 1, 'back:charcoal': 0 });
+        const tester = countProgress(games, 'anna', [], { createdAt, fromTest: true }, rules);
+        assert.equal(tester.games, 3);
+        assert.deepEqual(tester.counts, { 'table:felt': 3, 'back:green': 1, 'back:charcoal': 0 });
     });
 });
 
@@ -102,6 +155,13 @@ describe('parseLooksUpdate', () => {
         for (const tableSkin of ['oilclothFlowers', 'pubWood']) assert.equal(parseLooksUpdate({ tableSkin }, progress(500)).status, 403);
     });
 
+    test('a look the player owns is accepted whatever its rule; only that look', () => {
+        const tester = { ...progress(0), owned: ['table:pubWood', 'back:green'] };
+        assert.deepEqual(parseLooksUpdate({ tableSkin: 'pubWood', cardBack: 'green' }, tester), { update: { tableSkin: 'pubWood', cardBack: 'green' } });
+        assert.equal(parseLooksUpdate({ tableSkin: 'oilclothFlowers' }, tester).status, 403);
+        assert.equal(parseLooksUpdate({ cardBack: 'charcoal' }, tester).status, 403);
+    });
+
     test('while every look is free (the closed test), any look is accepted without games', () => {
         const rules = { tableSkin: { garden: 'default', felt: 'paid' }, cardBack: { red: 'default', green: { season: 'winter', friendGames: 3 } } };
         assert.deepEqual(parseLooksUpdate({ tableSkin: 'felt', cardBack: 'green' }, progress(0, 0, true), rules), { update: { tableSkin: 'felt', cardBack: 'green' } });
@@ -132,18 +192,23 @@ const fakeRes = () => {
     return res;
 };
 
+const CREATED = new Date('2027-01-10T12:00:00Z');
+const AFTER = new Date('2027-01-11T12:00:00Z');
+
 /**
- * The database as the looks endpoints use it: anna (id 1) with `games` played games (a game with
- * her friend bob among them when `withFriend`), her saved profile, and what was saved.
+ * The database as the looks endpoints use it: anna (id 1, made on CREATED) with `games` played
+ * games since then (a game with her friend bob among them when `withFriend`), `older` ones under her
+ * name from before her account and `undated` ones, the looks she owns (`items`), her saved profile,
+ * and what was saved.
  */
-const fakeDb = ({ games = 0, withFriend = false, profile = null } = {}) => {
+const fakeDb = ({ games = 0, withFriend = false, older = 0, undated = 0, items = [], profile = null } = {}) => {
     const saved = [];
-    const played = [
-        ...Array.from({ length: games }, (_, i) => ({ players: withFriend && i === 0 ? 'anna,bob' : `anna,stranger${i}` })),
-        { players: 'bob,cecil' },
-    ];
-    mock.method(db.user, 'findByPk', async id => (id === 1 ? { id: 1, username: 'anna' } : null));
+    const rows = (count, game_date) => Array.from({ length: count }, (_, i) => ({ players: `anna,stranger${i}`, game_date }));
+    const played = [...rows(games, AFTER), ...rows(older, new Date('2026-12-30T12:00:00Z')), ...rows(undated, null), { players: 'bob,cecil', game_date: AFTER }];
+    if (withFriend) played[0].players = 'anna,bob';
+    mock.method(db.user, 'findByPk', async id => (id === 1 ? { id: 1, username: 'anna', createdAt: CREATED } : null));
     mock.method(db.played_game, 'findAll', async () => played);
+    mock.method(db.user_item, 'findAll', async ({ where }) => (where.user_id === 1 ? items.map(item => ({ item, source: 'closed-test' })) : []));
     mock.method(db.friendship, 'findAll', async () => [{ user_id: 2, friend_id: 1 }]);
     mock.method(db.user, 'findAll', async () => [{ username: 'bob' }]);
     let row = profile;
@@ -176,7 +241,7 @@ describe('GET /api/users/me/looks', () => {
                 paidFree: free,
                 unlocked: { tables: ['garden'], backs: ['red', 'blue'] },
                 guest: true,
-            });
+        });
         });
     }
 
@@ -202,6 +267,48 @@ describe('GET /api/users/me/looks', () => {
         assert.deepEqual(res.body.unlocked, { tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
         assert.equal(res.body.tableSkin, 'felt');
         assert.equal(res.body.cardBack, null);
+    });
+
+    test('switched off, a new player starts from zero, whatever an earlier owner of the name played', async () => {
+        setSwitches({ LOOKS_FREE: '0' });
+        fakeDb({ games: 0, older: 12, undated: 12 });
+        const res = fakeRes();
+        await getMyLooks({ auth: {}, userId: 1 }, res);
+        assert.equal(res.body.games, 0);
+        assert.deepEqual(res.body.counts, { 'table:felt': 0, 'table:oilcloth': 0, 'back:green': 0, 'back:charcoal': 0, 'back:hollandPub': 0 });
+        assert.deepEqual(res.body.owned, []);
+        assert.deepEqual(res.body.unlocked, { tables: ['garden'], backs: ['red', 'blue'] });
+    });
+
+    test('switched off, a tester keeps every look of the test and the choice, and the games without a date', async () => {
+        setSwitches({ LOOKS_FREE: '0' });
+        fakeDb({ games: 1, undated: 2, items: [...CLOSED_TEST_LOOKS], profile: { table_skin: 'pubWood', card_back: 'hollandPub' } });
+        const res = fakeRes();
+        await getMyLooks({ auth: {}, userId: 1 }, res);
+        assert.equal(res.body.allFree, false);
+        assert.equal(res.body.games, 3);
+        assert.deepEqual(res.body.owned, [...CLOSED_TEST_LOOKS]);
+        assert.deepEqual(res.body.unlocked, { tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
+        assert.equal(res.body.tableSkin, 'pubWood');
+        assert.equal(res.body.cardBack, 'hollandPub');
+    });
+
+    test('a saved choice that is locked now is the default, without an error', async () => {
+        const profile = { table_skin: 'pubWood', card_back: 'green' };
+        setSwitches({ LOOKS_FREE: '0' });
+        fakeDb({ games: 2, profile });
+        const res = fakeRes();
+        await getMyLooks({ auth: {}, userId: 1 }, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.tableSkin, null);
+        assert.equal(res.body.cardBack, null);
+        mock.restoreAll();
+        // Everything free again: the choice is still there.
+        setSwitches({ LOOKS_FREE: '1' });
+        fakeDb({ games: 2, profile });
+        await getMyLooks({ auth: {}, userId: 1 }, res);
+        assert.equal(res.body.tableSkin, 'pubWood');
+        assert.equal(res.body.cardBack, 'green');
     });
 
     for (const env of [{}, { LOOKS_FREE: '1' }, { PAID_LOOKS_FREE: '1' }]) {
@@ -267,6 +374,23 @@ describe('PUT /api/users/me/looks', () => {
         assert.equal(roomsList[1].players[0].cardBack, null, 'a table skin is for your own screen only');
     });
 
+    test('a paid look: refused for a new player, saved for a tester who owns it', async () => {
+        const { saved } = fakeDb({ games: 50 });
+        const refused = fakeRes();
+        await setMyLooks({ auth: {}, userId: 1, body: { tableSkin: 'pubWood' } }, refused);
+        assert.equal(refused.statusCode, 403);
+        assert.equal(refused.body.message, 'This look is locked.');
+        assert.deepEqual(saved, []);
+        mock.restoreAll();
+
+        const tester = fakeDb({ games: 0, items: ['table:pubWood'] });
+        const res = fakeRes();
+        await setMyLooks({ auth: {}, userId: 1, body: { tableSkin: 'pubWood' } }, res);
+        assert.equal(res.statusCode, 200);
+        assert.deepEqual(tester.saved, [{ user_id: 1, table_skin: 'pubWood' }]);
+        assert.equal(res.body.tableSkin, 'pubWood');
+    });
+
     test('a new card back reaches the room at once', async () => {
         fakeDb({ games: 10 });
         const res = fakeRes();
@@ -291,6 +415,40 @@ describe('PUT /api/users/me/looks', () => {
             { user_id: 1, card_back: 'hollandPub' },
             { user_id: 1, table_skin: 'pubWood' },
         ]);
+    });
+});
+
+describe('getCardBackSafe (the card back a connecting player brings to the rooms)', () => {
+    const anna = { id: 1, username: 'anna', createdAt: CREATED };
+    afterEach(() => {
+        mock.restoreAll();
+        restoreSwitches();
+    });
+
+    test('a locked back is left out; an owned, earned or default one stays', async () => {
+        setSwitches({ LOOKS_FREE: '0' });
+        for (const [setup, expected] of [
+            [{ games: 2, profile: { card_back: 'green' } }, null],
+            [{ games: 10, profile: { card_back: 'green' } }, 'green'],
+            [{ items: ['back:green'], profile: { card_back: 'green' } }, 'green'],
+            [{ profile: { card_back: 'blue' } }, 'blue'],
+            [{ profile: null }, null],
+        ]) {
+            fakeDb(setup);
+            assert.equal(await getCardBackSafe(anna), expected, JSON.stringify(setup));
+            mock.restoreAll();
+        }
+        setSwitches({ LOOKS_FREE: '1' });
+        fakeDb({ profile: { card_back: 'green' } });
+        assert.equal(await getCardBackSafe(anna), 'green');
+    });
+
+    test('a failing database never blocks connecting', async () => {
+        setSwitches({ LOOKS_FREE: '0' });
+        fakeDb({ profile: { card_back: 'green' } });
+        mock.method(db.user_item, 'findAll', async () => Promise.reject(new Error('down')));
+        mock.method(console, 'log', () => {});
+        assert.equal(await getCardBackSafe(anna), null);
     });
 });
 

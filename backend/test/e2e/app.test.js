@@ -666,6 +666,7 @@ describe('socket game flow', () => {
             if (!row) await new Promise(resolve => setTimeout(resolve, 100));
         }
         assert.ok(row, 'played_games row written');
+        assert.ok(Math.abs(Date.now() - new Date(row.game_date)) < 60000, 'with the time it ended');
 
         const res = await request('/api/games/leaderboard');
         assert.equal(res.status, 200);
@@ -1830,10 +1831,13 @@ describe('account deletion', () => {
     const friend = `e2e_friend_${stamp}`;
     const { Op } = db.Sequelize;
     let token = '';
+    let doomedId;
 
     before(async () => {
         await request('/api/auth/signup', { method: 'POST', body: { ...doomed, ageConfirmed: true } });
         token = (await (await request('/api/auth/login', { method: 'POST', body: doomed })).json()).token;
+        doomedId = (await db.user.findOne({ where: { username: doomed.username }, attributes: ['id'], raw: true })).id;
+        await db.user_item.create({ user_id: doomedId, item: 'table:pubWood', source: 'closed-test' });
         await db.played_game.bulkCreate([
             { winner: doomed.username, players: `${doomed.username},${friend}` },
             { winner: friend, players: `${friend},${doomed.username}` },
@@ -1842,6 +1846,7 @@ describe('account deletion', () => {
 
     after(async () => {
         await db.played_game.destroy({ where: { players: { [Op.like]: `%${friend}%` } } });
+        if (doomedId) await db.user_item.destroy({ where: { user_id: doomedId } });
         await db.user.destroy({ where: { username: [doomed.username, web.username] } });
     });
 
@@ -1875,6 +1880,7 @@ describe('account deletion', () => {
 
     test('the account is gone; the other players keep their games, without the name', async () => {
         assert.equal((await request('/api/auth/login', { method: 'POST', body: doomed })).status, 401);
+        assert.equal(await db.user_item.count({ where: { user_id: doomedId } }), 0, 'its looks too');
         const games = await db.played_game.findAll({ where: { players: { [Op.like]: `%${friend}%` } }, raw: true });
         assert.deepEqual(games.map(game => [game.winner, game.players]).sort(), [
             ['[deleted]', `[deleted],${friend}`],

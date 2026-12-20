@@ -37,12 +37,12 @@ export const socketAuth = io => {
                 ]);
                 socket.data.user = { id: decoded.id, username: decoded.username, isGuest: true, avatar: null, cardBack: null };
             } else {
-                const user = await User.findByPk(decoded.id, { attributes: ['id', 'username', 'banned_at', 'suspended_until'] });
+                const user = await User.findByPk(decoded.id, { attributes: ['id', 'username', 'banned_at', 'suspended_until', 'createdAt'] });
                 // A suspended account (moderation.js) is logged out: its refresh is refused too.
                 if (!user || suspensionOf(user)) return next(new Error('unauthorized'));
                 // The chosen avatar and card back go into the room player lists (kept current by
                 // applyAvatarChange / applyLooksChange).
-                const [avatar, cardBack] = await Promise.all([getAvatarSafe(user.id), getCardBackSafe(user.id)]);
+                const [avatar, cardBack] = await Promise.all([getAvatarSafe(user.id), getCardBackSafe(user)]);
                 socket.data.user = { id: user.id, username: user.username, isGuest: false, avatar, cardBack };
             }
             next();

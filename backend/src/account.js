@@ -30,7 +30,7 @@ export const withoutPlayer = (players, username) =>
         .join(',');
 
 /**
- * Deletes user `user` (a `users` row) after checking `password`: their profile, sign-in,
+ * Deletes user `user` (a `users` row) after checking `password`: their profile, looks, sign-in,
  * friends, blocks, chat messages and push tokens; their name in the played games becomes `DELETED_PLAYER`. Refused while they are
  * in a room (a running game can't be left; a lobby room first). Their connected sockets are
  * disconnected (`io`), so they go on anonymously. Its Google sign-in (`google_id`) goes with the row.
@@ -67,6 +67,7 @@ export const deleteAccount = async (user, password, io, { confirmedByGoogle = fa
         await db.refresh_token.destroy({ where: { user_id: user.id }, transaction });
         await db.password_reset.destroy({ where: { user_id: user.id }, transaction });
         await db.user_profile.destroy({ where: { user_id: user.id }, transaction });
+        await db.user_item.destroy({ where: { user_id: user.id }, transaction });
         await db.friendship.destroy({ where: { [Op.or]: [{ user_id: user.id }, { friend_id: user.id }] }, transaction });
         await db.user_block.destroy({ where: { [Op.or]: [{ user_id: user.id }, { blocked_id: user.id }] }, transaction });
         await db.direct_message.destroy({ where: { [Op.or]: [{ from_id: user.id }, { to_id: user.id }] }, transaction });

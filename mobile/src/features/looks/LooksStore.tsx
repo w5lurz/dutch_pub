@@ -3,11 +3,14 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
+    backItem,
     CARD_BACK_UNLOCKS,
     inSeason,
     isUnlocked,
     TABLE_SKIN_UNLOCKS,
+    tableItem,
     unlockProgress,
+    type LookItemId,
     type LooksState,
     type LooksUpdate,
     type UnlockRule,
@@ -34,40 +37,46 @@ type Access = {
     unlocked: boolean;
     /** Why it is locked, in words (with the progress toward it). */
     reason?: string;
-    paid?: { free: boolean };
-    /** A look that needs games, free now only because every look is (the closed test). */
+    /** A paid look that is free now, only because every look is (the closed test). */
+    paidFree?: boolean;
+    /** The same for a look that needs games. */
     testFree?: boolean;
 };
 
-/** What the store says about a look with `rule` for this viewer. */
+/** What the store says about the look `item` with `rule` for this viewer. */
 function useAccess(viewer: LooksViewer, state: LooksState | null) {
     const { t } = useTranslation();
-    return (rule: UnlockRule, unlocked: boolean): Access => {
+    return (item: LookItemId, rule: UnlockRule, unlocked: boolean): Access => {
         if (rule === 'default') return { shown: true, unlocked: true };
         // An older server has no looks: only the defaults, nothing about unlocking.
         if (viewer === 'unsupported') return { shown: false, unlocked: false };
-        const paid = rule === 'paid' ? { free: !!state?.paidFree } : undefined;
+        // The player's for good: a normal look, whatever its rule, also out of its season.
+        if (viewer === 'account' && unlocked && state?.owned?.includes(item)) return { shown: true, unlocked: true };
+        const paidFree = rule === 'paid' && !!state?.paidFree;
         // `allFree` is missing from a server older than the switch (then only paid looks can be free).
         // A look already earned by its own rule is the player's for good: no "free during the test" on it.
-        const testFree = !paid && state?.allFree === true && !isUnlocked(rule, { ...state, allFree: false });
+        const testFree = rule !== 'paid' && state?.allFree === true && !isUnlocked(item, rule, { ...state, allFree: false });
         const seasonal = typeof rule === 'object' && 'season' in rule;
+        // Nothing is for sale yet. Only once the server has answered: before that, the look may be theirs.
+        const lockedText = rule === 'paid' && state && !paidFree ? t('looks.comingSoon') : t('looks.locked');
         if (viewer !== 'account' || !state) {
-            return { shown: !seasonal || inSeason(rule.season), unlocked: false, reason: t('looks.locked'), paid, testFree };
+            return { shown: !seasonal || inSeason(rule.season), unlocked: false, reason: lockedText, paidFree, testFree };
         }
-        if (unlocked) return { shown: true, unlocked: true, paid, testFree };
+        if (unlocked) return { shown: true, unlocked: true, paidFree, testFree };
         if (seasonal && !inSeason(rule.season)) return { shown: false, unlocked: false };
-        const progress = unlockProgress(rule, state);
-        if (!progress) return { shown: true, unlocked: false, reason: t('looks.locked'), paid };
-        const key = typeof rule === 'object' && 'games' in rule ? 'looks.unlockGames' : 'looks.unlockFriendGames';
-        return { shown: true, unlocked: false, reason: t(key, { count: progress.needed, done: progress.done }), paid };
+        const progress = unlockProgress(item, rule, state);
+        if (rule === 'paid' || !progress) return { shown: true, unlocked: false, reason: lockedText };
+        const reason = t('games' in rule ? 'looks.unlockGames' : 'looks.unlockFriendGames', { count: progress.needed, done: progress.done });
+        // A newer look counts from its release: fewer games than "Games finished" says, so tell why.
+        return { shown: true, unlocked: false, reason: rule.released ? t('looks.sinceRelease', { reason }) : reason };
     };
 }
 
 /**
  * The looks store: the table skins and card backs (both only for the player's own screen: the back
  * on every card at the table, `useTableCardBack`), each with a preview, the current choice, and the locked ones with
- * their progress ("Play 10 games to unlock · 3/10"). A tap on an unlocked look chooses it (saved on
- * the account). Guests see the looks and a note to log in; an older server shows the defaults only.
+ * their progress ("Play 10 games to unlock · 3/10") or, for the paid ones, "Coming soon". A tap on
+ * an unlocked look chooses it (saved on the account). Guests see the looks and a note to log in; an older server shows the defaults only.
  * `preview` (the dev preview, /dev/looks): a made-up viewer and server answer; choices are only shown.
  */
 export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state: LooksState | null } }) {
@@ -124,6 +133,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                 </View>
             ) : null}
 
+            {/* Games since the account was made (the server's count), as the progress on the tiles. */}
             {viewer === 'account' && looks.state ? (
                 <Text className="text-sm font-semibold text-gray-700" testID="looks-games">
                     {t('looks.gamesPlayed', { games: looks.state.games })}
@@ -137,7 +147,11 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                 <Text className="text-sm text-gray-600">{t('looks.tablesHint')}</Text>
                 <View className="flex-row flex-wrap gap-3" accessibilityRole="radiogroup" accessibilityLabel={t('looks.tablesTitle')}>
                     {TABLE_SKIN_LIST.map(skin => {
-                        const { shown, unlocked: open, reason, paid, testFree } = access(TABLE_SKIN_UNLOCKS[skin.id], unlocked.tables.includes(skin.id));
+                        const { shown, unlocked: open, reason, paidFree, testFree } = access(
+                            tableItem(skin.id),
+                            TABLE_SKIN_UNLOCKS[skin.id],
+                            unlocked.tables.includes(skin.id),
+                        );
                         if (!shown) return null;
                         const name = t(skin.nameKey);
                         const chosen = looks.tableSkin === skin.id;
@@ -148,7 +162,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                                 preview={<TablePreview skin={skin} name={user?.username ?? t('app.name')} back={looks.cardBack} />}
                                 chosen={chosen}
                                 locked={open ? undefined : reason}
-                                paid={paid}
+                                paidFree={paidFree}
                                 testFree={testFree}
                                 disabled={!canChoose || chosen}
                                 onPress={() => choose({ tableSkin: skin.id })}
@@ -175,7 +189,11 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                         testID="look-back-room"
                     />
                     {CARD_BACK_LIST.map(back => {
-                        const { shown, unlocked: open, reason, paid, testFree } = access(CARD_BACK_UNLOCKS[back.id], unlocked.backs.includes(back.id));
+                        const { shown, unlocked: open, reason, paidFree, testFree } = access(
+                            backItem(back.id),
+                            CARD_BACK_UNLOCKS[back.id],
+                            unlocked.backs.includes(back.id),
+                        );
                         if (!shown) return null;
                         const chosen = looks.cardBack === back.id;
                         return (
@@ -185,7 +203,7 @@ export function LooksStore({ preview }: { preview?: { viewer: LooksViewer; state
                                 preview={<BackPreview back={back.id} />}
                                 chosen={chosen}
                                 locked={open ? undefined : reason}
-                                paid={paid}
+                                paidFree={paidFree}
                                 testFree={testFree}
                                 disabled={!canChoose || chosen}
                                 onPress={() => choose({ cardBack: back.id })}

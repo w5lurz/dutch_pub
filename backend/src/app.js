@@ -6,6 +6,7 @@ import { Server } from 'socket.io';
 
 import db from './models/index.js';
 import { addMissingColumns } from './models/upgrade.js';
+import { grantClosedTestLooks } from './closedTestLooks.js';
 import { serverError } from './utils/utils.js';
 import usersRouters from './routes/user.routes.js';
 import authRouters from './routes/auth.routes.js';
@@ -42,7 +43,11 @@ const port = process.env.PORT || 3030;
 const server = http.Server(app);
 
 // Creates missing tables (refresh_tokens, game_snapshots, ...); awaited below before listening.
-const synced = db.sequelize.sync().then(() => addMissingColumns(db.sequelize));
+// Then, once, when the closed test is over (LOOKS_FREE off): the testers keep its looks.
+const synced = db.sequelize
+    .sync()
+    .then(() => addMissingColumns(db.sequelize))
+    .then(grantClosedTestLooks);
 
 // The only client is the mobile app. Native apps send no Origin header, so CORS doesn't
 // apply to them; CORS_ORIGIN (comma-separated) is only needed to run the Expo app in a

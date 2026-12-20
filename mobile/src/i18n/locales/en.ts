@@ -247,6 +247,8 @@ export const en = {
         gamesPlayed: 'Games finished: {{games}}',
         paid: 'Paid',
         freeDuringTest: 'Free during the test',
+        comingSoon: 'Coming soon',
+        sinceRelease: '{{reason}} (since it came out)',
         guestNote: 'Log in to collect looks: new ones unlock as you play.',
         unsupported: 'Looks are not available on this server yet.',
         offline: "Can't reach the server right now: your last looks stay.",

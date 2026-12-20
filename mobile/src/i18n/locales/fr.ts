@@ -245,6 +245,8 @@ export const fr: Translation = {
         gamesPlayed: 'Parties terminées : {{games}}',
         paid: 'Payant',
         freeDuringTest: 'Gratuit pendant le test',
+        comingSoon: 'Bientôt disponible',
+        sinceRelease: '{{reason}} (depuis sa sortie)',
         guestNote: 'Connecte-toi pour collectionner des styles : de nouveaux se débloquent en jouant.',
         unsupported: 'Ce serveur n’a pas encore de styles.',
         offline: 'Le serveur est injoignable pour l’instant : tes derniers styles restent.',

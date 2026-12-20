@@ -64,10 +64,14 @@ export async function initLooks(): Promise<void> {
     publish({ tableSkin: isTableSkinId(table) ? table : DEFAULT_TABLE_SKIN, cardBack: isCardBackId(back) ? back : null });
 }
 
-/** The server's looks (`GET` / `PUT /api/users/me/looks`): shown and remembered. */
+/**
+ * The server's looks (`GET` / `PUT /api/users/me/looks`): shown and remembered. A choice that is
+ * locked now (an older server still sends it) is the default.
+ */
 export function applyLooksState(state: LooksState): void {
-    const tableSkin = isTableSkinId(state.tableSkin) ? state.tableSkin : DEFAULT_TABLE_SKIN;
-    const cardBack = isCardBackId(state.cardBack) ? state.cardBack : null;
+    const { tables, backs } = unlockedOf(state);
+    const tableSkin = isTableSkinId(state.tableSkin) && tables.includes(state.tableSkin) ? state.tableSkin : DEFAULT_TABLE_SKIN;
+    const cardBack = isCardBackId(state.cardBack) && backs.includes(state.cardBack) ? state.cardBack : null;
     publish({ state, tableSkin, cardBack, status: 'ready' });
     remember(tableSkin, cardBack);
 }

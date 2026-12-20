@@ -244,6 +244,8 @@ export const zh: Translation = {
         gamesPlayed: '已完成对局：{{games}}',
         paid: '付费',
         freeDuringTest: '测试期间免费',
+        comingSoon: '即将推出',
+        sinceRelease: '{{reason}}（自推出起）',
         guestNote: '登录即可收集外观：边玩边解锁新外观。',
         unsupported: '此服务器尚不支持外观。',
         offline: '暂时无法连接服务器：保留你上次的外观。',
