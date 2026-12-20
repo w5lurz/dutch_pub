@@ -143,7 +143,7 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         tones: ['#1e0a0c', '#381e21', '#161413', '#4e4442', '#163d24', '#2f7a4c'],
     },
     // Pale red-and-white gingham oilcloth on a kitchen table in the garden table's shape, plain so
-    // the cards stand out, on a Delft-style tiled kitchen floor (scripts/generate-looks.mjs).
+    // the cards stand out, on muted blue-grey kitchen tiles (scripts/generate-looks.mjs).
     oilcloth: {
         id: 'oilcloth',
         nameKey: 'looks.tables.oilcloth',
@@ -154,12 +154,12 @@ export const TABLE_SKINS: Record<TableSkinId, TableSkin> = {
         },
         modes: OILCLOTH_MODES,
         decor: { visitors: false, cans: true, ashtray: true },
-        // The Delft tiles (darkest, lightest; sampled from its JPGs), the darker (double red)
+        // The grey kitchen tiles (darkest, lightest; sampled from its JPGs), the darker (double red)
         // squares, the light red bands, the white squares (gloss and grain included: the shaded
         // corner's darkest, the lit corner's lightest).
-        tones: ['#454954', '#9c968a', '#c98682', '#eec2bf', '#fff9f2'],
+        tones: ['#15191c', '#53585b', '#c98682', '#eec2bf', '#fff9f2'],
     },
-    // The same oilcloth and Delft floor with small white flowers on every other darker square
+    // The same oilcloth with small white flowers on every other darker square, on a Delft-style tiled floor
     // (scripts/generate-looks.mjs).
     oilclothFlowers: {
         id: 'oilclothFlowers',

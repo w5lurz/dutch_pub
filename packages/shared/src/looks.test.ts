@@ -68,9 +68,9 @@ describe('looks', () => {
     it('lists unlocked looks; without progress only the defaults', () => {
         expect(unlockedLooks(null)).toEqual({ tables: ['garden'], backs: ['red', 'blue'] });
         expect(unlockedLooks(progress(3))).toEqual({ tables: ['garden'], backs: ['red', 'blue'] });
-        // 10 games: the first release; the paid looks only while everything is free.
-        expect(unlockedLooks(progress(10))).toEqual({ tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
-        expect(unlockedLooks(progress(500, 50))).toEqual({ tables: ['garden', 'felt', 'oilcloth'], backs: [...CARD_BACK_IDS] });
+        // 10 games: the kitchen oilcloth and the Holland Pub back; the paid looks only while everything is free.
+        expect(unlockedLooks(progress(10))).toEqual({ tables: ['garden', 'oilcloth'], backs: ['red', 'blue', 'hollandPub'] });
+        expect(unlockedLooks(progress(500, 50))).toEqual({ tables: ['garden', 'oilcloth'], backs: ['red', 'blue', 'hollandPub'] });
         // All free (the closed test): everything, also with no games at all.
         expect(unlockedLooks(progress(0, 0, true))).toEqual({ tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
         expect(unlockedLooks(progress(10, 0, true))).toEqual({ tables: [...TABLE_SKIN_IDS], backs: [...CARD_BACK_IDS] });
@@ -136,11 +136,9 @@ describe('looks', () => {
         }
     });
 
-    it('flags every look after the first release as paid', () => {
-        const firstRelease = ['garden', 'felt', 'oilcloth'];
-        for (const id of TABLE_SKIN_IDS.filter(id => !firstRelease.includes(id))) expect(TABLE_SKIN_UNLOCKS[id]).toBe('paid');
-        expect(TABLE_SKIN_UNLOCKS.oilclothFlowers).toBe('paid');
-        expect(TABLE_SKIN_UNLOCKS.pubWood).toBe('paid');
+    it('earns only the kitchen oilcloth and the Holland Pub back by playing; the rest is default or paid', () => {
+        expect(TABLE_SKIN_UNLOCKS).toEqual({ garden: 'default', felt: 'paid', oilcloth: { games: 10 }, oilclothFlowers: 'paid', pubWood: 'paid' });
+        expect(CARD_BACK_UNLOCKS).toEqual({ red: 'default', blue: 'default', green: 'paid', charcoal: 'paid', hollandPub: { games: 10 } });
         // Ids are saved in user_profiles.table_skin (VARCHAR(32)).
         for (const id of TABLE_SKIN_IDS) expect(id.length).toBeLessThanOrEqual(32);
     });

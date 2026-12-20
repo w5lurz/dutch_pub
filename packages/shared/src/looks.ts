@@ -73,14 +73,15 @@ export type LooksProgress = {
     allFree: boolean;
 };
 
-/** Games to play before the first release's looks unlock. */
+/** Games to play before the first release's earned looks (the kitchen oilcloth, the Holland Pub back) unlock. */
 export const FIRST_RELEASE_GAMES = 10;
 
+// The public release (the owner's rule): one table and one back are earned by playing; every
+// other look that isn't a default is paid.
 export const TABLE_SKIN_UNLOCKS: Record<TableSkinId, UnlockRule> = {
     garden: 'default',
-    felt: { games: FIRST_RELEASE_GAMES },
+    felt: 'paid',
     oilcloth: { games: FIRST_RELEASE_GAMES },
-    // Added after the first release: paid (the owner's rule).
     // A new look that needs games: { games: 25, released: '2027-02-01' } (see UnlockRule).
     oilclothFlowers: 'paid',
     pubWood: 'paid',
@@ -89,8 +90,8 @@ export const TABLE_SKIN_UNLOCKS: Record<TableSkinId, UnlockRule> = {
 export const CARD_BACK_UNLOCKS: Record<CardBackId, UnlockRule> = {
     red: 'default',
     blue: 'default',
-    green: { games: FIRST_RELEASE_GAMES },
-    charcoal: { games: FIRST_RELEASE_GAMES },
+    green: 'paid',
+    charcoal: 'paid',
     hollandPub: { games: FIRST_RELEASE_GAMES },
 };
 
