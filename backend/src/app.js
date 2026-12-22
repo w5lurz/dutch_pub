@@ -120,6 +120,9 @@ const io = new Server(server, {
         skipMiddlewares: true,
     },
 });
+// Each module below adds its own `connection` handler once at startup (11 now), over Node's
+// default warning limit of 10. Not a leak; the limit keeps some room so a real one still warns.
+io.sockets.setMaxListeners(20);
 
 // Outdated apps are refused first ("update required"); see appVersion.js.
 socketAppVersion(io);
