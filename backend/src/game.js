@@ -1,4 +1,4 @@
-import { canLayCard, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings } from '@dutch-pub/shared';
+import { canLayCard, checkFaceUpPick, DECK_VALUES, deckCard, defaultFaceUpPick, hasAnyPlayableCard, isCallNext, isReverse, normalizeRoomSettings, takesFaceUp } from '@dutch-pub/shared';
 import { emptySocketRoom, games, modifyRooms, roomById, roomsList } from './rooms.js';
 import { modifyRoomMessages, roomMessages } from './chat.js';
 import { identityError } from './socketAuth.js';
@@ -15,6 +15,12 @@ const BLIND_REVEAL_MS = Number(process.env.BLIND_REVEAL_MS ?? 3000);
 const TURN_SECOND_MS = Number(process.env.TURN_SECOND_MS ?? 1000);
 /** How long everyone sees who picked up the pile before the next turn starts (env for tests; 0 = no pause). */
 const PICK_UP_PAUSE_MS = Number(process.env.PICK_UP_PAUSE_MS ?? 5000);
+/**
+ * At a table without a turn timer: how long the player of an Ace turned up from a face-down card
+ * has to choose whom it calls (`game.callPick`), then the next player is called (env for tests).
+ * Apps from before that choice can't make it, and must not hold up the table for ever.
+ */
+const ACE_PICK_MS = Number(process.env.ACE_PICK_MS ?? 30000);
 
 /** The running turn clock of each game (cleared when the turn changes, the game ends or is stopped). */
 const turnClocks = new WeakMap();
@@ -66,10 +72,12 @@ export const watchAwayPlayers = (io, roomId, game) => {
     const absent = username => !isBot(room, username) && !isConnected(io, username);
     // Nobody at the table (everyone's app gone, no bots): no skipping round and round.
     if (Object.keys(game.players).every(absent)) return;
-    const watched =
+    // Someone alone with bots is waited for, as without a timer (`timerAppliesTo`).
+    const watched = (
         game.phase === 'swap'
             ? Object.keys(game.players).filter(username => !game.players[username].ready && absent(username))
-            : [activeName(game)].filter(username => username && absent(username));
+            : [activeName(game)].filter(username => username && absent(username))
+    ).filter(username => timerAppliesTo(room, game, username));
     const timers = new Map();
     for (const username of watched) {
         timers.set(
@@ -82,6 +90,11 @@ export const watchAwayPlayers = (io, roomId, game) => {
                     if (markReady(game, username)) startTurnClock(io, roomId, game);
                 } else {
                     if (activeName(game) !== username) return;
+                    // Their face-down Ace still calls someone: the next player, as nobody chose.
+                    if (game.callPick === username) {
+                        performCall(io, roomId, username);
+                        return;
+                    }
                     // Nothing of theirs fits: they pick up the pile (as the app would do for them).
                     if (mustPickUp(game, username)) {
                         performDraw(io, roomId, username);
@@ -97,6 +110,18 @@ export const watchAwayPlayers = (io, roomId, game) => {
     }
     if (timers.size > 0) awayTimers.set(game, timers);
 };
+
+/**
+ * Whether time limits apply to `username` in `game` of room `room`: the turn timer, the swap
+ * phase's clock, a face-down Ace's choice (`ACE_PICK_MS`) and skipping them while away. Always
+ * for a bot; for a person only while another person plays in the game too. Someone alone with
+ * bots (a practice table) is never hurried: the bots wait for them and keep their own pace
+ * (testers, 2026-12-12: the bots played on without them). Asked each time a clock starts. The
+ * players of a game are fixed from its start (nobody joins or leaves a running game), and a
+ * person whose app is away still plays in it, so they still count.
+ */
+export const timerAppliesTo = (room, game, username) =>
+    isBot(room, username) || Object.keys(game.players).some(other => other !== username && !isBot(room, other));
 
 /** Stops game `game`'s turn clock (no turn is timed meanwhile). */
 export const clearTurnClock = game => {
@@ -132,6 +157,8 @@ export const startSwapClock = (io, roomId, game) => {
     const room = roomsList[roomId];
     const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
     if (!room || games[roomId] !== game || game.phase !== 'swap' || limit <= 0) return;
+    // One clock for everyone: none when someone plays alone with bots (the bots get ready by themselves).
+    if (Object.keys(game.players).some(username => !timerAppliesTo(room, game, username))) return;
     game.turnEndsAt = Date.now() + limit;
     game.turnTime = limit;
     turnClocks.set(
@@ -159,7 +186,10 @@ export const timeOutTurn = game => {
     const entry = Object.entries(game.players).find(([, player]) => player.active);
     if (!entry) return undefined;
     game.call = null;
+    game.callPick = null;
     game.addOnBy = null;
+    // A skipped turn is the last move now, not the burn or pick-up before it.
+    game.pileGone = null;
     setActivePlayerNext(game);
     return entry[0];
 };
@@ -167,8 +197,8 @@ export const timeOutTurn = game => {
 /**
  * (Re)starts the turn clock of game `game` in room `roomId`: call it whenever a new turn
  * starts, before the new view is sent (the view carries the time left). No clock while the
- * room's timer is off, in the swap phase, during a missed blind card, or once the game is
- * gone. When it runs out, the turn is skipped (`timeOutTurn`), everyone gets
+ * room's timer is off, in the swap phase, during a missed blind card, for someone alone with
+ * bots (`timerAppliesTo`), or once the game is gone. When it runs out, the turn is skipped (`timeOutTurn`), everyone gets
  * `turn-timed-out` and the new view, and the next turn's clock starts.
  */
 export const startTurnClock = (io, roomId, game) => {
@@ -180,7 +210,10 @@ export const startTurnClock = (io, roomId, game) => {
     // An absent player on turn is skipped in a moment (if the table says so).
     watchAwayPlayers(io, roomId, game);
     const room = roomsList[roomId];
-    const limit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    const turnLimit = normalizeRoomSettings(room?.settings).turnTimer * TURN_SECOND_MS;
+    // No turn timer: a face-down Ace's choice is still timed (`ACE_PICK_MS`). Someone alone with bots: neither.
+    const timed = !!room && timerAppliesTo(room, game, activeName(game));
+    const limit = !timed ? 0 : turnLimit > 0 ? turnLimit : game.callPick ? ACE_PICK_MS : 0;
     if (!room || games[roomId] !== game || game.phase === 'swap' || game.blindMiss || game.pickedUp || limit <= 0) return;
     game.turnEndsAt = Date.now() + limit;
     game.turnTime = limit;
@@ -189,6 +222,11 @@ export const startTurnClock = (io, roomId, game) => {
         setTimeout(() => {
             turnClocks.delete(game);
             if (games[roomId] !== game || game.blindMiss || game.pickedUp) return;
+            // A face-down Ace nobody was chosen for: it calls the next player (as before there was a choice).
+            if (game.callPick) {
+                performCall(io, roomId, game.callPick);
+                return;
+            }
             // Nothing of theirs fits (a table where the pile is picked up by hand): time picks it up.
             const onTurn = activeName(game);
             if (onTurn && mustPickUp(game, onTurn)) {
@@ -204,26 +242,34 @@ export const startTurnClock = (io, roomId, game) => {
     );
 };
 
-/** `username` takes the laid pile into their hand, and the next player is on (after a called player: the one after them). */
-const takePile = (game, username) => {
+/**
+ * `username` takes the laid pile into their hand, with face-up cards `faceUp` (`faceUpTaken`; only
+ * those still on their table), and the next player is on (after a called player: the one after them).
+ */
+const takePile = (game, username, faceUp = []) => {
     const userCards = game.players[username].userCards;
-    userCards.hand = [...(userCards.hand ?? []), ...(game.laidCards ?? [])].sort((a, b) => a.value - b.value);
+    const { spots, taken } = takeFromSpots(userCards.tableFlipped, faceUp);
+    userCards.tableFlipped = spots;
+    userCards.hand = [...(userCards.hand ?? []), ...(game.laidCards ?? []), ...taken].sort((a, b) => a.value - b.value);
     game.laidCards = null;
     game.call = null;
     game.addOnBy = null;
+    // The next turn starts after a pick-up (a bot on turn takes a longer moment, see bots.js).
+    game.pileGone = 'picked-up';
     setActivePlayerNext(game);
 };
 
 /**
- * `username` (on turn) picks up the pile in game `game` of room `roomId`. First everyone sees the
- * pile still on the table and who picks it up (`game.pickedUp`) for `PICK_UP_PAUSE_MS` (no moves,
- * no clock, no bot meanwhile); then the cards go to their hand and the next turn starts
- * (`finishPickUpPause`). Nothing to see (an empty pile) or no pause: all at once.
+ * `username` (on turn) picks up the pile in game `game` of room `roomId`, with face-up cards `faceUp`
+ * (checked: `faceUpTaken`). First everyone sees the pile still on the table and who picks it up
+ * (`game.pickedUp`, with the face-up cards taken along) for `PICK_UP_PAUSE_MS` (no moves, no clock,
+ * no bot meanwhile); then the cards go to their hand and the next turn starts (`finishPickUpPause`).
+ * Nothing to see (an empty pile) or no pause: all at once.
  */
-const pickUpPile = (io, roomId, game, username) => {
+const pickUpPile = (io, roomId, game, username, faceUp = []) => {
     const count = game.laidCards?.length ?? 0;
     if (PICK_UP_PAUSE_MS <= 0 || count === 0) {
-        takePile(game, username);
+        takePile(game, username, faceUp);
         startTurnClock(io, roomId, game);
         return;
     }
@@ -231,16 +277,17 @@ const pickUpPile = (io, roomId, game, username) => {
     // An Ace's call or an add-on is over: the pick-up is all that's shown now.
     game.call = null;
     game.addOnBy = null;
-    game.pickedUp = { username, count };
+    // `count` stays the pile's size (what the pile shows); the face-up cards are listed apart.
+    game.pickedUp = { username, count, ...(faceUp.length > 0 ? { faceUp } : {}) };
     setTimeout(() => finishPickUpPause(io, roomId, game), PICK_UP_PAUSE_MS).unref?.();
 };
 
 /** Ends the pause of a pick-up (`pickUpPile`): the pile goes to its player's hand, the next turn starts. Nothing when the game is gone. */
 export const finishPickUpPause = (io, roomId, game) => {
     if (games[roomId] !== game || !game.pickedUp) return;
-    const { username } = game.pickedUp;
+    const { username, faceUp } = game.pickedUp;
     game.pickedUp = null;
-    takePile(game, username);
+    takePile(game, username, faceUp);
     startTurnClock(io, roomId, game);
     if (roomsList[roomId]) sendUiDataToSocket(io, roomsList[roomId], game, 'game-updated');
 };
@@ -298,10 +345,11 @@ const validateTurn = (socket, { roomId, username }) => {
     return { player };
 };
 
-/** Why nobody can move in `game` now (the swap phase, a missed blind card, the pause after a pick-up), or null. */
+/** Why nobody can move in `game` now (the swap phase, a missed blind card, the pause after a pick-up, a face-down Ace's choice), or null. */
 const noMovesError = game => {
     if (game.phase === 'swap') return 'Swap your cards first, then tap Ready.';
     if (game.blindMiss || game.pickedUp) return 'Wait a moment, the pile is being picked up.';
+    if (game.callPick) return 'First choose whom the Ace calls.';
     return null;
 };
 
@@ -498,6 +546,8 @@ export const performLay = async (io, roomId, username, validation, { cardIndex, 
         await PlayedGame.create({
             winner: username,
             players: currentRoom.players.map(player => player.username).join(','),
+            // Looks count the games since the account was made (looks.js). Rows from before 2026-12-20 have none.
+            game_date: new Date(),
         });
     }
 };
@@ -505,12 +555,26 @@ export const performLay = async (io, roomId, username, validation, { cardIndex, 
 /**
  * `username` (on turn) picks up the pile: everyone sees it on the table during the pause, then it
  * goes to their hand and the next player is on (`pickUpPile`). Players' `draw-cards`, the turn
- * timer and bots all come here.
+ * timer, absent players and bots all come here. `faceUp`: the face-up cards taken along, already
+ * checked (`faceUpTaken`); missing (the timer, an absent player, an older app): the default.
  */
-export const performDraw = (io, roomId, username) => {
+export const performDraw = (io, roomId, username, faceUp) => {
     const currentGame = games[roomId];
-    pickUpPile(io, roomId, currentGame, username);
+    const taken = faceUp ?? faceUpTaken(currentGame, username).cards ?? [];
+    pickUpPile(io, roomId, currentGame, username, taken);
     sendUiDataToSocket(io, roomsList[roomId], currentGame, 'cards-drawn');
+};
+
+/**
+ * `username`'s Ace turned up from a face-down card (`game.callPick`) calls `call` in room `roomId`
+ * (`callPlayer`; missing or invalid: the next player), whose turn starts. Players' `call-player`,
+ * the timers and bots all come here.
+ */
+export const performCall = (io, roomId, username, call) => {
+    const currentGame = games[roomId];
+    if (!currentGame || callPlayer(currentGame, username, call)) return;
+    startTurnClock(io, roomId, currentGame);
+    sendUiDataToSocket(io, roomsList[roomId], currentGame, 'game-updated');
 };
 
 export const game = io => {
@@ -568,15 +632,28 @@ export const game = io => {
             socket.emit('game-state', buildGameState(socket.data.user?.username));
         });
 
+        // The player of an Ace turned up from a face-down card names whom it calls.
+        socket.on('call-player', payload => {
+            const { roomId, username, call } = payload ?? {};
+            const { error, game: currentGame } = validatePlayer(socket, { roomId, username });
+            const callError = error ?? (currentGame.callPick === username ? null : 'It is not your turn.');
+            if (callError) {
+                socket.emit('action-rejected', callError);
+                return;
+            }
+            performCall(io, roomId, username, call);
+        });
+
         socket.on('draw-cards', payload => {
-            const { roomId, username } = payload ?? {};
-            const { error } = validateTurn(socket, { roomId, username });
+            const { roomId, username, faceUp } = payload ?? {};
+            const { error: turnError } = validateTurn(socket, { roomId, username });
+            const { error, cards } = turnError ? { error: turnError } : faceUpTaken(games[roomId], username, faceUp);
             if (error) {
                 console.log('DRAW CARDS REJECTED', error, roomId, username);
                 socket.emit('action-rejected', error);
                 return;
             }
-            performDraw(io, roomId, username);
+            performDraw(io, roomId, username, cards);
         });
     });
 };
@@ -625,6 +702,37 @@ export const nthCardSpot = (spots, n) => {
     return spots.findIndex(own => own && ++seen === n);
 };
 
+/** `spots` without one copy of each of `cards` (their spots left empty), and the cards really found there (`taken`). */
+export const takeFromSpots = (spots, cards) => {
+    const rest = [...spots];
+    const taken = [];
+    for (const card of cards) {
+        const i = rest.findIndex(own => own && own.value === card.value && own.color === card.color);
+        if (i < 0) continue;
+        taken.push(rest[i]);
+        rest[i] = null;
+    }
+    return { spots: rest, taken };
+};
+
+/**
+ * The face-up cards `username` takes along when picking up the pile in `game`, from their choice
+ * `faceUp` (untrusted, e.g. `draw-cards`): `{ cards }` (none unless the rule applies, see
+ * `takesFaceUp`; no choice: `defaultFaceUpPick`), or `{ error }` for a choice that isn't valid
+ * (not theirs, not of one value, or sent when no face-up card goes with the pile).
+ */
+export const faceUpTaken = (game, username, faceUp) => {
+    const cards = game?.players[username]?.userCards;
+    const faceUpCards = present(cards?.tableFlipped);
+    const view = { hand: cards?.hand ?? [], tableFlipped: faceUpCards, table: present(cards?.table).length };
+    if (!cards || !takesFaceUp(view, game.laidCards, game.rules ?? {})) {
+        return faceUp === undefined ? { cards: [] } : { error: 'No face-up card goes with the pile now.' };
+    }
+    if (faceUp === undefined) return { cards: defaultFaceUpPick(faceUpCards) };
+    const chosen = checkFaceUpPick(faceUpCards, faceUp);
+    return chosen ? { cards: chosen } : { error: 'Take one or more face-up cards of one value.' };
+};
+
 /** `spots` with one copy of each of `cards` taken out (its spot left empty). */
 export const clearSpots = (spots, cards) => {
     const rest = [...spots];
@@ -662,11 +770,15 @@ const topRun = pile => {
  * deck, then puts them on the pile one after the other (the last one on top). A 10, or four
  * of a kind on top of the pile, burns it and the same player goes again; otherwise the turn
  * passes on: with an Ace ("Call Next") to the player `call` names (any other player; missing or
- * invalid: the next one), who must lay a magic card; with a 6 and the room's "6 reverses" rule,
+ * invalid: the next one), who must lay a magic card; an Ace turned up from a face-down card
+ * (`fromTable`), with two or more others to choose from, keeps the turn until its player chooses
+ * (`game.callPick`, `callPlayer`); with a 6 and the room's "6 reverses" rule,
  * after the direction flips (once, however many 6s). Until the next move, the player may still add
  * cards of the same value (`game.addOnBy`, `checkAddOn`). `addOn`: such cards, laid out of turn: they
  * go on the pile and the turn stays where it was (with its call and direction), unless they burn
- * it: then their player goes again.
+ * it: then their player goes again. `game.pileGone` says how the last move left the table: 'burnt'
+ * here, 'picked-up' by `takePile`, null once cards are on the pile again or a turn was skipped (a bot
+ * on turn thinks longer while it is set, so people see what just happened).
  */
 export const applyLay = (game, username, cards, cardIndex = 0, { fromTable = false, call, addOn = false } = {}) => {
     const userCards = game.players[username].userCards;
@@ -690,19 +802,48 @@ export const applyLay = (game, username, cards, cardIndex = 0, { fromTable = fal
         game.laidCards = null;
         game.call = null;
         game.addOnBy = null;
+        // The same player goes again after a burn (a bot takes a longer moment, see bots.js).
+        game.pileGone = 'burnt';
         if (addOn) setActivePlayerNext(game, username);
         return;
     }
     game.laidCards = pile;
     game.addOnBy = username;
+    game.pileGone = null;
     if (addOn) return;
     if (game.rules?.sixReverses && isReverse(cards[0])) {
         game.direction = game.direction === -1 ? 1 : -1;
     }
-    // Only a player of this game (not a built-in property name like `__proto__`, which would leave nobody on turn).
-    const target = isCallNext(cards[0]) && call !== username && typeof call === 'string' && Object.hasOwn(game.players, call) ? call : undefined;
+    const others = Object.keys(game.players).length - 1;
+    const cardsLeft = userCards.hand.length + present(userCards.tableFlipped).length + present(userCards.table).length;
+    if (isCallNext(cards[0]) && fromTable && others > 1 && cardsLeft > 0) {
+        // Nobody could be named before the card was turned up: its player chooses now, and the
+        // turn waits (a call they answered with it is over). With their last card they win instead.
+        game.call = null;
+        game.callPick = username;
+        return;
+    }
+    const target = isCallNext(cards[0]) ? callTarget(game, username, call) : undefined;
     setActivePlayerNext(game, target);
     game.call = isCallNext(cards[0]) ? { by: username, target: activeName(game) } : null;
+};
+
+/** Whom `username`'s Ace may call: `call` when it names another player of `game`, else undefined (the next player). */
+const callTarget = (game, username, call) =>
+    // Only a player of this game (not a built-in property name like `__proto__`, which would leave nobody on turn).
+    call !== username && typeof call === 'string' && Object.hasOwn(game.players, call) ? call : undefined;
+
+/**
+ * `username` chooses whom their Ace turned up from a face-down card calls (`game.callPick`):
+ * `call` (missing or invalid: the next player) is on turn and must lay a magic card. Returns an
+ * error message (not their choice to make), or null.
+ */
+export const callPlayer = (game, username, call) => {
+    if (!game.callPick || game.callPick !== username) return 'It is not your turn.';
+    game.callPick = null;
+    setActivePlayerNext(game, callTarget(game, username, call));
+    game.call = { by: username, target: activeName(game) };
+    return null;
 };
 
 /** Who is on turn in `game`. */
@@ -747,10 +888,13 @@ export const buildPlayerView = (room, game, username) => {
         pickedUp: game.pickedUp ?? null,
         direction: game.direction === -1 ? -1 : 1,
         call: game.call ?? null,
+        callPick: game.callPick ?? null,
         addOnBy: game.addOnBy ?? null,
         turnTimeLeft: game.turnEndsAt ? Math.max(0, game.turnEndsAt - Date.now()) : null,
         turnTime: game.turnEndsAt ? game.turnTime : null,
         streak: game.streak ?? 1,
+        // Tells the app that this server takes face-up cards along with a pick-up (and its choice of them).
+        faceUpPickUp: true,
     };
 };
 
@@ -806,63 +950,7 @@ export const setActivePlayerNext = (game, to) => {
     });
 };
 
-export let deck = [
-    // Clubs
-    { name: 'Start Over', value: 2, color: 'clubs', isMagicCard: true }, // value itt hogy legyen?
-    { name: '3', value: 3, color: 'clubs' },
-    { name: '4', value: 4, color: 'clubs' },
-    { name: '5', value: 5, color: 'clubs' },
-    { name: '6', value: 6, color: 'clubs' },
-    { name: '7', value: 7, color: 'clubs' },
-    { name: 'Mirror', value: 0, color: 'clubs', isMagicCard: true },
-    { name: 'You lose', value: 9, color: 'clubs', isTeaseCard: true },
-    { name: 'Clear all', value: 10, color: 'clubs', isMagicCard: true },
-    { name: 'J', value: 11, color: 'clubs' },
-    { name: 'Q', value: 12, color: 'clubs' },
-    { name: 'K', value: 13, color: 'clubs' },
-    { name: 'Call Next', value: 14, color: 'clubs', isMagicCard: true },
-    // Diamonds
-    { name: 'Start Over', value: 2, color: 'diamonds', isMagicCard: true }, // value itt hogy legyen?
-    { name: '3', value: 3, color: 'diamonds' },
-    { name: '4', value: 4, color: 'diamonds' },
-    { name: '5', value: 5, color: 'diamonds' },
-    { name: '6', value: 6, color: 'diamonds' },
-    { name: '7', value: 7, color: 'diamonds' },
-    { name: 'Mirror', value: 0, color: 'diamonds', isMagicCard: true },
-    { name: 'You lose', value: 9, color: 'diamonds', isTeaseCard: true },
-    { name: 'Clear all', value: 10, color: 'diamonds', isMagicCard: true },
-    { name: 'J', value: 11, color: 'diamonds' },
-    { name: 'Q', value: 12, color: 'diamonds' },
-    { name: 'K', value: 13, color: 'diamonds' },
-    { name: 'Call Next', value: 14, color: 'diamonds', isMagicCard: true },
-    // Hearts
-    { name: 'Start Over', value: 2, color: 'hearts', isMagicCard: true }, // value itt hogy legyen?
-    { name: '3', value: 3, color: 'hearts' },
-    { name: '4', value: 4, color: 'hearts' },
-    { name: '5', value: 5, color: 'hearts' },
-    { name: '6', value: 6, color: 'hearts' },
-    { name: '7', value: 7, color: 'hearts' },
-    { name: 'Mirror', value: 0, color: 'hearts', isMagicCard: true },
-    { name: 'You lose', value: 9, color: 'hearts', isTeaseCard: true },
-    { name: 'Clear all', value: 10, color: 'hearts', isMagicCard: true },
-    { name: 'J', value: 11, color: 'hearts' },
-    { name: 'Q', value: 12, color: 'hearts' },
-    { name: 'K', value: 13, color: 'hearts' },
-    { name: 'Call Next', value: 14, color: 'hearts', isMagicCard: true },
-    // Spades
-    { name: 'Start Over', value: 2, color: 'spades', isMagicCard: true }, // value itt hogy legyen?
-    { name: '3', value: 3, color: 'spades' },
-    { name: '4', value: 4, color: 'spades' },
-    { name: '5', value: 5, color: 'spades' },
-    { name: '6', value: 6, color: 'spades' },
-    { name: '7', value: 7, color: 'spades' },
-    { name: 'Mirror', value: 0, color: 'spades', isMagicCard: true },
-    { name: 'You lose', value: 9, color: 'spades', isTeaseCard: true },
-    { name: 'Clear all', value: 10, color: 'spades', isMagicCard: true },
-    { name: 'J', value: 11, color: 'spades' },
-    { name: 'Q', value: 12, color: 'spades' },
-    { name: 'K', value: 13, color: 'spades' },
-    { name: 'Call Next', value: 14, color: 'spades', isMagicCard: true },
-];
+/** One deck as dealt, suit by suit (the special cards: `SPECIAL_CARDS` in packages/shared). */
+export let deck = ['clubs', 'diamonds', 'hearts', 'spades'].flatMap(color => DECK_VALUES.map(value => deckCard(value, color)));
 
 export const shuffleDeck = deck => [...deck].sort(() => Math.random() - 0.5);

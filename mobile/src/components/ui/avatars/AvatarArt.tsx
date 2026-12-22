@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactElement } from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import type { AvatarId, Emote } from '@dutch-pub/shared';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 // Self-made animal faces for the preset avatars (see LICENSE.md next to this file), drawn
 // in a 100 x 100 box; the Avatar component clips them to a circle. Fixed colours: like

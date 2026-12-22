@@ -1,34 +1,16 @@
-import { useSyncExternalStore } from 'react';
-
-import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
+import { createSettingStore } from './settingStore';
 
 // Whether the lamp above the night table flickers now and then (TableLamp). On by default; a
 // switch on the Account tab turns it off on this device, e.g. for players with photosensitive
 // epilepsy (the switch's description says so). The system's "reduce motion" turns it off too.
 
-const SETTING = 'lamp-flicker';
-let on = true;
-const listeners = new Set<() => void>();
+const lampFlicker = createSettingStore('lamp-flicker', true);
 
 /** On app start: whether this device has the flicker turned off. */
-export async function initLampFlicker(): Promise<void> {
-    on = (await getDeviceSetting(SETTING)) !== 'off';
-    listeners.forEach(listener => listener());
-}
+export const initLampFlicker = lampFlicker.init;
 
 /** Turns the lamp's flicker on or off on this device (remembered). */
-export function setLampFlickerOn(value: boolean): void {
-    on = value;
-    setDeviceSetting(SETTING, value ? 'on' : 'off');
-    listeners.forEach(listener => listener());
-}
-
-const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-};
+export const setLampFlickerOn = lampFlicker.set;
 
 /** Whether the lamp may flicker (re-renders when the switch changes). */
-export function useLampFlickerOn(): boolean {
-    return useSyncExternalStore(subscribe, () => on);
-}
+export const useLampFlickerOn = lampFlicker.use;

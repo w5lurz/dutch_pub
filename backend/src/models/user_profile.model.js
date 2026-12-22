@@ -18,6 +18,16 @@ export default function (sequelize, Sequelize) {
                 type: DataTypes.STRING(32),
                 allowNull: true,
             },
+            // Looks (packages/shared looks.ts): the table skin for their own screen and the card back
+            // everyone sees on their cards; null = the default table / the room's back.
+            table_skin: {
+                type: DataTypes.STRING(32),
+                allowNull: true,
+            },
+            card_back: {
+                type: DataTypes.STRING(32),
+                allowNull: true,
+            },
         },
         { timestamps: true },
     );

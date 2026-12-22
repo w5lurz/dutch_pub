@@ -12,7 +12,13 @@ export type FriendsState = FriendsList & {
     createRequested: boolean;
     /** A chat was opened from the friends sheet: closing the chat opens the sheet again. */
     returnToFriends: boolean;
+    /** The table whose invitation the invitation sheet asks about (InvitedSheet), or null. */
+    invitePrompt: number | null;
+    /** An invitation link that was opened (`/join/<roomId>?c=<code>`), sent once the user is in (InviteLinks). */
+    inviteLink: InviteLink | null;
 };
+
+export type InviteLink = { roomId: number; code: string };
 
 const initialState: FriendsState = {
     friends: [],
@@ -24,6 +30,8 @@ const initialState: FriendsState = {
     inviteAfterCreate: null,
     createRequested: false,
     returnToFriends: false,
+    invitePrompt: null,
+    inviteLink: null,
 };
 
 /** The signed-in user's friends and requests, as the server last sent them (GameSync), and the friends sheet. */
@@ -50,8 +58,9 @@ const friendsSlice = createSlice({
             if (friend) friend.unread = 0;
         },
         /** Logged out, or someone else logged in. */
-        clearFriends() {
-            return initialState;
+        clearFriends(state) {
+            // An opened invitation link waits for the login, so it outlives the change of user.
+            return { ...initialState, inviteLink: state.inviteLink };
         },
         openFriends(state) {
             state.sheetOpen = true;
@@ -83,6 +92,22 @@ const friendsSlice = createSlice({
         clearInviteAfterCreate(state) {
             state.inviteAfterCreate = null;
         },
+        /** Ask about the invitation to table `roomId` (it came in, or its notification was tapped). */
+        promptInvite(state, action: PayloadAction<number>) {
+            state.invitePrompt = action.payload;
+        },
+        /** Answered or put off: the invitation stays on the table's card until then. */
+        invitePromptClosed(state) {
+            state.invitePrompt = null;
+        },
+        /** An invitation link was opened. */
+        openInviteLink(state, action: PayloadAction<InviteLink>) {
+            state.inviteLink = action.payload;
+        },
+        /** The server took the link (or refused it). */
+        inviteLinkHandled(state) {
+            state.inviteLink = null;
+        },
     },
 });
 
@@ -99,5 +124,9 @@ export const {
     createTableFor,
     createRequestHandled,
     clearInviteAfterCreate,
+    promptInvite,
+    invitePromptClosed,
+    openInviteLink,
+    inviteLinkHandled,
 } = friendsSlice.actions;
-export default friendsSlice.reducer;
+export const friendsReducer = friendsSlice.reducer;

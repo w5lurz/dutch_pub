@@ -1,13 +1,12 @@
-import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 
-import i18n from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { api } from './api';
-import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
+import { createSettingStore } from './settingStore';
 
 // "Your turn" push notifications. The server sends one when a player's turn starts while their
 // app is in the background or closed (the app tells it with `app-state`). This module asks for
@@ -16,12 +15,10 @@ import { getDeviceSetting, setDeviceSetting } from './deviceSettings';
 
 /** Android notification channel the server sends to (backend/src/push.js). */
 const CHANNEL_ID = 'turn';
-const SETTING = 'notifications';
 
-let on = true;
+const notificationsOn = createSettingStore('notifications', true);
 /** This phone's push token, once the server has it (to forget it when logging out). */
 let registeredToken: string | null = null;
-const listeners = new Set<() => void>();
 
 // In the app the game shows the turn itself: no banner, no sound.
 Notifications.setNotificationHandler({
@@ -47,8 +44,7 @@ i18n.on('languageChanged', () => {
 /** On app start: the Android channel, and whether this phone has notifications turned off. */
 export async function initNotifications(): Promise<void> {
     createChannel();
-    on = (await getDeviceSetting(SETTING)) !== 'off';
-    listeners.forEach(listener => listener());
+    await notificationsOn.init();
 }
 
 /**
@@ -57,7 +53,7 @@ export async function initNotifications(): Promise<void> {
  * already given. Never throws: without notifications the game works as before.
  */
 export async function registerForPush({ ask = false } = {}): Promise<void> {
-    if (!on || Platform.OS === 'web') return;
+    if (!notificationsOn.get() || Platform.OS === 'web') return;
     try {
         let { status, canAskAgain } = await Notifications.getPermissionsAsync();
         if (status !== 'granted' && ask && canAskAgain) ({ status } = await Notifications.requestPermissionsAsync());
@@ -79,20 +75,39 @@ export async function forgetPush(): Promise<void> {
 }
 
 /**
+ * Taps already handled, for the whole app run: a tap comes as an event and also stays the "last
+ * response", so a new subscription must not act on it again.
+ */
+const handledTaps = new Set<string>();
+
+/**
  * Calls `handler` with the data of a tapped notification (also the one that opened the app),
  * once per notification. Returns the unsubscribe.
  */
 export function onNotificationTap(handler: (data: Record<string, unknown>) => void): () => void {
     if (Platform.OS === 'web') return () => {};
-    const handled = new Set<string>();
     const handle = (response: Notifications.NotificationResponse | null) => {
         if (!response) return;
-        const id = response.notification.request.identifier;
-        if (handled.has(id)) return;
-        handled.add(id);
-        handler((response.notification.request.content.data ?? {}) as Record<string, unknown>);
+        const { notification } = response;
+        // Android fills the identifier from FCM's message id; the time is a fallback, so two
+        // taps without one don't count as the same.
+        const id = notification.request.identifier || `at-${notification.date}`;
+        if (handledTaps.has(id)) return;
+        handledTaps.add(id);
+        // Handled: not again as "the last response" (the docs' advice when a route is chosen from it).
+        try {
+            Notifications.clearLastNotificationResponse();
+        } catch {
+            // Not available: the handled set still stops a repeat.
+        }
+        handler((notification.request.content.data ?? {}) as Record<string, unknown>);
     };
-    Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
+    // The tap that opened the app (cold start). The sync call: the Async one is deprecated in SDK 58.
+    try {
+        handle(Notifications.getLastNotificationResponse());
+    } catch {
+        // Not available on this platform: only later taps.
+    }
     const subscription = Notifications.addNotificationResponseReceivedListener(handle);
     return () => subscription.remove();
 }
@@ -105,19 +120,10 @@ export function clearNotifications(): void {
 
 /** Turns the notifications on or off on this phone (remembered). */
 export function setNotificationsOn(value: boolean): void {
-    on = value;
-    setDeviceSetting(SETTING, value ? 'on' : 'off');
-    listeners.forEach(listener => listener());
+    notificationsOn.set(value);
     if (value) registerForPush({ ask: true });
     else forgetPush();
 }
 
-const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-};
-
 /** Whether notifications are on (re-renders when the switch changes). */
-export function useNotificationsOn(): boolean {
-    return useSyncExternalStore(subscribe, () => on);
-}
+export const useNotificationsOn = notificationsOn.use;

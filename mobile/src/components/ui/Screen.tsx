@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 export type ScreenProps = {
@@ -18,6 +18,8 @@ export type ScreenProps = {
     background?: 'white' | 'gray' | 'none';
     /** Classes for the outer container. */
     className?: string;
+    /** Styles for the outer container, for values a class can't take (e.g. a shared constant: Tailwind only sees literal classes). */
+    style?: StyleProp<ViewStyle>;
     /** Classes for the content (the ScrollView content container, or the inner View). */
     contentClassName?: string;
 };
@@ -29,6 +31,7 @@ export function Screen({
     padded = true,
     background = 'white',
     className = '',
+    style,
     contentClassName = '',
 }: ScreenProps) {
     const insets = useSafeAreaInsets();
@@ -42,7 +45,7 @@ export function Screen({
     const padding = padded ? 'p-4' : '';
 
     return (
-        <View className={`flex-1 ${bg} ${className}`} style={safeArea}>
+        <View className={`flex-1 ${bg} ${className}`} style={[safeArea, style]}>
             {scroll ? (
                 <ScrollView
                     className="flex-1"
@@ -57,5 +60,3 @@ export function Screen({
         </View>
     );
 }
-
-export default Screen;

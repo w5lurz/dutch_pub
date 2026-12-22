@@ -50,6 +50,7 @@ Values the app needs at build time come from **EAS environment variables**, neve
 |---|---|---|
 | `EXPO_PUBLIC_API_URL` | preview | the backend's public HTTPS address, e.g. the tunnel below |
 | `EXPO_PUBLIC_SENTRY_DSN` | preview (optional) | Sentry project DSN; crash reporting stays off without it |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | preview, production (optional) | the **Web** OAuth client ID for "Continue with Google" (the same as the backend's `GOOGLE_CLIENT_IDS`); no Google button without it. The first build with it must be a new build (the native Google library is in the build); a later change of the value also reaches phones with an update |
 
 ### Backend for the beta: a tunnel from this PC
 

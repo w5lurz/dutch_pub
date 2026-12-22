@@ -6,6 +6,7 @@ import { Server } from 'socket.io';
 
 import db from './models/index.js';
 import { addMissingColumns } from './models/upgrade.js';
+import { grantClosedTestLooks } from './closedTestLooks.js';
 import { serverError } from './utils/utils.js';
 import usersRouters from './routes/user.routes.js';
 import authRouters from './routes/auth.routes.js';
@@ -20,6 +21,7 @@ import { pages } from './pages.js';
 import { passwordReset } from './passwordReset.js';
 import { guardHandlers, limitEvents } from './socketSafety.js';
 import { friends } from './friends.js';
+import { inviteLinks } from './inviteLinks.js';
 import { messages } from './messages.js';
 import { reports } from './reports.js';
 import { moderation } from './moderation.js';
@@ -41,7 +43,11 @@ const port = process.env.PORT || 3030;
 const server = http.Server(app);
 
 // Creates missing tables (refresh_tokens, game_snapshots, ...); awaited below before listening.
-const synced = db.sequelize.sync().then(() => addMissingColumns(db.sequelize));
+// Then, once, when the closed test is over (LOOKS_FREE off): the testers keep its looks.
+const synced = db.sequelize
+    .sync()
+    .then(() => addMissingColumns(db.sequelize))
+    .then(grantClosedTestLooks);
 
 // The only client is the mobile app. Native apps send no Origin header, so CORS doesn't
 // apply to them; CORS_ORIGIN (comma-separated) is only needed to run the Expo app in a
@@ -54,7 +60,8 @@ app.use(cors({ origin: corsOrigin }));
 app.use(json({ limit: '16kb' }));
 
 // The two HTML pages (privacy policy, account deletion) load nothing from elsewhere and may not be
-// framed; the JSON API isn't a page at all.
+// framed; the JSON API isn't a page at all. (One exception: the account deletion page widens this for
+// Google's sign-in script, when it shows "Confirm with Google": `googlePageHeaders` in pages.js.)
 app.use((req, res, next) => {
     res.set({
         'X-Content-Type-Options': 'nosniff',
@@ -113,6 +120,9 @@ const io = new Server(server, {
         skipMiddlewares: true,
     },
 });
+// Each module below adds its own `connection` handler once at startup (11 now), over Node's
+// default warning limit of 10. Not a leak; the limit keeps some room so a real one still warns.
+io.sockets.setMaxListeners(20);
 
 // Outdated apps are refused first ("update required"); see appVersion.js.
 socketAppVersion(io);
@@ -127,6 +137,7 @@ chat(io);
 push(io);
 // After push(io): presence follows the `app-state` that push.js records.
 friends(io);
+inviteLinks(io);
 messages(io);
 reports(io);
 moderation(io);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cardRank, isRedSuit, isSpecialCard } from './cards';
+import { cardRank, DECK_VALUES, deckCard, isRedSuit, isSpecialCard, SPECIAL_CARD_IDS, SPECIAL_CARDS, specialCardId } from './cards';
 import type { TCard } from './types';
 
-// One suit of the deck from backend/src/game.js.
+// One suit of the deck written out, as the server deals it (it builds the deck with `deckCard`).
 const SUIT: TCard[] = [
     { name: 'Start Over', value: 2, color: 'clubs', isMagicCard: true },
     { name: '3', value: 3, color: 'clubs' },
@@ -37,5 +37,19 @@ describe('isRedSuit / isSpecialCard', () => {
 
     it('flags magic and tease cards only', () => {
         expect(SUIT.filter(isSpecialCard).map(card => card.name)).toEqual(['Start Over', 'Mirror', 'You lose', 'Clear all', 'Call Next']);
+    });
+});
+
+describe('special cards / deckCard', () => {
+    it('builds a suit exactly as the server deals it', () => {
+        expect(DECK_VALUES.map(value => deckCard(value, 'clubs'))).toEqual(SUIT);
+    });
+
+    it('finds a special card by the name the server sends', () => {
+        expect(SUIT.map(card => specialCardId(card.name))).toEqual(['startOver', undefined, undefined, undefined, undefined, undefined, 'mirror', 'gotcha', 'clearAll', undefined, undefined, undefined, 'callNext']);
+    });
+
+    it('lists every special card once, by value', () => {
+        expect(SPECIAL_CARD_IDS.map(id => SPECIAL_CARDS[id].value)).toEqual([2, 0, 9, 10, 14]);
     });
 });

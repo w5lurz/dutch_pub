@@ -13,6 +13,7 @@ import { io } from 'socket.io-client';
 import db from '../../src/models/index.js';
 import { sendReportDigest, untilNextDigest } from '../../src/reportDigest.js';
 import { startServer, waitFor } from './helpers.js';
+import { googleIdToken, startGoogleCerts, TEST_CLIENT_ID } from '../googleTokens.js';
 
 const stamp = Date.now().toString(36);
 const user = { username: `e2e_${stamp}`, email: `e2e_${stamp}@example.test`, password: 'e2e-password-123' };
@@ -209,17 +210,11 @@ describe('users API', () => {
         assert.equal((await request('/api/users/user', { token: 'not-a-jwt' })).status, 401);
     });
 
-    test('/api/users/all requires a token', async () => {
-        assert.equal((await request('/api/users/all')).status, 403);
-    });
-
-    test('/api/users/all never exposes passwords or emails', async () => {
-        const res = await request('/api/users/all', { token: userToken });
-        assert.equal(res.status, 200);
-        const users = await res.json();
-        assert.ok(users.some(u => u.username === user.username));
-        for (const u of users) {
-            assert.deepEqual(Object.keys(u).sort(), ['id', 'username']);
+    // Players are found only through the search (from the third letter): no address lists them all.
+    test('has no address that lists every user or every game', async () => {
+        for (const path of ['/api/users/all', '/api/games/all']) {
+            assert.equal((await request(path)).status, 404, path);
+            assert.equal((await request(path, { token: userToken })).status, 404, path);
         }
     });
 });
@@ -665,6 +660,7 @@ describe('socket game flow', () => {
             if (!row) await new Promise(resolve => setTimeout(resolve, 100));
         }
         assert.ok(row, 'played_games row written');
+        assert.ok(Math.abs(Date.now() - new Date(row.game_date)) < 60000, 'with the time it ended');
 
         const res = await request('/api/games/leaderboard');
         assert.equal(res.status, 200);
@@ -1143,6 +1139,7 @@ describe('bots', () => {
         a.emit('create-room', { name: roomName, owner: user.username, slots: 3, visibility: 'public' });
         const rooms = await created;
         roomId = Number(Object.keys(rooms).find(key => rooms[key].name === roomName));
+        assert.equal(rooms[roomId].settings.botSpeed, 'normal', 'bots at normal speed by default');
 
         b.emit('add-bot', roomId);
         assert.equal((await waitFor(b, 'action-rejected'))[0], 'Only the room owner can do that.');
@@ -1169,6 +1166,14 @@ describe('bots', () => {
         list = nextList(a);
         a.emit('add-bot', roomId);
         await list;
+
+        // The bot speed: the owner's choice; an invalid value keeps it.
+        list = nextList(a);
+        a.emit('update-room-settings', { roomId, settings: { botSpeed: 'fast' } });
+        assert.equal((await list)[roomId].settings.botSpeed, 'fast');
+        list = nextList(a);
+        a.emit('update-room-settings', { roomId, settings: { botSpeed: 'turbo' } });
+        assert.equal((await list)[roomId].settings.botSpeed, 'fast');
     });
 
     test('bots get ready and play a whole game; it is not recorded', { timeout: 90000 }, async () => {
@@ -1202,6 +1207,56 @@ describe('bots', () => {
         await new Promise(resolve => setTimeout(resolve, 300));
         assert.equal(await db.played_game.count({ where: { players: { [Op.like]: `%${user.username}%` } } }), before, 'practice: not recorded');
         assert.equal(await db.played_game.count({ where: { players: { [Op.like]: '%🤖%' } } }), 0);
+    });
+
+    test('one tap practice: a private table with bots starts at once, guests too', async () => {
+        b.emit('start-practice', { name: 'Practice', bots: 9 });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'A practice table has 1 to 3 bots.');
+
+        // The room list and the room id come with game-started, as the app takes them. A separate
+        // room list may never come: a throttled broadcast goes out after the game has started,
+        // and the players of running games are left out of it.
+        const started = waitFor(b, 'game-started');
+        b.emit('start-practice', { name: 'Practice', bots: 2 });
+        const [view, rooms, practiceId] = await started;
+        const opponents = Object.keys(view.opponents);
+        assert.equal(opponents.length, 2);
+        assert.ok(opponents.every(name => name.startsWith('🤖 ')), opponents.join());
+        assert.equal(view.phase, 'swap');
+        const room = rooms[practiceId];
+        assert.equal(room.owner, guestName);
+        assert.equal(room.visibility, 'private', 'nobody else sees or joins it');
+        assert.equal(room.slots, 3);
+
+        b.emit('start-practice', { name: 'Practice', bots: 1 });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'You are in a room already.');
+
+        // The bot speed changes during the game too (a practice table has no time before): owner
+        // only, a known speed; the table gets the room and a notice.
+        a.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'fast' });
+        assert.equal((await waitFor(a, 'action-rejected'))[0], 'Only the room owner can do that.');
+        b.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'turbo' });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Unknown bot speed.');
+        const fastRoom = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('no room with fast bots')), 5000);
+            const onRooms = list => {
+                if (list[practiceId]?.settings.botSpeed !== 'fast') return;
+                clearTimeout(timer);
+                b.off('rooms-listed', onRooms);
+                resolve(list[practiceId]);
+            };
+            b.on('rooms-listed', onRooms);
+        });
+        const notice = waitFor(b, 'bot-speed-changed');
+        b.emit('set-bot-speed', { roomId: Number(practiceId), speed: 'fast' });
+        const [noticeSpeed, noticeOwner] = await notice;
+        assert.equal(noticeSpeed, 'fast');
+        assert.equal(noticeOwner, (await fastRoom).owner, 'the notice names the owner');
+        assert.equal((await fastRoom).inGame, true);
+
+        const stopped = waitFor(b, 'game-stopped');
+        b.emit('stop-game', Number(practiceId));
+        await stopped;
     });
 });
 
@@ -1422,13 +1477,15 @@ describe('friends and invitations', () => {
         assert.deepEqual(await search(a, fb.username.toUpperCase()), [fb.username]);
         assert.deepEqual(await search(a, fa.username), []);
         // LIKE's wildcards are plain characters.
-        assert.deepEqual(await search(a, '%'), []);
+        assert.deepEqual(await search(a, '%%%'), []);
         assert.deepEqual(await search(b, `e2e_f__${stamp}`), []); // as wildcards, '__' would find fa ('a_')
         assert.deepEqual(await search(a, `e2e_f_\\_${stamp}`), []);
-        // Empty: the first players alphabetically, at most 5.
-        const first = await search(a, '');
-        assert.ok(first.length <= 5 && !first.includes(fa.username));
-        assert.deepEqual(first, [...first].sort((x, y) => x.localeCompare(y)));
+        // Nobody under 3 characters (an empty text: older apps ask with one).
+        for (const short of ['', 'e2', '  ']) assert.deepEqual(await search(b, short), []);
+        // Several: alphabetical, at most 5.
+        const several = await search(a, 'e2e');
+        assert.ok(several.length >= 1 && several.length <= 5 && !several.includes(fa.username));
+        assert.deepEqual(several, [...several].sort((x, y) => x.localeCompare(y)));
         const guest = await connectSocket({ auth: { token: guestToken } });
         assert.equal(await refusal(guest, 'search-players', fb.username), 'Guests cannot have friends. Log in to add some.');
         guest.close();
@@ -1770,10 +1827,13 @@ describe('account deletion', () => {
     const friend = `e2e_friend_${stamp}`;
     const { Op } = db.Sequelize;
     let token = '';
+    let doomedId;
 
     before(async () => {
         await request('/api/auth/signup', { method: 'POST', body: { ...doomed, ageConfirmed: true } });
         token = (await (await request('/api/auth/login', { method: 'POST', body: doomed })).json()).token;
+        doomedId = (await db.user.findOne({ where: { username: doomed.username }, attributes: ['id'], raw: true })).id;
+        await db.user_item.create({ user_id: doomedId, item: 'table:pubWood', source: 'closed-test' });
         await db.played_game.bulkCreate([
             { winner: doomed.username, players: `${doomed.username},${friend}` },
             { winner: friend, players: `${friend},${doomed.username}` },
@@ -1782,6 +1842,7 @@ describe('account deletion', () => {
 
     after(async () => {
         await db.played_game.destroy({ where: { players: { [Op.like]: `%${friend}%` } } });
+        if (doomedId) await db.user_item.destroy({ where: { user_id: doomedId } });
         await db.user.destroy({ where: { username: [doomed.username, web.username] } });
     });
 
@@ -1815,6 +1876,7 @@ describe('account deletion', () => {
 
     test('the account is gone; the other players keep their games, without the name', async () => {
         assert.equal((await request('/api/auth/login', { method: 'POST', body: doomed })).status, 401);
+        assert.equal(await db.user_item.count({ where: { user_id: doomedId } }), 0, 'its looks too');
         const games = await db.played_game.findAll({ where: { players: { [Op.like]: `%${friend}%` } }, raw: true });
         assert.deepEqual(games.map(game => [game.winner, game.players]).sort(), [
             ['[deleted]', `[deleted],${friend}`],
@@ -1845,6 +1907,155 @@ describe('account deletion', () => {
         assert.equal(right.status, 200);
         assert.match(await right.text(), /has been deleted/);
         assert.equal(await db.user.findOne({ where: { username: web.username } }), null);
+    });
+});
+
+describe('Continue with Google', () => {
+    // Its own server, which checks ID tokens against a local stand-in for Google's keys
+    // (test/googleTokens.js); the main server has no GOOGLE_CLIENT_IDS.
+    let certs;
+    let google;
+    const fresh = { username: `e2e_g_${stamp}`, sub: `e2e-sub-${stamp}`, email: `e2e_g_${stamp}@example.test` };
+    const linkSub = `e2e-link-${stamp}`;
+    // Made with Google in the app, deleted on the web page.
+    const webFresh = { username: `e2e_gw_${stamp}`, sub: `e2e-subw-${stamp}`, email: `e2e_gw_${stamp}@example.test` };
+    const postPage = (path, fields) =>
+        fetch(google.baseUrl + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(fields).toString(),
+        });
+    const call = (path, { method = 'POST', body, token } = {}) =>
+        fetch(google.baseUrl + path, {
+            method,
+            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+            ...(body && { body: JSON.stringify(body) }),
+        });
+
+    before(async () => {
+        certs = await startGoogleCerts();
+        google = await startServer({ GOOGLE_CLIENT_IDS: TEST_CLIENT_ID, GOOGLE_CERTS_URL: certs.certsUrl });
+    });
+
+    after(async () => {
+        await google?.stop();
+        await certs?.close();
+        for (const { username } of [fresh, webFresh]) {
+            const made = await db.user.findOne({ where: { username }, attributes: ['id'], raw: true });
+            if (made) await db.refresh_token.destroy({ where: { user_id: made.id } });
+            await db.user.destroy({ where: { username } });
+        }
+    });
+
+    test('a server without GOOGLE_CLIENT_IDS says it is not available', async () => {
+        const res = await request('/api/auth/google', { method: 'POST', body: { idToken: googleIdToken(fresh) } });
+        assert.equal(res.status, 503);
+    });
+
+    test('a new Google account picks a username; then it signs in with Google only', async () => {
+        const idToken = googleIdToken(fresh);
+        const unknown = await call('/api/auth/google', { body: { idToken } });
+        assert.equal(unknown.status, 404);
+        assert.equal((await unknown.json()).code, 'GOOGLE_NO_ACCOUNT');
+
+        const made = await call('/api/auth/google/register', { body: { idToken, username: fresh.username, ageConfirmed: true } });
+        assert.equal(made.status, 201);
+        const session = await made.json();
+        assert.equal(session.username, fresh.username);
+        assert.equal(session.email, fresh.email);
+        assert.equal(session.hasPassword, false);
+        const me = await (await call('/api/users/user', { method: 'GET', token: session.token })).json();
+        assert.equal(me.hasPassword, false);
+        assert.equal(me.google_id, undefined);
+
+        const again = await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } });
+        assert.equal(again.status, 200);
+        assert.equal((await again.json()).username, fresh.username);
+
+        const byPassword = await call('/api/auth/login', { body: { username: fresh.username, password: 'anything-at-all' } });
+        assert.equal(byPassword.status, 401);
+        assert.equal((await byPassword.json()).code, 'GOOGLE_ACCOUNT');
+    });
+
+    test('a token for another app, or an unverified email, is refused', async () => {
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken({ ...fresh, aud: 'another-app' }) } })).status, 401);
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken({ ...fresh, email_verified: false }) } })).status, 403);
+    });
+
+    test('an account with the same email asks for its password once, then Google signs in to it', async () => {
+        const idToken = googleIdToken({ sub: linkSub, email: user.email });
+        const ask = await call('/api/auth/google', { body: { idToken } });
+        assert.equal(ask.status, 409);
+        assert.deepEqual(await ask.json(), {
+            code: 'GOOGLE_LINK_REQUIRED',
+            message: 'An account already uses this email address. Log in with its password once to connect Google to it.',
+            email: user.email,
+            username: user.username,
+        });
+        assert.equal((await call('/api/auth/google/link', { body: { idToken, username: user.username, password: 'wrong' } })).status, 401);
+        const linked = await call('/api/auth/google/link', { body: { idToken, username: user.username, password: user.password } });
+        assert.equal(linked.status, 200);
+        assert.equal((await linked.json()).hasPassword, true);
+        const signIn = await call('/api/auth/google', { body: { idToken: googleIdToken({ sub: linkSub, email: user.email }) } });
+        assert.equal(signIn.status, 200);
+        assert.equal((await signIn.json()).username, user.username);
+        // The password still works too.
+        assert.equal((await call('/api/auth/login', { body: { username: user.username, password: user.password } })).status, 200);
+    });
+
+    test('the deletion page points accounts made with Google to Google', async () => {
+        const res = await postPage('/account/delete', { username: fresh.username, password: 'anything' });
+        assert.equal(res.status, 401);
+        assert.match(await res.text(), /<p class="note" role="status">This account signs in with Google and has no password: confirm with Google instead./);
+    });
+
+    test('the deletion page shows Google’s button, and lets in Google’s script (only there)', async () => {
+        const page = await fetch(`${google.baseUrl}/account/delete`);
+        const html = await page.text();
+        assert.match(html, new RegExp(`id="google-button"[^>]*data-client-id="${TEST_CLIENT_ID}"`));
+        const nonce = /<script nonce="([^"]+)">/.exec(html)?.[1];
+        assert.ok(nonce);
+        const csp = page.headers.get('content-security-policy');
+        assert.ok(csp.includes(`script-src 'nonce-${nonce}' https://accounts.google.com/gsi/client;`), csp);
+        assert.ok(csp.includes('frame-src https://accounts.google.com/gsi/;'), csp);
+        assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+        // Everything else keeps app.js's policy.
+        assert.equal((await fetch(`${google.baseUrl}/privacy`)).headers.get('content-security-policy'), "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+    });
+
+    test('the deletion page deletes an account made with Google after confirming with Google', async () => {
+        assert.equal((await call('/api/auth/google/register', { body: { idToken: googleIdToken(webFresh), username: webFresh.username, ageConfirmed: true } })).status, 201);
+        const made = await db.user.findOne({ where: { username: webFresh.username }, raw: true });
+
+        const nobody = await postPage('/account/delete/google', { idToken: googleIdToken({ sub: `e2e-nobody-${stamp}`, email: `nobody_${stamp}@example.test` }), confirm: 'yes' });
+        assert.equal(nobody.status, 404);
+        assert.match(await nobody.text(), /No Holland Pub account is connected to this Google account/);
+
+        const idToken = googleIdToken(webFresh);
+        const ask = await postPage('/account/delete/google', { idToken });
+        assert.equal(ask.status, 200);
+        assert.ok((await ask.text()).includes(`Delete the account ${webFresh.username}?`));
+        assert.ok(await db.user.findOne({ where: { username: webFresh.username } }), 'not deleted before the confirmation');
+
+        const done = await postPage('/account/delete/google', { idToken, confirm: 'yes' });
+        assert.equal(done.status, 200);
+        const html = await done.text();
+        assert.match(html, /has been deleted/);
+        assert.match(html, new RegExp(`data-hint="${webFresh.sub}"`));
+        assert.equal(await db.user.findOne({ where: { username: webFresh.username } }), null);
+        assert.equal(await db.refresh_token.count({ where: { user_id: made.id } }), 0);
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken(webFresh) } })).status, 404);
+    });
+
+    test('an account made with Google is deleted after confirming with that Google account', async () => {
+        const { token } = await (await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } })).json();
+        const other = await call('/api/users/me', { method: 'DELETE', token, body: { idToken: googleIdToken({ sub: linkSub, email: fresh.email }) } });
+        assert.equal(other.status, 401);
+        assert.equal((await call('/api/users/me', { method: 'DELETE', token, body: { password: 'anything' } })).status, 401);
+        assert.equal((await call('/api/users/me', { method: 'DELETE', token, body: { idToken: googleIdToken(fresh) } })).status, 204);
+        assert.equal(await db.user.findOne({ where: { username: fresh.username } }), null);
+        // The Google account is free again: it would make a new account.
+        assert.equal((await call('/api/auth/google', { body: { idToken: googleIdToken(fresh) } })).status, 404);
     });
 });
 
@@ -2135,5 +2346,93 @@ describe('minimum app version (MIN_APP_VERSION)', () => {
         assert.notEqual((await login('2.0.0')).status, 426);
         assert.notEqual((await login('2.1.0')).status, 426);
         assert.equal(await connect({ appVersion: '2.0.0' }), 'connected');
+    });
+});
+
+describe('invitation links', () => {
+    // Its own server, with PUBLIC_URL (the links point there) and the web version's address.
+    let linkServer;
+    let a; // the registered user, room owner
+    let b; // the guest, who gets the link
+    let roomId;
+    const roomName = `link_${stamp}`;
+    const connectLinks = async token => {
+        const socket = io(linkServer.baseUrl, { transports: ['websocket'], reconnection: false, auth: { token } });
+        await new Promise((resolve, reject) => {
+            socket.once('connect', resolve);
+            socket.once('connect_error', reject);
+        });
+        return socket;
+    };
+
+    before(async () => {
+        linkServer = await startServer({ PUBLIC_URL: 'https://dutchpub.example/', WEB_URL: 'https://play.dutchpub.example' });
+        a = await connectLinks(userToken);
+        b = await connectLinks(guestToken);
+        const created = waitFor(a, 'rooms-listed');
+        a.emit('create-room', { name: roomName, owner: user.username, slots: 2, visibility: 'private' });
+        const [rooms] = await created;
+        roomId = Number(Object.keys(rooms).find(key => rooms[key].name === roomName));
+    });
+
+    after(async () => {
+        a?.close();
+        b?.close();
+        await linkServer?.stop();
+    });
+
+    test('the owner gets the link; its page offers the app, the store and the browser', async () => {
+        b.emit('get-invite-link', roomId);
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Only the room owner can do that.');
+
+        a.emit('get-invite-link', roomId);
+        const [{ roomId: linkRoom, url }] = await waitFor(a, 'invite-link');
+        assert.equal(linkRoom, roomId);
+        const match = url.match(/^https:\/\/dutchpub\.example\/join\/(\d+)\?c=([\w-]{10})$/);
+        assert.ok(match, url);
+        assert.equal(Number(match[1]), roomId);
+
+        const android = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Mobile', 'Accept-Language': 'en' };
+        const page = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=${match[2]}`, { headers: android });
+        assert.equal(page.status, 200);
+        const html = await page.text();
+        assert.ok(html.includes(`${user.username} invites you to play Holland Pub at the table “${roomName}”`), html);
+        assert.ok(html.includes(`intent://join/${roomId}?c=${match[2]}#Intent;scheme=dutchpub;package=hu.dutchpub.app;`), html);
+        assert.ok(html.includes(`https://play.dutchpub.example/join/${roomId}?c=${match[2]}`), html);
+
+        const wrong = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=0123456789`, { headers: android });
+        assert.equal(wrong.status, 404);
+        assert.ok((await wrong.text()).includes('Ask for a new link'));
+    });
+
+    test('a guest opens it: on the invitation list, then into the private table', async () => {
+        a.emit('get-invite-link', roomId);
+        const [{ url }] = await waitFor(a, 'invite-link');
+        const code = new URL(url).searchParams.get('c');
+
+        b.emit('join-room', { username: guestName, roomId });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'Guests cannot join private rooms.');
+
+        b.emit('open-invite-link', { roomId, code: 'abcdefghij' });
+        assert.equal((await waitFor(b, 'action-rejected'))[0], 'This invitation link is no longer valid.');
+
+        const listed = waitFor(a, 'rooms-listed');
+        const opened = waitFor(b, 'invite-link-opened');
+        b.emit('open-invite-link', { roomId, code });
+        assert.deepEqual((await opened)[0], { roomId });
+        assert.deepEqual((await listed)[0][roomId].invited, [guestName]);
+
+        const joined = waitFor(a, 'joined-room');
+        b.emit('join-room', { username: guestName, roomId });
+        const [rooms] = await joined;
+        assert.deepEqual(rooms[roomId].players.map(player => player.username), [user.username, guestName]);
+
+        // Full now: the page says so.
+        const full = await fetch(`${linkServer.baseUrl}/join/${roomId}?c=${code}`);
+        assert.equal(full.status, 404);
+
+        const deleted = waitFor(b, 'room-deleted');
+        a.emit('delete-room', roomId);
+        await deleted;
     });
 });

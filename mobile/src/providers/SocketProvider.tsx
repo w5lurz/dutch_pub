@@ -1,15 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 
-import i18n, { serverMessage } from '@/i18n';
+import { endLocalSession } from '@/providers/endLocalSession';
+import { i18n, serverMessage } from '@/i18n';
 import { APP_VERSION, setUpdateRequired } from '@/lib/appVersion';
-import { clearToken } from '@/lib/authToken';
 import { API_URL } from '@/lib/config';
-import { forgetPush } from '@/lib/notifications';
 import { getValidToken, refreshSession } from '@/lib/session';
 import type { AppSocket } from '@/lib/types';
-import { setToast } from '@/store/generalSlice';
-import { setUser } from '@/store/userSlice';
+import { showToast } from '@/lib/toast';
 import { useAppDispatch } from '@/store';
 
 type SocketContextValue = {
@@ -74,24 +72,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                         return;
                     }
                 }
-                // The session is over (or a guest name got taken): drop it and continue anonymously.
-                await forgetPush();
-                await clearToken();
-                dispatch(setUser(null));
-                dispatch(setToast({ id: `session-${Date.now()}`, type: 'info', message: i18n.t('session.logInAgain'), duration: 3000 }));
-                socket.connect();
+                // The session is over (or a guest name got taken): drop it and continue anonymously,
+                // told so before the socket connects again.
+                await endLocalSession(dispatch, () => {
+                    showToast(dispatch, 'info', i18n.t('session.logInAgain'));
+                    socket.connect();
+                });
             }
         };
         // The moderator suspended this account (the server disconnects): logged out, told why.
-        const onSuspended = async (message: string) => {
-            await forgetPush();
-            await clearToken();
-            dispatch(setUser(null));
-            dispatch(setToast({ id: `suspended-${Date.now()}`, type: 'sad', message: serverMessage(message), duration: 8000 }));
-            socket.connect();
-        };
+        const onSuspended = (message: string) =>
+            endLocalSession(dispatch, () => {
+                showToast(dispatch, 'sad', serverMessage(message), 8000);
+                socket.connect();
+            });
         const onActionRejected = (reason: string) =>
-            dispatch(setToast({ id: `action-rejected-${Date.now()}`, type: 'sad', message: serverMessage(reason), duration: 3000 }));
+            showToast(dispatch, 'sad', serverMessage(reason));
 
         socket.on('connect', onConnect);
         socket.on('disconnect', onDisconnect);
@@ -110,10 +106,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         };
     }, [socket, dispatch]);
 
-    const reconnect = useCallback(() => {
+    const reconnect = () => {
         socket.disconnect();
         socket.connect();
-    }, [socket]);
+    };
 
     return <SocketContext.Provider value={{ socket, connected, everConnected, reconnect }}>{children}</SocketContext.Provider>;
 }

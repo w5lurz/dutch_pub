@@ -107,6 +107,7 @@ function CompactFace({ rank, suit, color }: { rank: CardRank; suit: CardSuit; co
  * The face of a French-suited playing card (RevK / Goodall & Son art, CC0): corner indices,
  * classic pip layouts, double-headed court figures. Small cards get a compact face (rank + suit
  * only). Special cards can carry an ink stamp with their power ("CLEAR ALL", ...).
+ * Kept in `memo`: drawn once per card in hands and piles (and in .map() lists), where the compiler can't cache each item.
  */
 export const CardFaceArt = memo(function CardFaceArt({
     card,
@@ -181,5 +182,3 @@ function viewA11y(accessibilityLabel?: string) {
         ? {}
         : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 }
-
-export default CardFaceArt;

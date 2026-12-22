@@ -208,6 +208,9 @@ shred -u ~/dutchpub.sql
 
 The dump contains emails and password hashes, so delete it on your PC as well.
 
+Moving the accounts of the closed test? Keep `LOOKS_FREE=1` in `backend.env` until they are in: the
+first start with `0` gives the testers their looks, once (see *Ending the closed test*).
+
 ## 9. Backups: Backblaze B2, encrypted
 
 **a. Encryption key.** Run this on the server:
@@ -358,6 +361,40 @@ Monthly, also refresh MySQL and Caddy to their latest patch versions:
 ```sh
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
+
+## Ending the closed test
+
+During the closed test every look (table skin, card back) was free. With `LOOKS_FREE=0` the rules count:
+10 games for the free ones, the paid ones say "Coming soon". The first start with it off gives every
+account that exists at that moment all the test's looks for good. That happens **once**: accounts made
+later start from zero, also if you turn `LOOKS_FREE` on and off again.
+
+1. Back up the database: `~/dutch_pub/deploy/backup.sh`.
+2. Get the new version, but don't start it yet: `cd ~/dutch_pub && git pull`.
+3. In `deploy/backend.env` set `LOOKS_FREE=0` (change the line if there is one, delete an old
+   `PAID_LOOKS_FREE` line).
+4. Start it and look for the log line:
+
+   ```sh
+   cd ~/dutch_pub/deploy
+   docker compose -f docker-compose.prod.yml up -d --build
+   docker compose -f docker-compose.prod.yml logs app | grep "Closed test over"
+   # Closed test over: 23 account(s) keep its 10 looks for good.
+   ```
+
+   The number should be about the number of accounts. If the line is missing, check the setting
+   (`docker compose -f docker-compose.prod.yml exec app printenv LOOKS_FREE` should print `0`) and the log.
+5. Look at the app with a tester's account (every look open) and a new one (0/10, "Coming soon").
+
+**Restoring a backup from before this step:**
+- On the same server nothing is lost: the looks stay, they are in tables that the old backup doesn't have.
+- On a new server that has already started with `LOOKS_FREE=0` and an empty database, the one time is
+  used up. After the restore, delete its row and restart, before any new player signs up:
+
+  ```sh
+  docker compose -f docker-compose.prod.yml exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE" -e "DELETE FROM one_time_tasks WHERE name = \"closed-test-looks\""'
+  docker compose -f docker-compose.prod.yml restart app
+  ```
 
 ## Security summary
 

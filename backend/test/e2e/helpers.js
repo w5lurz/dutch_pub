@@ -30,7 +30,10 @@ export async function startServer(env = {}) {
         // Its own snapshot scope: test servers never load or delete the real server's saved games.
         // No minimum app version (backend/.env may set one; the test clients send no version).
         // No real mail (backend/.env may set up SMTP): tests that check mails set MAIL_OUTBOX.
-        env: { ...process.env, PORT: String(port), CORS_ORIGIN: '', MIN_APP_VERSION: '', BLIND_REVEAL_MS: '20', PICK_UP_PAUSE_MS: '0', SNAPSHOT_SCOPE: `e2e-${port}`, SNAPSHOT_MS: '100', SOCKET_EVENTS_PER_SECOND: '1000', DM_GAP_MS: '0', MODERATION_CHECK_MS: '200', SMTP_HOST: '', ...env },
+        // Looks stay free: with LOOKS_FREE off a start would give the closed test's looks to every account
+        // of this database, once for good (closedTestLooks.js).
+        // No push delivery receipts: the tests' fake push service only takes notifications.
+        env: { ...process.env, PORT: String(port), CORS_ORIGIN: '', MIN_APP_VERSION: '', BLIND_REVEAL_MS: '20', PICK_UP_PAUSE_MS: '0', PUSH_RECEIPT_DELAY_MS: '-1', SNAPSHOT_SCOPE: `e2e-${port}`, SNAPSHOT_MS: '100', SOCKET_EVENTS_PER_SECOND: '1000', DM_GAP_MS: '0', MODERATION_CHECK_MS: '200', SMTP_HOST: '', LOOKS_FREE: '1', ...env },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
